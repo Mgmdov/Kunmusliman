@@ -2,6 +2,10 @@ let navigationHistory = [], navigationForward = [], currentScreen = 'home';
 
 const GITHUB_RAW = 'https://raw.githubusercontent.com/Mgmdov/Kunmusliman/main/data/';
 const APP_VERSION = '6.0.0';
+// Папка data/ удалена из репозитория в апреле 2026, все данные встроены в JS-модули.
+// Пока она не вернётся, удалённая синхронизация выключена: иначе при каждом запуске
+// уходило ~9 запросов, которые заканчивались 404, и показывалось ложное «Данные обновлены».
+const REMOTE_DATA_ENABLED = false;
 
 // ========== ЗАГРУЗКА СОХРАНЁННЫХ КАРТОЧЕК ПРИ СТАРТЕ ==========
 (function() {
@@ -23,6 +27,7 @@ const APP_VERSION = '6.0.0';
 })();
 
 async function loadJSONFromGitHub(filename) {
+    if (!REMOTE_DATA_ENABLED) return null;
     try {
         const response = await fetch(GITHUB_RAW + filename);
         if (!response.ok) throw new Error('Файл не найден');
@@ -45,6 +50,7 @@ function loadDataFromLocal(key) {
 }
 
 async function syncAllDataFromGitHub() {
+    if (!REMOTE_DATA_ENABLED) return;
     showNotification('🔄 Синхронизация данных...');
     
     const config = await loadJSONFromGitHub('config.json');
@@ -181,7 +187,7 @@ async function manualSync() {
     updateHomeWidgets();
 }
 
-setTimeout(() => { checkForUpdatesOnStart(); }, 2000);
+if (REMOTE_DATA_ENABLED) setTimeout(() => { checkForUpdatesOnStart(); }, 2000);
 
 function moduleTitle(moduleId) {
     const titles = {

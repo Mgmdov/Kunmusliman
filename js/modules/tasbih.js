@@ -1,12 +1,13 @@
 // ========== КОНФИГУРАЦИЯ АУДИО ==========
-const AUDIO_BASE_URL = 'https://raw.githubusercontent.com/Mgmdov/Kunmusliman/refs/heads/main/';
+// Аудио лежит в репозитории рядом с приложением и попадает в офлайн-кэш service worker.
+// Записи салавата пока нет — для него звук не проигрывается.
+const AUDIO_BASE_URL = 'audio/';
 const TASBIH_AUDIO = {
-    subhanallah: AUDIO_BASE_URL + 'subhanallah.mp3.m4a',
-    alhamdulillah: AUDIO_BASE_URL + 'alhamdulillah.mp3.m4a',
-    allahuakbar: AUDIO_BASE_URL + 'allahuakbar.mp3.m4a',
-    astaghfirullah: AUDIO_BASE_URL + 'astaghfirullah.mp3.m4a',
-    lailahaillallah: AUDIO_BASE_URL + 'lailahaillallah.pm3.m4a',  // ← исправлено!
-   salawat: AUDIO_BASE_URL + 'salawat.mp3.m4a'
+    subhanallah: AUDIO_BASE_URL + 'subhanallah.m4a',
+    alhamdulillah: AUDIO_BASE_URL + 'alhamdulillah.m4a',
+    allahuakbar: AUDIO_BASE_URL + 'allahuakbar.m4a',
+    astaghfirullah: AUDIO_BASE_URL + 'astaghfirullah.m4a',
+    lailahaillallah: AUDIO_BASE_URL + 'lailahaillallah.m4a'
 };
 
 let tasbihSoundEnabled = true;

@@ -20,7 +20,7 @@ function showSR(el,res){var uid=(window._currentUser||{}).uid;res=res.filter(fun
 
 window._frSend=function(uid){var db=window._db,me=window._currentUser;if(!db||!me)return;var ud=window.userData||{};db.collection('users').doc(uid).collection(REQ).doc(me.uid).set({from:me.uid,name:String(ud.nickname||me.displayName||'Мусульманин').slice(0,40),avatar:String(ud.avatar||'👤').slice(0,16),ts:firebase.firestore.FieldValue.serverTimestamp(),status:'pending'}).then(function(){alert('Запрос отправлен!');}).catch(function(e){alert(e.message);});};
 window._frShare=function(){var me=window._currentUser;if(!me||me.isAnonymous){alert('Войдите');return;}var ud=window.userData||{};var t='Muslim Tracker! Ник: '+(ud.nickname||'')+' ID: '+me.uid;if(navigator.share)navigator.share({title:'Muslim Tracker',text:t}).catch(function(){});else{try{navigator.clipboard.writeText(me.uid);alert('ID: '+me.uid);}catch(e){prompt('ID:',me.uid);}}};
-window._frInvLink=function(){var me=window._currentUser;if(!me)return;var l='https://mgmdov.github.io/?invite='+me.uid;if(navigator.share)navigator.share({title:'Muslim Tracker',url:l}).catch(function(){});else{try{navigator.clipboard.writeText(l);alert('Ссылка скопирована');}catch(e){prompt('Ссылка:',l);}}};
+window._frInvLink=function(){var me=window._currentUser;if(!me)return;var l=location.origin+location.pathname+'?invite='+encodeURIComponent(me.uid);if(navigator.share)navigator.share({title:'Muslim Tracker',url:l}).catch(function(){});else{try{navigator.clipboard.writeText(l);alert('Ссылка скопирована');}catch(e){prompt('Ссылка:',l);}}};
 
 function loadReq(){var db=window._db,me=window._currentUser,el=document.getElementById('frReq');if(!db||!me||!el)return;db.collection('users').doc(me.uid).collection(REQ).where('status','==','pending').get().then(function(snap){if(snap.empty){el.innerHTML='';return;}var h='<div style="padding:14px;background:rgba(244,208,63,0.05);border:1px dashed rgba(244,208,63,0.2);border-radius:14px;margin-bottom:16px;"><div style="font-size:11px;color:rgba(128,128,128,0.5);margin-bottom:8px;letter-spacing:0.5px;">ЗАПРОСЫ</div>';snap.forEach(function(doc){var d=doc.data();h+='<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><div style="font-size:22px;">'+esc(d.avatar||'👤')+'</div><div style="flex:1;"><div style="font-size:14px;color:#f4d03f;font-weight:500;">'+esc(d.name)+'</div><div style="font-size:11px;color:rgba(128,128,128,0.4);">хочет добавить тебя</div></div><button data-uid="'+esc(doc.id)+'" onclick="window._frAcc(this.dataset.uid)" style="padding:7px 14px;background:rgba(93,202,165,0.15);border:1px solid rgba(93,202,165,0.25);border-radius:10px;color:#5dcaa5;font-size:12px;cursor:pointer;">Принять</button><button data-uid="'+esc(doc.id)+'" onclick="window._frDec(this.dataset.uid)" style="padding:7px 10px;background:rgba(128,128,128,0.06);border:1px solid rgba(128,128,128,0.1);border-radius:10px;color:rgba(128,128,128,0.4);font-size:12px;cursor:pointer;">Нет</button></div>';});h+='</div>';el.innerHTML=h;}).catch(function(){});}
 
@@ -55,5 +55,16 @@ db.collection('users').doc(me.uid).collection(FR).get().then(function(snap){if(s
   });
   el.innerHTML=h;
 }).catch(function(e){if(el)el.innerHTML='<div style="padding:20px;color:#888;text-align:center;">'+esc(e.message)+'</div>';});}
+// Ссылка-приглашение ?invite=<uid>: после входа предлагаем отправить заявку в друзья.
+(function(){
+  var inv=new URLSearchParams(location.search).get('invite');
+  if(!inv||!/^[A-Za-z0-9_-]{6,128}$/.test(inv))return;
+  window.addEventListener('kun:entry-ready',function(){setTimeout(function(){
+    var me=window._currentUser;
+    if(!me||me.isAnonymous){alert('Войдите в аккаунт, чтобы добавить друга по приглашению');return;}
+    if(me.uid===inv)return;
+    if(confirm('Отправить заявку в друзья по приглашению?'))window._frSend(inv);
+  },1500);},{once:true});
+})();
 console.log('👥 Друзья v4');
 })();
