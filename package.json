@@ -1,0 +1,16 @@
+{
+  "name": "kunmusliman",
+  "private": true,
+  "version": "61.0.0",
+  "description": "Muslim Tracker PWA (GitHub Pages + Firebase)",
+  "type": "module",
+  "scripts": {
+    "test:rules": "firebase emulators:exec --only firestore --project kunmusliman-rules-test 'node --test tests/'",
+    "deploy:rules": "firebase deploy --only firestore:rules --project muslim-tracker-2d567"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "firebase": "^12.19.0",
+    "firebase-tools": "^15.38.1"
+  }
+}

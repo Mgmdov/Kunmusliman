@@ -14,7 +14,7 @@ function updLB(force){
   if(!db||!u||!ud||u.isAnonymous)return;
   var cc=ud.chestCards?Object.keys(ud.chestCards).length:0;
   // Email никогда не публикуется в рейтинге — только ник или displayName.
-  var data={name:String(ud.nickname||u.displayName||'Мусульманин').slice(0,40),avatar:String(ud.avatar||'👤').slice(0,8),xp:ud.xp||0,stars:((ud.stars||{}).totalStars)||0,khatms:((ud.khatm||{}).completedKhatms)||0,streak:((ud.streakData||{}).streak)||0,level:ud.level||1,cards:cc,zikr:ud.totalZikrOverall||0,pages:((ud.khatm||{}).readPages)||0,hidden:!!ud.hideFromLeaderboard};
+  var data={name:String(ud.nickname||u.displayName||'Мусульманин').slice(0,40),avatar:String(ud.avatar||'👤').slice(0,16),xp:ud.xp||0,stars:((ud.stars||{}).totalStars)||0,khatms:((ud.khatm||{}).completedKhatms)||0,streak:((ud.streakData||{}).streak)||0,level:ud.level||1,cards:cc,zikr:ud.totalZikrOverall||0,pages:((ud.khatm||{}).readPages)||0,hidden:!!ud.hideFromLeaderboard};
   var sig=JSON.stringify(data);
   if(!force&&sig===lastSig)return;
   var now=Date.now();
