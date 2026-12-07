@@ -13,7 +13,8 @@ function updLB(force){
   var db=window._db,u=window._currentUser,ud=window.userData;
   if(!db||!u||!ud||u.isAnonymous)return;
   var cc=ud.chestCards?Object.keys(ud.chestCards).length:0;
-  var data={name:ud.nickname||u.displayName||u.email||'Мусульманин',avatar:ud.avatar||'👤',xp:ud.xp||0,stars:((ud.stars||{}).totalStars)||0,khatms:((ud.khatm||{}).completedKhatms)||0,streak:((ud.streakData||{}).streak)||0,level:ud.level||1,cards:cc,zikr:ud.totalZikrOverall||0,pages:((ud.khatm||{}).readPages)||0,hidden:!!ud.hideFromLeaderboard};
+  // Email никогда не публикуется в рейтинге — только ник или displayName.
+  var data={name:String(ud.nickname||u.displayName||'Мусульманин').slice(0,40),avatar:String(ud.avatar||'👤').slice(0,8),xp:ud.xp||0,stars:((ud.stars||{}).totalStars)||0,khatms:((ud.khatm||{}).completedKhatms)||0,streak:((ud.streakData||{}).streak)||0,level:ud.level||1,cards:cc,zikr:ud.totalZikrOverall||0,pages:((ud.khatm||{}).readPages)||0,hidden:!!ud.hideFromLeaderboard};
   var sig=JSON.stringify(data);
   if(!force&&sig===lastSig)return;
   var now=Date.now();
@@ -70,12 +71,12 @@ function renderLB(c,items,field,isSearch){
     start=3;
     var order=[1,0,2],cl=['s','g','b'];
     h+='<div class="lb-podium">';
-    order.forEach(function(idx){var p=items[idx];h+='<div class="lb-pod '+cl[order.indexOf(idx)]+(p.id===uid?' me':'')+'" onclick="window._lbProfile(\''+esc(p.id)+'\')">'+(idx===0?'<div class="lb-crown">👑</div>':'')+avatarHTML(p.avatar,'big')+'<div class="lb-pn">'+esc(p.name)+'</div><div class="lb-pv">'+fmt(p[field])+esc(tb.s)+'</div><div class="lb-step"><b>'+(idx+1)+'</b></div></div>';});
+    order.forEach(function(idx){var p=items[idx];h+='<div class="lb-pod '+cl[order.indexOf(idx)]+(p.id===uid?' me':'')+'" data-uid="'+esc(p.id)+'" onclick="window._lbProfile(this.dataset.uid)">'+(idx===0?'<div class="lb-crown">👑</div>':'')+avatarHTML(p.avatar,'big')+'<div class="lb-pn">'+esc(p.name)+'</div><div class="lb-pv">'+fmt(p[field])+esc(tb.s)+'</div><div class="lb-step"><b>'+(idx+1)+'</b></div></div>';});
     h+='</div>';
   }
   h+='<div class="lb-list">';
   for(var i=start;i<items.length;i++){var it=items[i],me=it.id===uid;
-    h+='<div class="lb-row'+(me?' me':'')+'" onclick="window._lbProfile(\''+esc(it.id)+'\')"><span class="lb-rk">'+(isSearch?'•':(i+1))+'</span>'+avatarHTML(it.avatar)+'<span class="lb-nm">'+esc(it.name)+'<small>'+T('Ур.')+' '+(it.level||1)+'</small></span><span class="lb-vl">'+fmt(it[field])+esc(tb.s)+'</span></div>';}
+    h+='<div class="lb-row'+(me?' me':'')+'" data-uid="'+esc(it.id)+'" onclick="window._lbProfile(this.dataset.uid)"><span class="lb-rk">'+(isSearch?'•':(i+1))+'</span>'+avatarHTML(it.avatar)+'<span class="lb-nm">'+esc(it.name)+'<small>'+T('Ур.')+' '+esc(it.level||1)+'</small></span><span class="lb-vl">'+fmt(it[field])+esc(tb.s)+'</span></div>';}
   h+='</div>';
   if(!isSearch&&uid&&!items.some(function(x){return x.id===uid;})){
     var ud=window.userData||{};
@@ -89,8 +90,8 @@ window._lbProfile=function(uid){
   db.collection(COL).doc(uid).get().then(function(doc){
     if(!doc.exists)return;var d=doc.data();
     var o=document.createElement('div');o.className='lb-modal';o.onclick=function(e){if(e.target===o)o.remove();};
-    function cell(v,l,col){return '<div class="lb-cell"><b style="color:'+col+'">'+fmt(v)+'</b><span>'+T(l)+'</span></div>';}
-    o.innerHTML='<div class="lb-card">'+avatarHTML(d.avatar,'huge')+'<div class="lb-cn">'+esc(d.name)+'</div><div class="lb-cl">'+T('Ур.')+' '+(d.level||1)+'</div><div class="lb-grid">'+cell(d.xp,'XP','#7aa7ff')+cell(d.stars,'Звёзды','#f4d03f')+cell(d.khatms,'Хатмы','#5dcaa5')+cell(d.streak,'Серия','#ff8a5c')+cell(d.cards,'Карты','#c79bff')+cell(d.zikr,'Зикры','#5ad0d0')+'</div><button class="lb-close" onclick="this.closest(\'.lb-modal\').remove()">'+T('Закрыть')+'</button></div>';
+    function cell(v,l,col){return '<div class="lb-cell"><b style="color:'+col+'">'+fmt(v)+'</b><span>'+esc(T(l))+'</span></div>';}
+    o.innerHTML='<div class="lb-card">'+avatarHTML(d.avatar,'huge')+'<div class="lb-cn">'+esc(d.name)+'</div><div class="lb-cl">'+T('Ур.')+' '+esc(d.level||1)+'</div><div class="lb-grid">'+cell(d.xp,'XP','#7aa7ff')+cell(d.stars,'Звёзды','#f4d03f')+cell(d.khatms,'Хатмы','#5dcaa5')+cell(d.streak,'Серия','#ff8a5c')+cell(d.cards,'Карты','#c79bff')+cell(d.zikr,'Зикры','#5ad0d0')+'</div><button class="lb-close" onclick="this.closest(\'.lb-modal\').remove()">'+T('Закрыть')+'</button></div>';
     document.body.appendChild(o);
   }).catch(function(){});
 };
