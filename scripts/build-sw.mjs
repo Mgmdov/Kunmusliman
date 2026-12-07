@@ -11,8 +11,16 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const ROOT_FILES = ['index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
-  'privacy.html', 'terms.html', 'delete-account.html'];
+const ROOT_FILES = [
+  'index.html',
+  'manifest.json',
+  'icon-192.png',
+  'icon-512.png',
+  'apple-touch-icon.png',
+  'privacy.html',
+  'terms.html',
+  'delete-account.html',
+];
 const PRECACHE_DIRS = ['css', 'js', 'images', 'audio'];
 // Большие файлы: участвуют в версии, но кэшируются только при первом использовании.
 const LAZY_DIRS = ['azan'];
@@ -33,7 +41,10 @@ const precache = [...ROOT_FILES, ...PRECACHE_DIRS.flatMap(walk)];
 const versioned = [...precache, ...LAZY_DIRS.flatMap(walk)].sort();
 
 const hash = createHash('sha256');
-for (const f of versioned) { hash.update(f + '\0'); hash.update(readFileSync(join(ROOT, f))); }
+for (const f of versioned) {
+  hash.update(f + '\0');
+  hash.update(readFileSync(join(ROOT, f)));
+}
 const cacheName = 'kunmusliman-' + hash.digest('hex').slice(0, 12);
 
 const swPath = join(ROOT, 'sw.js');
@@ -46,10 +57,16 @@ ${precache.map((f) => `  './${f}'`).join(',\n')}
 ];
 // END GENERATED`;
 const next = sw.replace(/\/\/ BEGIN GENERATED[\s\S]*?\/\/ END GENERATED/, block);
-if (next === sw && !sw.includes(block)) { console.error('Маркеры BEGIN/END GENERATED не найдены в sw.js'); process.exit(2); }
+if (next === sw && !sw.includes(block)) {
+  console.error('Маркеры BEGIN/END GENERATED не найдены в sw.js');
+  process.exit(2);
+}
 
 if (process.argv.includes('--check')) {
-  if (next !== sw) { console.error('sw.js устарел. Запустите: node scripts/build-sw.mjs'); process.exit(1); }
+  if (next !== sw) {
+    console.error('sw.js устарел. Запустите: node scripts/build-sw.mjs');
+    process.exit(1);
+  }
   console.log('sw.js актуален:', cacheName, `(${precache.length} файлов в precache)`);
 } else {
   writeFileSync(swPath, next);

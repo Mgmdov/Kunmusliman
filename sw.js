@@ -1,6 +1,6 @@
 /* Kunmusliman service worker. Список файлов и версия кэша генерируются: node scripts/build-sw.mjs */
 // BEGIN GENERATED (scripts/build-sw.mjs) — не редактируйте вручную
-const CACHE_NAME = 'kunmusliman-f94323cfa5c3';
+const CACHE_NAME = 'kunmusliman-88c52218614e';
 const APP_SHELL = [
   './',
   './index.html',
