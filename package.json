@@ -1,0 +1,27 @@
+{
+  "name": "kunmusliman",
+  "private": true,
+  "version": "61.0.0",
+  "description": "Muslim Tracker PWA (GitHub Pages + Firebase)",
+  "type": "module",
+  "scripts": {
+    "check": "npm run check:syntax && npm run lint && npm run check:assets && npm run check:sw",
+    "check:syntax": "for f in sw.js js/*.js js/modules/*.js; do node --check \"$f\" || exit 1; done",
+    "lint": "eslint .",
+    "check:assets": "node scripts/check-assets.mjs",
+    "check:sw": "node scripts/build-sw.mjs --check",
+    "build:sw": "node scripts/build-sw.mjs",
+    "format": "prettier --write scripts tests eslint.config.js",
+    "format:check": "prettier --check scripts tests eslint.config.js",
+    "test:rules": "firebase emulators:exec --only firestore --project kunmusliman-rules-test 'node --test tests/'",
+    "deploy:rules": "firebase deploy --only firestore:rules --project muslim-tracker-2d567"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "eslint": "^9.39.5",
+    "firebase": "^12.19.0",
+    "firebase-tools": "^15.38.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2"
+  }
+}

@@ -105,7 +105,10 @@ function buildSurahList() {
     if (!quranFullData) return;
     var html = '';
     quranFullData.surahs.forEach(function(s) {
-        html += '<div class="surah-list-item" onclick="selectSurah('+s.number+')"><span>'+s.number+'. '+s.englishName+'</span><span style="color:#999;">'+s.name+'</span></div>';
+        // Данные приходят со стороннего API — экранируем перед вставкой
+        var n = parseInt(s.number, 10) || 0;
+        var e = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+        html += '<div class="surah-list-item" onclick="selectSurah('+n+')"><span>'+n+'. '+e(s.englishName)+'</span><span style="color:#999;">'+e(s.name)+'</span></div>';
     });
     document.getElementById('surahListContent').innerHTML = html;
 }
