@@ -303,7 +303,8 @@ const TOTAL_PAGES = 604;
             if (owner && owner !== currentUser?.uid) return false;
             const backup = localStorage.getItem('muslim_tracker_backup');
             if (backup) { 
-                Object.assign(userData, JSON.parse(backup)); 
+                Object.assign(userData, JSON.parse(backup));
+                delete userData.email;
                 ensureFullDataStructure();
                 console.log('📦 Локальный бекап загружен'); 
                 return true; 
@@ -316,7 +317,8 @@ const TOTAL_PAGES = 604;
         if (window.kunDeletingAccount) return;
         try { 
             if (!currentUser && (!window.__kunEntryReady || localStorage.getItem('muslim_tracker_owner'))) return;
-            localStorage.setItem('muslim_tracker_backup', JSON.stringify(userData));
+            const {email: _email, ...progressWithoutEmail} = userData;
+            localStorage.setItem('muslim_tracker_backup', JSON.stringify(progressWithoutEmail));
             if (currentUser) localStorage.setItem('muslim_tracker_owner', currentUser.uid);
         } catch (e) {} 
     }
@@ -539,6 +541,7 @@ const TOTAL_PAGES = 604;
     function mergeProgress(cloud) {
         const local = { ...userData };
         Object.assign(userData, cloud);
+        delete userData.email;
         const a = local.khatm || {}, b = cloud.khatm || {};
         const round = compareKhatm(a, b);
         userData.khatm = { ...(round > 0 || (!round && (a.readPages||0) > (b.readPages||0)) ? a : b) };
@@ -602,9 +605,9 @@ const TOTAL_PAGES = 604;
     
     async function createNewUserInFirestore() {
         if (!currentUser) return;
+        const {email: _email, ...progressWithoutEmail} = userData;
         await db.collection('users').doc(currentUser.uid).set({ 
-            ...userData, 
-            email: currentUser.email || '',
+            ...progressWithoutEmail,
             createdAt: firebase.firestore.FieldValue.serverTimestamp() 
         });
     }
@@ -636,7 +639,12 @@ const TOTAL_PAGES = 604;
                     return false;
                 }
                 job.dirty = false;
-                await ref.set({...userData, lastModified:firebase.firestore.FieldValue.serverTimestamp()}, {merge:true});
+                const {email: _email, ...progressWithoutEmail} = userData;
+                await ref.set({
+                    ...progressWithoutEmail,
+                    ...(Object.hasOwn(cloud, 'email') ? {email: firebase.firestore.FieldValue.delete()} : {}),
+                    lastModified: firebase.firestore.FieldValue.serverTimestamp()
+                }, {merge:true});
             }
             return true;
         }).catch(e => {
