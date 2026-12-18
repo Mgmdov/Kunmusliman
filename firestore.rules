@@ -1,0 +1,140 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function owner(uid) { return signedIn() && request.auth.uid == uid; }
+    function noEmailText(value) {
+      return value is string && value.matches('[^@＠]*');
+    }
+    function publicSummaryFields() {
+      return ['name','avatar','xp','stars','khatms','streak','level','cards','zikr','pages','hidden','ts'];
+    }
+    function safePublicSummary() {
+      let d = request.resource.data;
+      return !d.keys().hasAny(['email']) &&
+        noEmailText(d.get('name','')) && noEmailText(d.get('avatar','')) &&
+        d.get('xp',0) is number && d.get('stars',0) is number &&
+        d.get('khatms',0) is number && d.get('streak',0) is number &&
+        d.get('level',1) is number && d.get('cards',0) is number &&
+        d.get('zikr',0) is number && d.get('pages',0) is number &&
+        d.get('hidden',false) is bool &&
+        (!d.keys().hasAny(['ts']) || d.ts is timestamp);
+    }
+    function pending(recipient, sender) {
+      return exists(/databases/$(database)/documents/users/$(recipient)/friend_requests/$(sender)) &&
+        get(/databases/$(database)/documents/users/$(recipient)/friend_requests/$(sender)).data.status == 'pending' &&
+        get(/databases/$(database)/documents/users/$(recipient)/friend_requests/$(sender)).data.from == sender;
+    }
+    function pairedFriendWrite(a, b) {
+      return pending(a, b) &&
+        !existsAfter(/databases/$(database)/documents/users/$(a)/friend_requests/$(b)) &&
+        getAfter(/databases/$(database)/documents/users/$(a)/friends/$(b)).data.uid == b &&
+        getAfter(/databases/$(database)/documents/users/$(b)/friends/$(a)).data.uid == a;
+    }
+    match /leaderboard/{uid} {
+      allow read: if true;
+      allow create: if owner(uid) && safePublicSummary() &&
+        request.resource.data.keys().hasOnly(publicSummaryFields());
+      allow update: if owner(uid) && safePublicSummary() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(publicSummaryFields().concat(['email']));
+      allow delete: if owner(uid);
+    }
+    match /users/{uid} {
+      allow get, create, update, delete: if owner(uid);
+      match /friend_requests/{sender} {
+        allow read, delete: if owner(uid);
+        allow create, update: if owner(sender) && uid != sender &&
+          request.resource.data.keys().hasOnly(['from','name','avatar','ts','status']) &&
+          request.resource.data.from == sender && request.resource.data.status == 'pending' &&
+          noEmailText(request.resource.data.name) && noEmailText(request.resource.data.avatar);
+      }
+      match /friends/{peer} {
+        allow read, delete: if owner(uid);
+        allow create, update: if uid != peer &&
+          request.resource.data.keys().hasOnly(['uid','ts']) &&
+          request.resource.data.uid == peer &&
+          ((owner(uid) && pairedFriendWrite(uid, peer)) ||
+           (owner(peer) && pairedFriendWrite(peer, uid)));
+      }
+    }
+    function registered() {
+      return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+    function memberOf(g) { return request.auth.uid in g.memberOrder; }
+    function groupLeader(g) { return g.get('leader', g.creator); }
+    function memberProfile(m) {
+      return m is map && m.keys().hasOnly(['name','avatar','done']) &&
+        noEmailText(m.name) && noEmailText(m.avatar) && m.done == [];
+    }
+    function groupCreate(g, uid) {
+      return g.keys().hasOnly(['name','creator','maxMembers','days','status','memberOrder','members','assign','created']) &&
+        g.creator == uid && g.status == 'open' && noEmailText(g.name) &&
+        g.maxMembers is int && g.maxMembers >= 2 && g.maxMembers <= 30 &&
+        g.days in [7,10,30,60] && g.created is int &&
+        g.memberOrder == [uid] && g.members.keys().hasOnly([uid]) &&
+        memberProfile(g.members[uid]) && g.assign == {};
+    }
+    function groupJoin(old, next, uid) {
+      return old.status == 'open' && !(uid in old.memberOrder) &&
+        old.memberOrder.size() < old.maxMembers &&
+        next.diff(old).affectedKeys().hasOnly(['memberOrder','members']) &&
+        next.memberOrder == old.memberOrder.concat([uid]) &&
+        next.members.diff(old.members).affectedKeys().hasOnly([uid]) &&
+        memberProfile(next.members[uid]);
+    }
+    function groupStart(old, next, uid) {
+      return old.status == 'open' && memberOf(old) &&
+        old.memberOrder.size() >= 2 && old.memberOrder.size() <= old.maxMembers &&
+        (uid == groupLeader(old) || old.memberOrder.size() == old.maxMembers) &&
+        next.diff(old).affectedKeys().hasOnly(['status','assign','startedAt','deadline']) &&
+        next.status == 'active' && next.startedAt is int && next.deadline is string &&
+        next.assign.keys().hasAll(old.memberOrder) && next.assign.keys().hasOnly(old.memberOrder);
+    }
+    function groupMark(old, next, uid) {
+      let before = old.members[uid].done;
+      let after = next.members[uid].done;
+      let page = after[before.size()];
+      return old.status == 'active' && memberOf(old) &&
+        next.diff(old).affectedKeys().hasOnly(['members','status','completedAt']) &&
+        next.members.diff(old.members).affectedKeys().hasOnly([uid]) &&
+        next.members[uid].diff(old.members[uid]).affectedKeys().hasOnly(['done']) &&
+        page is int && page >= 1 && page <= 604 && !(page in before) &&
+        !(page in old.get('archivedDone',[])) && after == before.concat([page]) &&
+        ((next.status == 'active' && next.get('completedAt',0) == old.get('completedAt',0)) ||
+         (next.status == 'done' && next.completedAt is int));
+    }
+    function groupLeave(old, next, uid) {
+      let rest = old.memberOrder.removeAll([uid]);
+      return memberOf(old) &&
+        next.diff(old).affectedKeys().hasOnly(['memberOrder','members','leader','status','assign','archivedDone']) &&
+        next.memberOrder == rest && next.members.diff(old.members).affectedKeys().hasOnly([uid]) &&
+        !(uid in next.members) &&
+        (rest.size() == 0 ? next.status == 'closed' : next.status == old.status) &&
+        (groupLeader(old) == uid ? next.get('leader',null) == (rest.size() == 0 ? null : rest[0]) :
+            next.get('leader',old.creator) == old.get('leader',old.creator)) &&
+        (old.status == 'open' ?
+          next.get('assign',{}) == old.get('assign',{}) && next.get('archivedDone',[]) == old.get('archivedDone',[]) :
+          next.assign.keys().hasOnly(rest) && next.assign.keys().hasAll(rest) &&
+          next.archivedDone is list && next.archivedDone.size() <= 604);
+    }
+    match /{groupCollection}/{roomId} {
+      function groupCollectionAllowed() { return groupCollection in ['khatm_rooms','khatm_groups']; }
+      allow list: if groupCollectionAllowed() && registered() && memberOf(resource.data);
+      allow get: if groupCollectionAllowed() && registered() &&
+        (resource == null || resource.data.status == 'open' || memberOf(resource.data));
+      allow create: if groupCollectionAllowed() && registered() &&
+        groupCreate(request.resource.data, request.auth.uid);
+      allow update: if groupCollectionAllowed() && registered() && (
+        groupJoin(resource.data, request.resource.data, request.auth.uid) ||
+        groupStart(resource.data, request.resource.data, request.auth.uid) ||
+        groupLeave(resource.data, request.resource.data, request.auth.uid) ||
+        groupMark(resource.data, request.resource.data, request.auth.uid));
+      allow delete: if groupCollectionAllowed() && registered() && resource.data.creator == request.auth.uid;
+    }
+    // Preserve the deployed fallback elsewhere, but never let it widen private users or the leaderboard.
+    match /{collection}/{record}/{nested=**} {
+      allow read, write: if !(collection in ['users','leaderboard','khatm_rooms','khatm_groups']) &&
+        signedIn() && request.auth.uid == resource.data.uid;
+    }
+  }
+}
