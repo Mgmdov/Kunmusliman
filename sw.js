@@ -125,8 +125,12 @@ const APP_SHELL = [
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
+    // Эти модули используют общее расписание. Обновляем их одной операцией,
+    // чтобы старый виджет и новый расчёт не попали в один кеш.
+    const prayerFiles = ['./index.html', './js/modules/prayer.js', './js/modules/azan.js', './js/modules/v47-features.js'];
+    await cache.addAll(prayerFiles.map(path => new Request(path, { cache: 'reload' })));
     // Cache files independently so one optional missing asset cannot block installation.
-    await Promise.all(APP_SHELL.map(async path => {
+    await Promise.all(APP_SHELL.filter(path => !prayerFiles.includes(path)).map(async path => {
       try { await cache.add(path); } catch (error) { console.warn('Precache skipped:', path, error); }
     }));
     await self.skipWaiting();
