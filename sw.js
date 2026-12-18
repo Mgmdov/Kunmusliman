@@ -1,5 +1,5 @@
 /* Kunmusliman v39: Quran card rewards, companion stories and live worship counters. */
-const CACHE_NAME = 'kunmusliman-v66-streak-rewards';
+const CACHE_NAME = 'kunmusliman-v67-admin-awards';
 const APP_SHELL = [
   './',
   './index.html',
@@ -83,6 +83,8 @@ const APP_SHELL = [
   './js/modules/names-cards.js',
   './js/modules/names.js',
   './js/modules/nav-globals.js',
+  './js/modules/admin-awards.js',
+  './js/modules/admin-panel.js',
   './js/modules/nickname.js',
   './js/modules/pillars.js',
   './js/modules/prayer.js',
