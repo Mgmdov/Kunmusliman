@@ -61,28 +61,52 @@ function updateNextPrayer() {
   }));
 }
 
+// Региональное расписание: https://namaz.islam95.ru/
+function prayerRegionCode(address) {
+  const code = address['ISO3166-2-lvl4'];
+  if (typeof code === 'string' && code) return code.toUpperCase();
+  const region = address.state || address.region || '';
+  if (/^(чеченская республика|чечня|chechen republic|chechnya)$/i.test(region.trim())) return 'RU-CE';
+  return region ? 'OTHER' : undefined;
+}
+
+function usesChechnyaDhuhr(state) {
+  const { lat, lng, city, method, regionCode } = state.place;
+  if (state.tz !== 'Europe/Moscow' || method !== '14') return false;
+  if (regionCode) return regionCode === 'RU-CE';
+  // Пока уточняем регион старого сохранённого адреса, узнаём только сам Грозный.
+  return /^(грозный|grozny|groznyy|groznyj)$/i.test(city.trim())
+    && Math.abs(Number(lat) - 43.318) <= 0.12
+    && Math.abs(Number(lng) - 45.698) <= 0.16;
+}
+
 function displayPrayerSchedule(state) {
   const today = state.tz && prayerDate(state.tz);
   const data = state.days[today];
   const tomorrow = today && state.days[followingDay(today)];
   const label = [state.place.city, state.place.country].filter(Boolean).join(', ');
+  const chechnyaDhuhr = usesChechnyaDhuhr(state);
+  const eventTime = (record, key) => {
+    const iso = record.timings[key];
+    return chechnyaDhuhr && key === 'Dhuhr' ? iso.slice(0, 11) + '12:30:00+03:00' : iso;
+  };
   latestPrayerTimings = null;
   state.events = [];
   if (data) {
     // Восход показываем отдельно. В списке намазов его нет.
     latestPrayerTimings = {};
     for (const key of PRAYER_ROWS) {
-      latestPrayerTimings[key] = data.timings[key].slice(11, 16);
+      latestPrayerTimings[key] = eventTime(data, key).slice(11, 16);
     }
     for (const day of [data, tomorrow].filter(Boolean)) {
       for (const [key, name] of Object.entries(PRAYER_NAMES)) {
-        const iso = day.timings[key];
+        const iso = eventTime(day, key);
         state.events.push({ key, name, at: Date.parse(iso), time: iso.slice(11, 16) });
       }
     }
     state.events.sort((a, b) => a.at - b.at);
     const status = !tomorrow && state.failed ? ' · нет данных на завтра' : '';
-    PL.setText([label, today.replace(/-/g, '.')].filter(Boolean).join(' · ') + status);
+    PL.setText([label, today.replace(/-/g, '.'), chechnyaDhuhr ? 'Зухр по ДУМ ЧР, остальные по расчёту ДУМ РФ' : ''].filter(Boolean).join(' · ') + status);
   } else {
     PL.setText((label ? label + ' · ' : '') + (state.failed
       ? 'Нет расписания на сегодня. Проверьте подключение к интернету.' : 'Загрузка…'));
@@ -168,9 +192,9 @@ async function refreshPrayerSchedule(state, force = false) {
   }
 }
 
-async function fetchPrayerByCoords(lat, lng, name, country, auto = false) {
+async function fetchPrayerByCoords(lat, lng, name, country, auto = false, regionCode) {
   ++locationRequest;
-  const place = { lat, lng, city: name || '', country: country || '', auto, ...currentSettings() };
+  const place = { lat, lng, city: name || '', country: country || '', auto, regionCode, ...currentSettings() };
   const key = JSON.stringify([Number(lat), Number(lng), place.method, place.school]);
   const state = prayerState = { place, key, days: {}, events: [] };
   savePrayerLocation(state);
@@ -195,7 +219,7 @@ async function fetchPrayerTimes(city, country) {
   try {
     const [place] = await searchPlaces([city, country].filter(Boolean).join(', '), '', 1);
     if (request !== locationRequest) return false;
-    if (place) return fetchPrayerByCoords(place.lat, place.lng, place.name, place.country);
+    if (place) return fetchPrayerByCoords(place.lat, place.lng, place.name, place.country, false, place.regionCode);
   } catch (e) {}
   if (request === locationRequest) PL.setText('Не удалось найти город. Проверьте подключение и повторите поиск.');
   return false;
@@ -211,7 +235,7 @@ async function searchPlaces(q, cc, limit) {
     const a = x.address || {};
     const name = a.village || a.hamlet || a.town || a.city || a.municipality || a.suburb || a.locality || a.county || a.state || (x.display_name || '').split(',')[0];
     const region = a.state || a.region || a.county || '';
-    return { lat: parseFloat(x.lat).toFixed(4), lng: parseFloat(x.lon).toFixed(4), name, region, country: a.country || '', type: x.type, full: x.display_name };
+    return { lat: parseFloat(x.lat).toFixed(4), lng: parseFloat(x.lon).toFixed(4), name, region, regionCode: prayerRegionCode(a), country: a.country || '', type: x.type, full: x.display_name };
   });
 }
 
@@ -234,7 +258,7 @@ async function runSearch() {
       b.lastChild.textContent = [p.region && p.region !== p.name ? p.region : '', p.country].filter(Boolean).join(', ');
       b.addEventListener('click', async () => {
         box.hidden = true; PL.$('cityInput').value = p.name; PL.$('countryInput').value = p.country;
-        await fetchPrayerByCoords(p.lat, p.lng, p.name, p.country);
+        await fetchPrayerByCoords(p.lat, p.lng, p.name, p.country, false, p.regionCode);
       });
       box.appendChild(b);
     });
@@ -246,11 +270,34 @@ async function runSearch() {
 
 // ---------- Геопозиция ----------
 async function reverseName(lat, lng) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
   try {
-    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&addressdetails=1&accept-language=${encodeURIComponent(PL.lang())}&lat=${lat}&lon=${lng}`);
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&addressdetails=1&accept-language=${encodeURIComponent(PL.lang())}&lat=${lat}&lon=${lng}`, { signal: ctrl.signal });
+    if (!r.ok) return {};
     const d = await r.json(); const a = d.address || {};
-    return { name: a.village || a.hamlet || a.town || a.city || a.municipality || a.suburb || a.locality || a.county || a.state || '', country: a.country || '' };
-  } catch (e) { return { name: '', country: '' }; }
+    return { name: a.village || a.hamlet || a.town || a.city || a.municipality || a.suburb || a.locality || a.county || a.state || '', country: a.country || '', regionCode: prayerRegionCode(a) };
+  } catch (e) { return {}; }
+  finally { clearTimeout(timer); }
+}
+
+async function resolvePrayerRegion(state, rename = false) {
+  if (!state || state.resolvingRegion) return;
+  const { lat, lng, regionCode } = state.place;
+  // Не делаем новый запрос для старых адресов вдали от Чечни.
+  if (!rename && (regionCode || !(lat >= 42 && lat <= 45 && lng >= 44 && lng <= 48))) return;
+  state.resolvingRegion = true;
+  try {
+    const place = await reverseName(lat, lng);
+    if (state !== prayerState || (!place.regionCode && !place.name)) return;
+    if (place.regionCode) state.place.regionCode = place.regionCode;
+    if (rename && place.name) {
+      PL.$('cityInput').value = state.place.city = place.name;
+      PL.$('countryInput').value = state.place.country = place.country;
+    }
+    savePrayerLocation(state);
+    displayPrayerSchedule(state);
+  } finally { state.resolvingRegion = false; }
 }
 
 function autoLocate() {
@@ -264,15 +311,7 @@ function autoLocate() {
     if (request !== locationRequest) return;
     const lat = pos.coords.latitude.toFixed(4), lng = pos.coords.longitude.toFixed(4);
     fetchPrayerByCoords(lat, lng, 'Моё местоположение', '', true);
-    const state = prayerState;
-    const rn = await reverseName(lat, lng);
-    if (state !== prayerState || !rn.name) return;
-    PL.$('cityInput').value = rn.name;
-    PL.$('countryInput').value = rn.country;
-    state.place.city = rn.name;
-    state.place.country = rn.country;
-    savePrayerLocation(state);
-    displayPrayerSchedule(state);
+    await resolvePrayerRegion(prayerState, true);
   }, err => {
     if (btn) btn.disabled = false;
     if (request !== locationRequest) return;
@@ -294,7 +333,10 @@ function loadSavedLocation() {
       if (saved.method === '16') saved.method = '14'; // раньше «ДУМ РФ» ошибочно был методом 16 (Дубай)
       if (saved.method && PL.$('mazhabSelect')) PL.$('mazhabSelect').value = saved.method;
       if (PL.$('cityInput') && saved.city && saved.city !== 'Моё местоположение') PL.$('cityInput').value = saved.city;
-      if (saved.lat != null && saved.lng != null) { fetchPrayerByCoords(saved.lat, saved.lng, saved.city, saved.country, saved.auto); return; }
+      if (saved.lat != null && saved.lng != null) {
+        const ready = fetchPrayerByCoords(saved.lat, saved.lng, saved.city, saved.country, saved.auto, saved.regionCode);
+        return Promise.all([ready, resolvePrayerRegion(prayerState)]);
+      }
       if (saved.city) { fetchPrayerTimes(saved.city, saved.country); return; }
     }
   } catch (e) { try { localStorage.removeItem('prayerLocation'); } catch (x) {} }
@@ -303,7 +345,10 @@ function loadSavedLocation() {
 
 function reloadPrayerSettings() {
   const p = prayerState?.place;
-  if (p) fetchPrayerByCoords(p.lat, p.lng, p.city, p.country, p.auto);
+  if (p) {
+    fetchPrayerByCoords(p.lat, p.lng, p.city, p.country, p.auto, p.regionCode);
+    resolvePrayerRegion(prayerState);
+  }
 }
 PL.$('searchCityBtn')?.addEventListener('click', () => { clearTimeout(searchTimer); runSearch(); });
 PL.$('cityInput')?.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 600); });
@@ -315,7 +360,10 @@ PL.$('mazhabSelect')?.addEventListener('change', reloadPrayerSettings);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refreshPrayerSchedule(prayerState);
 });
-window.addEventListener('online', () => refreshPrayerSchedule(prayerState, true));
+window.addEventListener('online', () => {
+  refreshPrayerSchedule(prayerState, true);
+  resolvePrayerRegion(prayerState);
+});
 window.addEventListener('pageshow', () => refreshPrayerSchedule(prayerState));
 setTimeout(loadSavedLocation, 500);
 function prayerClockTick() {
