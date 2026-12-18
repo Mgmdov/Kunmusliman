@@ -12,9 +12,10 @@
   function loggedIn() { var u = me(); return !!(db() && u && !u.isAnonymous); }
   function leader(g) { return g.leader || g.creator; }
   function refFor(col, code) { return db().collection(col).doc(code); }
-  function profile(u) {
+  function publicText(value,fallback='Мусульманин'){return window.kunPublicIdentityText ? window.kunPublicIdentityText(value,fallback) : fallback;}
+  function profile() {
     var data = window.userData || {};
-    return { name: data.nickname || u.displayName || 'Мусульманин', avatar: data.avatar || '👤', done: [] };
+    return { name: publicText(data.nickname), avatar: publicText(data.avatar,'👤'), done: [] };
   }
 
   function setCol(c) { COL = c; try { localStorage.setItem('kun_gk_col', c); } catch (e) {} }
@@ -156,7 +157,7 @@
       list.innerHTML = gs.map(function (g, i) {
         var pct = progress(g), n = (g.memberOrder || []).length;
         var st = g.status === 'done' ? '✅ Завершён' : g.status === 'open' ? '⏳ Набор · ' + n + '/' + (g.maxMembers || MAXM) : '📖 Идёт · ' + pct + '%';
-        return '<button class="gk-card" data-i="' + i + '"><div><b>' + esc(g.name || 'Хатм') + '</b><small>' + st + '</small></div><span>›</span></button>';
+        return '<button class="gk-card" data-i="' + i + '"><div><b>' + esc(publicText(g.name,'Хатм')) + '</b><small>' + st + '</small></div><span>›</span></button>';
       }).join('');
       list.querySelectorAll('.gk-card').forEach(function (b) { b.onclick = function () { var g0 = gs[+b.dataset.i]; showGroup(g0.code, g0._col); }; });
     }).catch(function (e) { if (ticket !== viewId) return; var l = $('gkList'); if (l) l.innerHTML = '<div class="gk-empty">' + esc(friendly(e)) + '</div>'; });
@@ -204,10 +205,10 @@
     var hint = function () { var n = +$('gkN').value; $('gkNV').textContent = n; $('gkHint').textContent = 'Каждому участнику достанется примерно ' + Math.ceil(TP / n) + ' страниц.'; };
     $('gkN').oninput = hint; hint();
     $('gkCreate').onclick = function () {
-      var name = ($('gkName').value || '').trim() || 'Хатм', n = +$('gkN').value, days = +$('gkDays').value, u = me();
+      var name = publicText($('gkName').value,'Хатм'), n = +$('gkN').value, days = +$('gkDays').value, u = me();
       var btn = $('gkCreate');
       btn.disabled = true; btn.textContent = 'Создаю…';
-      var members = { [u.uid]: profile(u) };
+      var members = { [u.uid]: profile() };
       var group = { name, creator: u.uid, maxMembers: n, days, status: 'open', memberOrder: [u.uid], members, assign: {}, created: Date.now() };
       createGroup(group).then(function (result) {
         if (me()?.uid !== u.uid) return;
@@ -252,7 +253,7 @@
         if (order.includes(u.uid)) return g.status === 'open' && order.length >= limit;
         if (g.status !== 'open') throw Error('Хатм уже начался — набор закрыт');
         if (order.length >= limit) throw Error('Группа заполнена');
-        tx.update(ref, { memberOrder: firebase.firestore.FieldValue.arrayUnion(u.uid), ['members.' + u.uid]: profile(u) });
+        tx.update(ref, { memberOrder: firebase.firestore.FieldValue.arrayUnion(u.uid), ['members.' + u.uid]: profile() });
         return order.length + 1 >= limit;
       });
       if (me()?.uid !== u.uid) return;
@@ -298,7 +299,7 @@
     var uid = me().uid, order = g.memberOrder || [], isAdmin = leader(g) === uid, n = order.length;
     var done = totalDone(g), pct = progress(g);
     var left = Math.max(0, Math.ceil((new Date(g.deadline) - Date.now()) / 864e5));
-    var h = '<div class="gk-hero"><div class="gk-hero-t"><b>' + esc(g.name) + '</b><small>Код: <span class="gk-code">' + esc(g.code) + '</span></small><small>' + n + '/' + (g.maxMembers || MAXM) + ' участников' + (g.status === 'active' ? ' · осталось ' + left + ' дн' : '') + '</small></div>' + ring(pct) + '</div>';
+    var h = '<div class="gk-hero"><div class="gk-hero-t"><b>' + esc(publicText(g.name,'Хатм')) + '</b><small>Код: <span class="gk-code">' + esc(g.code) + '</span></small><small>' + n + '/' + (g.maxMembers || MAXM) + ' участников' + (g.status === 'active' ? ' · осталось ' + left + ' дн' : '') + '</small></div>' + ring(pct) + '</div>';
     if (g.status !== 'open') h += '<div class="gk-note">Прочитано ' + done + ' из 604 стр.' + (g.archivedDone?.length ? ' · из них до выхода участников ' + g.archivedDone.length : '') + '</div>';
     if (g.status === 'done') h += '<div class="gk-banner">🎉 Хатм завершён всей группой! Да примет Аллах.</div>';
     if (g.status === 'open') {
@@ -315,7 +316,7 @@
     rows.sort(function (a, b2) { return b2.dn - a.dn; });
     rows.forEach(function (r, k) {
       var me2 = r.u === uid, col = COLORS[r.i % COLORS.length], p = r.tot ? Math.floor(r.dn * 100 / r.tot) : 0;
-      h += '<div class="gk-row' + (me2 ? ' me' : '') + '"><span class="gk-rank">' + (r.dn ? (k < 3 ? ['🥇', '🥈', '🥉'][k] : k + 1) : '·') + '</span><span class="gk-av">' + esc(r.m.avatar || '👤') + '</span><div class="gk-rm"><b>' + esc(r.m.name || '—') + (me2 ? ' (вы)' : '') + (r.u === leader(g) ? ' ★' : '') + '</b><small>' + (r.tot ? 'стр. ' + rangeText(g.assign[r.u]) : 'ждёт начала') + '</small><i><u style="width:' + p + '%;background:' + col + '"></u></i></div><span class="gk-rc" style="color:' + col + '">' + r.dn + (r.tot ? '/' + r.tot : '') + '</span></div>';
+      h += '<div class="gk-row' + (me2 ? ' me' : '') + '"><span class="gk-rank">' + (r.dn ? (k < 3 ? ['🥇', '🥈', '🥉'][k] : k + 1) : '·') + '</span><span class="gk-av">' + esc(publicText(r.m.avatar,'👤')) + '</span><div class="gk-rm"><b>' + esc(publicText(r.m.name)) + (me2 ? ' (вы)' : '') + (r.u === leader(g) ? ' ★' : '') + '</b><small>' + (r.tot ? 'стр. ' + rangeText(g.assign[r.u]) : 'ждёт начала') + '</small><i><u style="width:' + p + '%;background:' + col + '"></u></i></div><span class="gk-rc" style="color:' + col + '">' + r.dn + (r.tot ? '/' + r.tot : '') + '</span></div>';
     });
     h += '<div class="gk-actions" style="margin-top:16px">';
     if (g.status === 'open') h += '<button class="gk-btn gk-ghost" id="gkInv">📨 Пригласить</button>';
@@ -342,7 +343,7 @@
     });
   }
   async function invite(g) {
-    var url = location.origin + location.pathname + '?room=' + g.code, t = 'Присоединяйся к групповому хатму «' + g.name + '»! Код: ' + g.code + '\n' + url;
+    var url = location.origin + location.pathname + '?room=' + g.code, t = 'Присоединяйся к групповому хатму «' + publicText(g.name,'Хатм') + '»! Код: ' + g.code + '\n' + url;
     if (navigator.share) navigator.share({ title: 'Групповой хатм', text: t }).catch(function () {});
     else {
       try { await navigator.clipboard.writeText(t); toast('Приглашение скопировано'); }

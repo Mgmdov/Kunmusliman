@@ -5,6 +5,7 @@ var TABS=[{k:'xp',l:'XP',i:'⚡',s:' XP'},{k:'stars',l:'Звёзды',i:'★',s:
 var curTab='xp';
 function T(s){return (window.kunT&&window.kunT(s))||s;}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function publicText(value,fallback='Мусульманин'){return window.kunPublicIdentityText ? window.kunPublicIdentityText(value,fallback) : fallback;}
 function fmt(n){n=+n||0;return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?(n/1e3).toFixed(1)+'K':String(n);}
 
 // Запись в рейтинг — не чаще раза в 45 сек и только при изменениях
@@ -13,19 +14,19 @@ function updLB(force){
   var db=window._db,u=window._currentUser,ud=window.userData;
   if(!db||!u||!ud||u.isAnonymous)return;
   var cc=ud.chestCards?Object.keys(ud.chestCards).length:0;
-  var data={name:ud.nickname||u.displayName||u.email||'Мусульманин',avatar:ud.avatar||'👤',xp:ud.xp||0,stars:((ud.stars||{}).totalStars)||0,khatms:((ud.khatm||{}).completedKhatms)||0,streak:((ud.streakData||{}).streak)||0,level:ud.level||1,cards:cc,zikr:ud.totalZikrOverall||0,pages:((ud.khatm||{}).readPages)||0,hidden:!!ud.hideFromLeaderboard};
+  var data={name:publicText(ud.nickname),avatar:publicText(ud.avatar,'👤'),xp:ud.xp||0,stars:((ud.stars||{}).totalStars)||0,khatms:((ud.khatm||{}).completedKhatms)||0,streak:((ud.streakData||{}).streak)||0,level:ud.level||1,cards:cc,zikr:ud.totalZikrOverall||0,pages:((ud.khatm||{}).readPages)||0,hidden:!!ud.hideFromLeaderboard};
   var sig=JSON.stringify(data);
   if(!force&&sig===lastSig)return;
   var now=Date.now();
   if(!force&&now-lastAt<45000){clearTimeout(tmr);tmr=setTimeout(function(){updLB();},45000-(now-lastAt)+200);return;}
   lastSig=sig;lastAt=now;
-  try{data.ts=firebase.firestore.FieldValue.serverTimestamp();db.collection(COL).doc(u.uid).set(data,{merge:true}).catch(function(){});}catch(e){}
+  try{data.ts=firebase.firestore.FieldValue.serverTimestamp();data.email=firebase.firestore.FieldValue.delete();db.collection(COL).doc(u.uid).set(data,{merge:true}).catch(function(){});}catch(e){}
 }
 window._updLB=updLB;
 var origSave=window.saveData;
 window.saveData=function(){var r;if(typeof origSave==='function')r=origSave.apply(this,arguments);updLB();return r;};
 
-function avatarHTML(av,cls){return '<span class="lb-av '+(cls||'')+'"><span>'+esc(av||'👤')+'</span></span>';}
+function avatarHTML(av,cls){return '<span class="lb-av '+(cls||'')+'"><span>'+esc(publicText(av,'👤'))+'</span></span>';}
 
 window.openLeaderboard=function(){
   var ex=document.getElementById('lbOverlay');if(ex)ex.remove();
@@ -45,7 +46,7 @@ window.openLeaderboard=function(){
 };
 
 window._lbSrch=function(){
-  var q=((document.getElementById('lbSearch')||{}).value||'').trim();if(!q)return;
+  var q=((document.getElementById('lbSearch')||{}).value||'').trim();if(!publicText(q,''))return;
   var db=window._db,c=document.getElementById('lbContent');if(!db||!c)return;
   c.innerHTML='<div class="lb-msg">…</div>';
   db.collection(COL).where('name','==',q).limit(10).get().then(function(snap){var it=[];snap.forEach(function(d){var x=d.data();x.id=d.id;if(!x.hidden)it.push(x);});renderLB(c,it,curTab,true);}).catch(function(){c.innerHTML='<div class="lb-msg">'+T('Ошибка')+'</div>';});
@@ -70,12 +71,12 @@ function renderLB(c,items,field,isSearch){
     start=3;
     var order=[1,0,2],cl=['s','g','b'];
     h+='<div class="lb-podium">';
-    order.forEach(function(idx){var p=items[idx];h+='<div class="lb-pod '+cl[order.indexOf(idx)]+(p.id===uid?' me':'')+'" onclick="window._lbProfile(\''+esc(p.id)+'\')">'+(idx===0?'<div class="lb-crown">👑</div>':'')+avatarHTML(p.avatar,'big')+'<div class="lb-pn">'+esc(p.name)+'</div><div class="lb-pv">'+fmt(p[field])+esc(tb.s)+'</div><div class="lb-step"><b>'+(idx+1)+'</b></div></div>';});
+    order.forEach(function(idx){var p=items[idx];h+='<div class="lb-pod '+cl[order.indexOf(idx)]+(p.id===uid?' me':'')+'" onclick="window._lbProfile(\''+esc(p.id)+'\')">'+(idx===0?'<div class="lb-crown">👑</div>':'')+avatarHTML(p.avatar,'big')+'<div class="lb-pn">'+esc(publicText(p.name))+'</div><div class="lb-pv">'+fmt(p[field])+esc(tb.s)+'</div><div class="lb-step"><b>'+(idx+1)+'</b></div></div>';});
     h+='</div>';
   }
   h+='<div class="lb-list">';
   for(var i=start;i<items.length;i++){var it=items[i],me=it.id===uid;
-    h+='<div class="lb-row'+(me?' me':'')+'" onclick="window._lbProfile(\''+esc(it.id)+'\')"><span class="lb-rk">'+(isSearch?'•':(i+1))+'</span>'+avatarHTML(it.avatar)+'<span class="lb-nm">'+esc(it.name)+'<small>'+T('Ур.')+' '+(it.level||1)+'</small></span><span class="lb-vl">'+fmt(it[field])+esc(tb.s)+'</span></div>';}
+    h+='<div class="lb-row'+(me?' me':'')+'" onclick="window._lbProfile(\''+esc(it.id)+'\')"><span class="lb-rk">'+(isSearch?'•':(i+1))+'</span>'+avatarHTML(it.avatar)+'<span class="lb-nm">'+esc(publicText(it.name))+'<small>'+T('Ур.')+' '+(it.level||1)+'</small></span><span class="lb-vl">'+fmt(it[field])+esc(tb.s)+'</span></div>';}
   h+='</div>';
   if(!isSearch&&uid&&!items.some(function(x){return x.id===uid;})){
     var ud=window.userData||{};
@@ -90,7 +91,7 @@ window._lbProfile=function(uid){
     if(!doc.exists)return;var d=doc.data();
     var o=document.createElement('div');o.className='lb-modal';o.onclick=function(e){if(e.target===o)o.remove();};
     function cell(v,l,col){return '<div class="lb-cell"><b style="color:'+col+'">'+fmt(v)+'</b><span>'+T(l)+'</span></div>';}
-    o.innerHTML='<div class="lb-card">'+avatarHTML(d.avatar,'huge')+'<div class="lb-cn">'+esc(d.name)+'</div><div class="lb-cl">'+T('Ур.')+' '+(d.level||1)+'</div><div class="lb-grid">'+cell(d.xp,'XP','#7aa7ff')+cell(d.stars,'Звёзды','#f4d03f')+cell(d.khatms,'Хатмы','#5dcaa5')+cell(d.streak,'Серия','#ff8a5c')+cell(d.cards,'Карты','#c79bff')+cell(d.zikr,'Зикры','#5ad0d0')+'</div><button class="lb-close" onclick="this.closest(\'.lb-modal\').remove()">'+T('Закрыть')+'</button></div>';
+    o.innerHTML='<div class="lb-card">'+avatarHTML(d.avatar,'huge')+'<div class="lb-cn">'+esc(publicText(d.name))+'</div><div class="lb-cl">'+T('Ур.')+' '+(d.level||1)+'</div><div class="lb-grid">'+cell(d.xp,'XP','#7aa7ff')+cell(d.stars,'Звёзды','#f4d03f')+cell(d.khatms,'Хатмы','#5dcaa5')+cell(d.streak,'Серия','#ff8a5c')+cell(d.cards,'Карты','#c79bff')+cell(d.zikr,'Зикры','#5ad0d0')+'</div><button class="lb-close" onclick="this.closest(\'.lb-modal\').remove()">'+T('Закрыть')+'</button></div>';
     document.body.appendChild(o);
   }).catch(function(){});
 };
