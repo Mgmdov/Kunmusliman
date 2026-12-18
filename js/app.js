@@ -33,11 +33,21 @@
 
     const initialData = JSON.stringify(userData);
     let activeProfile = null;
+    let offlineGuest = false;
+    function profileBackupKey(profile) {
+        return profile && !profile.anonymous
+            ? 'muslim_tracker_backup_uid:' + profile.uid
+            : 'muslim_tracker_backup_guest';
+    }
     function selectProfile(u) {
-        if (!u || activeProfile?.uid === u.uid) return;
-        if (activeProfile && !activeProfile.anonymous) userData = JSON.parse(initialData);
-        activeProfile = { uid:u.uid, anonymous:u.isAnonymous };
-        if (localStorage.getItem('muslim_tracker_owner') === u.uid) loadLocalBackup();
+        if ((activeProfile?.uid || null) === (u?.uid || null)) return;
+        // Save under the departing profile, even if Firebase has already
+        // notified us that a different account is signed in.
+        if (activeProfile || offlineGuest) saveProfileBackup(activeProfile);
+        userData = JSON.parse(initialData);
+        activeProfile = u ? {uid:u.uid, anonymous:u.isAnonymous} : null;
+        offlineGuest = false;
+        if (u) loadLocalBackup();
     }
 
     // УВЕЛИЧЕННЫЕ ПОРОГИ XP ДЛЯ УРОВНЕЙ
@@ -299,28 +309,35 @@ const TOTAL_PAGES = 604;
 // ========== ФУНКЦИИ ЗАГРУЗКИ И СОХРАНЕНИЯ (С ИСПРАВЛЕННОЙ СИНХРОНИЗАЦИЕЙ) ==========
     function loadLocalBackup() {
         try {
-            const owner = localStorage.getItem('muslim_tracker_owner');
-            if (owner && owner !== currentUser?.uid) return false;
-            const backup = localStorage.getItem('muslim_tracker_backup');
-            if (backup) { 
-                Object.assign(userData, JSON.parse(backup));
-                delete userData.email;
-                ensureFullDataStructure();
-                console.log('📦 Локальный бекап загружен'); 
-                return true; 
+            const key = profileBackupKey(activeProfile);
+            let backup = localStorage.getItem(key);
+            if (!backup) {
+                const owner = localStorage.getItem('muslim_tracker_owner');
+                // Migrate only a matching legacy account or an ownerless
+                // legacy guest. Keep the legacy copy for rollback.
+                if (owner ? owner === activeProfile?.uid : !activeProfile || activeProfile.anonymous) {
+                    backup = localStorage.getItem('muslim_tracker_backup');
+                    if (backup) localStorage.setItem(key, backup);
+                }
             }
-        } catch (e) { console.warn('Ошибка загрузки бекапа:', e); }
-        return false;
+            if (!backup) return false;
+            Object.assign(userData, JSON.parse(backup));
+            delete userData.email;
+            ensureFullDataStructure();
+            return true;
+        } catch (e) { console.warn('Ошибка загрузки бекапа:', e); return false; }
     }
-    
-    function saveLocalBackup() {
+
+    function saveProfileBackup(profile) {
         if (window.kunDeletingAccount) return;
-        try { 
-            if (!currentUser && (!window.__kunEntryReady || localStorage.getItem('muslim_tracker_owner'))) return;
+        try {
             const {email: _email, ...progressWithoutEmail} = userData;
-            localStorage.setItem('muslim_tracker_backup', JSON.stringify(progressWithoutEmail));
-            if (currentUser) localStorage.setItem('muslim_tracker_owner', currentUser.uid);
-        } catch (e) {} 
+            localStorage.setItem(profileBackupKey(profile), JSON.stringify(progressWithoutEmail));
+        } catch (e) {}
+    }
+    function saveLocalBackup() {
+        if (!activeProfile && !offlineGuest) return;
+        saveProfileBackup(activeProfile);
     }
     
     function normalizeBattleProgress() {
@@ -526,6 +543,7 @@ const TOTAL_PAGES = 604;
             closeAuthModal();
         } catch (error) {
             console.error('Ошибка гостевого входа:', error);
+            offlineGuest = !currentUser;
             loadLocalBackup();
             updateAllUI();
             signalEntryReady();
@@ -759,6 +777,8 @@ const TOTAL_PAGES = 604;
             localStorage.setItem(ENTRY_CHOICE_KEY, 'email');
             closeAuthModal(); 
             await createNewUserInFirestore();
+            saveLocalBackup();
+            updateAllUI();
             signalEntryReady(); 
         } catch (e) { 
             errorEl.textContent = 'Ошибка: ' + (e.message.includes('email-already-in-use') ? 'Email уже используется' : e.message);
