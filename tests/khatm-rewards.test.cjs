@@ -1,0 +1,167 @@
+// Run with node --test tests/*.test.cjs. No Firebase credentials or network.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+function app(...modules) {
+  const values = new Map(), events = {}, stars = [];
+  let time = +new Date(2026, 11, 18, 12);
+  class Clock extends Date {
+    constructor(...args) { super(...(args.length ? args : [time])); }
+    static now() { return time; }
+  }
+  const userData = { khatm: {}, unlockedCards: [] };
+  const ctx = vm.createContext({
+    userData, Date: Clock, URLSearchParams, location: {search:''}, console,
+    setTimeout() {}, setInterval() {}, clearTimeout() {},
+    document: { getElementById() { return null; } },
+    localStorage: {
+      getItem: key => values.get(key) ?? null,
+      setItem: (key,v) => values.set(key,String(v))
+    },
+    SURA_NAMES_RU: [], SAHABI_DATA: [], saveUserData() {}, addXP() {},
+    showFirework() {}, showNotification() {}, fetch: async () => ({ok:false}),
+    addEventListener(name, fn) { events[name] = fn; },
+    awardStars(amount, source, key) { stars.push([amount,key]); },
+    unlockCardIfNotHave(id) {
+      if (!userData.unlockedCards.includes(id)) userData.unlockedCards.push(id);
+    }
+  });
+  ctx.window = ctx;
+  for (const name of modules) {
+    const file = path.join(__dirname, '../js/modules/', name + '.js');
+    vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, {filename:file});
+  }
+  return { ctx, userData, stars, events, values, advance(ms) { time += ms; } };
+}
+
+const {ctx:{GroupKhatmMath: math}} = app('group-khatm');
+function group(n) {
+  const memberOrder = Array.from({length:n}, (_,i) => 'm'+i);
+  return {memberOrder, creator:memberOrder[0], status:'active',
+    members:Object.fromEntries(memberOrder.map(u => [u,{done:[]}])),
+    assign:math.distribute(memberOrder)};
+}
+function checkPages(g) {
+  const batches = g.memberOrder.map(u => Array.from(math.expand(g.assign[u])));
+  const sizes = batches.map(b => b.length);
+  assert.ok(Math.max(...sizes)-Math.min(...sizes) <= 1);
+  assert.deepEqual(batches.flat().concat(g.archivedDone||[]).sort((a,b)=>a-b),
+    Array.from({length:604}, (_,i)=>i+1));
+  assert.ok(Object.values(g.assign).flat().every(r => !Array.isArray(r)));
+}
+test('All group sizes (2–30) cover every page once, even after successive exits', () => {
+  for (let n=2; n<=30; n++) {
+    const g = group(n);
+    checkPages(g);
+    let read = 0;
+    while (g.memberOrder.length > 1) {
+      const u = g.memberOrder[Math.floor(g.memberOrder.length/2)];
+      const pages = math.expand(g.assign[u]);
+      g.members[u].done = [pages[0], pages[2], pages[2], -1, 605];
+      read += 2;
+      Object.assign(g, math.leaveChanges(g,u));
+      checkPages(g);
+      assert.equal(math.totalDone(g),read);
+      assert.ok(!g.members[u] && !g.assign[u]);
+    }
+  }
+});
+test('Four readers, two non-contiguous pages, exit, then transfer of leadership', () => {
+  const g = group(4);
+  assert.ok(Object.values(g.assign).every(r => math.expand(r).length===151));
+  g.members.m1.done = [152,154];
+  g.members.m0.done = [1];
+  Object.assign(g,math.leaveChanges(g,'m1'));
+  checkPages(g);
+  assert.equal(math.totalDone(g),3);
+  assert.equal(math.canMark(g,'m0',152),false);
+  assert.equal(math.canMark(g,'m1',153),false);
+  assert.equal(math.canMark(g,'m0',1),false);
+  assert.equal(math.canMark(g,'m0',2),true);
+  Object.assign(g,math.leaveChanges(g,'m0'));
+  assert.equal(g.leader,'m2');
+  checkPages(g);
+  assert.equal(math.totalDone(g),3);
+  Object.assign(g,math.leaveChanges(g,'m2'));
+  checkPages(g);
+  Object.assign(g,math.leaveChanges(g,'m3'));
+  assert.equal(g.status,'closed');
+});
+test('Only distinct assigned pages count, and 603 pages never display 100%', () => {
+  const g = group(3);
+  assert.deepEqual(g.memberOrder.map(u=>math.expand(g.assign[u]).length),[202,201,201]);
+  for (const u of g.memberOrder) g.members[u].done = math.expand(g.assign[u]);
+  g.members.m2.done.pop();
+  g.members.m1.done.push(604);
+  assert.equal(math.totalDone(g),603);
+  assert.equal(math.progress(g),99);
+  assert.equal(math.canMark(g,'m2',604),true);
+  g.members.m2.done.push(604);
+  assert.equal(math.progress(g),100);
+  assert.equal(math.canMark(g,'m2',604),false);
+  assert.deepEqual(Array.from(math.expand([[1,2],{from:2,to:3}])),[1,2,3]);
+});
+test('Page 604 closes one personal cycle and queues the last page even offline', () => {
+  const {ctx,userData,values,advance} = app('khatm');
+  const k = userData.khatm;
+  Object.assign(k,{currentPage:604,readPages:603,completedKhatms:0});
+  ctx.advanceKhatmPages(20);
+  ctx.advanceKhatmPages(1);
+  assert.equal(k.completedKhatms,1);
+  assert.equal(k.currentPage,1);
+  assert.equal(k.readPages,0);
+  assert.equal(k.totalPagesRead,604);
+  assert.deepEqual(JSON.parse(values.get('khatm_pending_pages_v1')),[604]);
+  assert.ok(['k1','mira_isra'].every(c => userData.unlockedCards.includes(c)));
+  advance(7*86400000);
+  ctx.advanceKhatmPages(1);
+  assert.equal(k.totalPagesRead,605);
+});
+test('Repair a stuck cycle once, and do not award a full cycle for jumping to surah 114', () => {
+  const {ctx,userData,events} = app('khatm');
+  userData.khatm.currentSura = 114;
+  ctx.completeCurrentSurah();
+  assert.ok(!userData.khatm.completedKhatms);
+  userData.khatm.readPages = 604;
+  events['kun:entry-ready']();
+  events['kun:entry-ready']();
+  assert.equal(userData.khatm.completedKhatms,1);
+});
+test('Friday, exactly 1,000 salawat and five minutes, once per account', () => {
+  const {ctx,userData,advance,stars} = app('khatm','zikr');
+  ctx.recordSalawatCount(999);
+  ctx.checkMuhammadCardCondition();
+  assert.ok(!userData.muhammadSecretRitual);
+  ctx.recordSalawatCount(1);
+  ctx.checkMuhammadCardCondition();
+  advance(299999);
+  ctx.checkMuhammadCardCondition();
+  assert.equal(stars.length,0);
+  advance(1);
+  ctx.checkMuhammadCardCondition();
+  ctx.checkMuhammadCardCondition();
+  assert.deepEqual(stars,[[10000,'secret:muhammad-seal-1000-friday-pause']]);
+  assert.deepEqual(userData.unlockedCards,['p24']);
+});
+test('Overshoot, Saturday and reading a surah give no Friday card', () => {
+  const {ctx,advance,userData} = app('khatm','zikr');
+  const prophets = [];
+  ctx.unlockProphet = id => prophets.push(id);
+  ctx.unlockSurahAchievement(33);
+  assert.ok(!prophets.includes(24));
+  ctx.recordSalawatCount(1000);
+  ctx.checkMuhammadCardCondition();
+  ctx.recordSalawatCount(1);
+  advance(300000);
+  ctx.checkMuhammadCardCondition();
+  assert.ok(!userData.muhammadSecretRitual);
+  advance(86400000);
+  ctx.recordSalawatCount(1000);
+  ctx.checkMuhammadCardCondition();
+  advance(300000);
+  ctx.checkMuhammadCardCondition();
+  assert.ok(!userData.unlockedCards.includes('p24'));
+});

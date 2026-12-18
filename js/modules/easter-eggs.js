@@ -14,7 +14,7 @@ window.EASTER_EGG_CARDS = [
   { id: 'ee_quran114',    arabic: 'خَاتِم',          name: 'Хатим',           title: 'Завершивший',            rarity: 'mythic', story: 'Хатм Корана завершён! 114 сур, от Аль-Фатихи до Ан-Нас.', condition: 'khatm_complete' },
   { id: 'ee_100days',     arabic: 'مُجَاهِد',       name: 'Муджахид',        title: '100 дней',               rarity: 'legendary', story: '100 дней с приложением. Усердие на пути Аллаха — величайший джихад.', condition: 'streak_100' },
   { id: 'ee_newyear',     arabic: 'هِجْرَة',        name: 'Хиджра',          title: 'Исламский новый год',    rarity: 'epic', story: 'Ты зашёл в 1-й Мухаррам — начало нового исламского года. Хиджра Пророка ﷺ — начало эры.', condition: 'muharram_1' },
-  { id: 'ee_collector',   arabic: 'جَامِع',          name: 'Джами',           title: 'Собиратель',             rarity: 'legendary', story: 'Все 50 карт из сундука собраны! Ты — истинный коллекционер.', condition: 'all_chest_cards' },
+  { id: 'ee_collector',   arabic: 'جَامِع',          name: 'Джами',           title: 'Собиратель',             rarity: 'legendary', story: 'Собрано 50 разных карт из сундуков! Ты — истинный коллекционер.', condition: 'all_chest_cards' },
   { id: 'ee_firstday',    arabic: 'بِدَايَة',       name: 'Бидая',           title: 'Начало пути',            rarity: 'rare', story: 'Первый день в приложении. Каждое путешествие начинается с первого шага. Пусть Аллах благословит твой путь.', condition: 'first_day' },
   { id: 'ee_tasbih1000',  arabic: 'سَبِّح',          name: 'Саббих',          title: 'Славь!',                 rarity: 'epic', story: '1000 тасбихов! «Субхана Ллах» — 1000 раз. Деревья Рая растут от твоих слов.', condition: 'tasbih_1000' }
 ];
@@ -36,7 +36,7 @@ window.checkEasterEggs = function() {
   var hour = now.getHours();
   var day = now.getDay(); // 0=вс, 5=пт
   var date = now.getDate();
-  var month = now.getMonth(); // 0-based
+  var hijri = window.kunHijriDate?.(now);
 
   window.EASTER_EGG_CARDS.forEach(function(egg) {
     if (window.userData.easterEggs[egg.id]) return; // уже получена
@@ -54,9 +54,7 @@ window.checkEasterEggs = function() {
         unlocked = (day === 5 && date === 13);
         break;
       case 'ramadan_login':
-        // Примерно: Рамадан 2026 — февраль-март (каждый год сдвигается)
-        // Упрощённая проверка
-        unlocked = false; // Будет активировано вручную или через API
+        unlocked = hijri?.m === 9;
         break;
       case 'streak_7':
         unlocked = (window.userData.streakData && window.userData.streakData.streak >= 7);
@@ -71,31 +69,30 @@ window.checkEasterEggs = function() {
         var counters = window.userData.zikrCounters || {};
         var total = 0;
         for (var k in counters) total += parseInt(counters[k] || 0);
-        unlocked = (total >= 1000);
+        unlocked = Math.max(total, Number(window.userData.totalZikrOverall)||0) >= 1000;
         break;
       }
       case 'quiz_streak_20':
         unlocked = (window.userData.quizStreak >= 20);
         break;
       case 'all_99_names':
-        unlocked = (Array.isArray(window.userData.namesLearned) ? window.userData.namesLearned.length : Number(window.userData.namesLearned||0)) >= 99;
+        unlocked = Array.isArray(window.userData.namesLearned) &&
+          new Set(window.userData.namesLearned.map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 99)).size === 99;
         break;
       case 'khatm_complete':
         unlocked = (Number((window.userData.khatm||{}).completedKhatms || window.userData.khatmCompleted || 0) > 0);
         break;
       case 'muharram_1':
-        // Примерно: 1 Мухаррам 1448 = ~18 июня 2026
-        unlocked = (month === 5 && date >= 17 && date <= 19);
+        unlocked = hijri?.m === 1 && hijri.d === 1;
         break;
       case 'all_chest_cards':
-        var userChest = window.getUserChestCards ? window.getUserChestCards() : {};
-        unlocked = (Object.keys(userChest).length >= 50);
+        unlocked = window.ownedChestCardCount?.() >= 50;
         break;
       case 'first_day':
         unlocked = false; // v60: подарок новичку отключён — новый пользователь начинает с 0 звёзд и без карточек
         break;
       case 'tasbih_1000':
-        unlocked = (parseInt(localStorage.getItem('tasbih_count') || '0') >= 1000);
+        unlocked = Math.max(Number(localStorage.getItem('tasbih_count'))||0, Number(window.userData.tasbihTotal)||0) >= 1000;
         break;
     }
 

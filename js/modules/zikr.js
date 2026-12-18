@@ -9,10 +9,32 @@ const ZIKR_LIST_FULL = [
 ];
 let salawatCount = 0, totalSalawatLifetime = 0;
 function getTotalZikr() { return Object.values(userData.zikrCounters || {}).reduce((a,b) => a+b, 0); }
+function salawatDay(d = new Date()) {
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function salawatTodayCount(date) {
+    if (userData.lastSalawatDate === date) return Number(userData.dailySalawat) || 0;
+    const owner = localStorage.getItem('salawat_owner');
+    if (owner && owner !== (window._currentUser?.uid || 'guest')) return 0;
+    return Number(localStorage.getItem('salawat_' + date)) || 0;
+}
+// Сброс видимого счётчика не начинает новую пятницу.
+function recordSalawatCount(inc) {
+    const date = salawatDay();
+    const previous = salawatTodayCount(date);
+    if (userData.lastSalawatDate !== date) userData.salawatOffset = 0;
+    userData.dailySalawat = previous + inc;
+    userData.lastSalawatDate = date;
+    userData.totalSalawat = (Number(userData.totalSalawat)||0) + inc;
+    localStorage.setItem('salawat_owner', window._currentUser?.uid || 'guest');
+    localStorage.setItem('salawat_' + date, String(userData.dailySalawat));
+    salawatCount = Math.max(0,userData.dailySalawat - (userData.salawatOffset||0));
+    totalSalawatLifetime = userData.totalSalawat;
+}
 function checkMuhammadCardCondition() {
     // Секретное испытание доступно только в пятницу по локальному календарю устройства.
     const today = new Date();
-    const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+    const todayStr = salawatDay(today);
     let ritual = userData.muhammadSecretRitual || null;
 
     // Награду за испытание можно получить только один раз.
@@ -22,19 +44,19 @@ function checkMuhammadCardCondition() {
     // Любой незавершённый таймер, оставшийся с другого дня, аннулируется.
     if (today.getDay() !== 5) {
         if (ritual) {
-            delete userData.muhammadSecretRitual;
+            userData.muhammadSecretRitual = null;
             saveUserData();
         }
         return;
     }
 
-    const todaySalawat = parseInt(localStorage.getItem(`salawat_${todayStr}`), 10) || 0;
+    const todaySalawat = salawatTodayCount(todayStr);
 
     // Требуется ровно 1 000 салаватов за эту пятницу. Если счётчик изменился,
     // пятиминутное ожидание сбрасывается; превышение 1 000 не засчитывается.
     if (todaySalawat !== 1000) {
         if (ritual && ritual.date === todayStr) {
-            delete userData.muhammadSecretRitual;
+            userData.muhammadSecretRitual = null;
             saveUserData();
         }
         return;
@@ -48,6 +70,7 @@ function checkMuhammadCardCondition() {
     }
 
     if (Date.now() - Number(ritual.startedAt) >= 5 * 60 * 1000) {
+        userData.muhammadSecretRitualClaimed = true;
         if (!userData.unlockedCards) userData.unlockedCards = [];
         // Если карточка уже была открыта другим способом, испытание всё равно
         // выдаёт свою уникальную награду, но не создаёт дубликат карточки.
@@ -55,8 +78,7 @@ function checkMuhammadCardCondition() {
             if (typeof unlockCardIfNotHave === 'function') unlockCardIfNotHave('p24');
             else userData.unlockedCards.push('p24');
         }
-        userData.muhammadSecretRitualClaimed = true;
-        delete userData.muhammadSecretRitual;
+        userData.muhammadSecretRitual = null;
         if (typeof window.awardStars === 'function') {
             window.awardStars(10000, 'Секретное пятничное испытание: ровно 1 000 салаватов и пауза 5 минут', 'secret:muhammad-seal-1000-friday-pause');
         }
@@ -72,9 +94,8 @@ function renderZikr() {
     const g = document.getElementById('zikrGrid'); if (!g) return;
     const counters = userData.zikrCounters || {};
     totalSalawatLifetime = Number(userData.totalSalawat || 0);
-    const d = new Date(); const today = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    const saved = localStorage.getItem(`salawat_${today}`);
-    salawatCount = saved ? parseInt(saved) : 0;
+    const date = salawatDay();
+    salawatCount = Math.max(0,salawatTodayCount(date) - (userData.lastSalawatDate === date ? userData.salawatOffset||0 : 0));
     let h = '';
     ZIKR_LIST_FULL.forEach(z => {
         const count = counters[z.id] || 0;
@@ -102,7 +123,7 @@ function renderZikr() {
             <button class="ios-button secondary salawat-add-btn" data-inc="100">+100</button>
             <button class="ios-button secondary" id="resetSalawatBtn"><i class="fas fa-undo"></i> Сброс</button>
         </div>
-        <div style="margin-top: 12px; font-size: 0.8rem; color: #FFD700;">🏆 Всего: ${totalSalawatLifetime}</div>
+        <div style="margin-top: 12px; font-size: 0.8rem; color: #FFD700;">🏆 Всего: <span id="salawatLifetime">${totalSalawatLifetime}</span></div>
     </div>`;
     g.innerHTML = h;
     document.querySelectorAll('.zikr-btn').forEach(b => b.addEventListener('click', () => {
@@ -113,21 +134,21 @@ function renderZikr() {
         userData.totalZikrOverall = (userData.totalZikrOverall || 0) + inc;
         if (typeof window.recordTreasureZikr === 'function') window.recordTreasureZikr(inc);
         if (typeof window.awardMilestoneStars === 'function') window.awardMilestoneStars('zikr', userData.totalZikrOverall, 100, 1);
-        addXP(typeof window.kunXPBudget==='function'?window.kunXPBudget('zikr',inc):inc); saveUserData(); renderZikr(); checkZikrAchievements(); if (typeof window.refreshZikrLiveCounters === 'function') window.refreshZikrLiveCounters();
+        addXP(typeof window.kunXPBudget==='function'?window.kunXPBudget('zikr',inc):inc); saveUserData(); checkZikrAchievements(); if (typeof window.refreshZikrLiveCounters === 'function') window.refreshZikrLiveCounters();
         updateHomeWidgets(); if (typeof updateTasbihStats === 'function') updateTasbihStats();
     }));
     document.querySelectorAll('.zikr-reset').forEach(b => b.addEventListener('click', () => { 
-        userData.zikrCounters[b.dataset.id] = 0; saveUserData(); renderZikr(); if (typeof updateTasbihStats === 'function') updateTasbihStats();
+        userData.zikrCounters[b.dataset.id] = 0;
+        saveUserData();
+        window.refreshZikrLiveCounters();
     }));
     const addSalawat = (amount) => {
         const inc = Math.max(1, Math.min(1000, parseInt(amount, 10) || 1));
-        salawatCount += inc; totalSalawatLifetime += inc;
+        recordSalawatCount(inc);
         if (typeof window.addArmyMerit === 'function') window.addArmyMerit('salawat');
-        localStorage.setItem(`salawat_${today}`, salawatCount);
         if (typeof window.recordTreasureSalawat === 'function') window.recordTreasureSalawat();
-        userData.totalSalawat = totalSalawatLifetime;
         if (typeof window.awardMilestoneStars === 'function') window.awardMilestoneStars('salawat', userData.totalSalawat, 100, 1);
-        var _sx=(typeof window.kunXPBudget==='function'?window.kunXPBudget('salawat',10*inc):10*inc); if(_sx>0) addXP(_sx); saveUserData(); renderZikr(); checkZikrAchievements(); if (typeof window.refreshZikrLiveCounters === 'function') window.refreshZikrLiveCounters();
+        var _sx=(typeof window.kunXPBudget==='function'?window.kunXPBudget('salawat',10*inc):10*inc); if(_sx>0) addXP(_sx); saveUserData(); checkZikrAchievements(); if (typeof window.refreshZikrLiveCounters === 'function') window.refreshZikrLiveCounters();
         checkMuhammadCardCondition();
         if (typeof updateTasbihStats === 'function') updateTasbihStats();
         if (typeof updateHomeWidgets === 'function') updateHomeWidgets();
@@ -136,7 +157,11 @@ function renderZikr() {
     document.getElementById('addSalawatBtn')?.addEventListener('click', (e) => addSalawat(e.currentTarget.dataset.inc));
     document.querySelectorAll('.salawat-add-btn').forEach(btn => btn.addEventListener('click', () => addSalawat(btn.dataset.inc)));
     document.getElementById('resetSalawatBtn')?.addEventListener('click', () => { 
-        salawatCount = 0; localStorage.setItem(`salawat_${today}`, 0); renderZikr(); if (typeof updateTasbihStats === 'function') updateTasbihStats();
+        recordSalawatCount(0);
+        userData.salawatOffset = userData.dailySalawat;
+        salawatCount = 0;
+        window.refreshZikrLiveCounters();
+        saveUserData();
     });
 }
 window.renderZikr = renderZikr;
@@ -144,10 +169,20 @@ window.checkZikrAchievements = checkZikrAchievements;
 window.refreshZikrLiveCounters = function(){
   const counters = (typeof userData !== 'undefined' && userData.zikrCounters) || {};
   document.querySelectorAll('[data-zikr-count]').forEach(el => { el.textContent = Number(counters[el.dataset.zikrCount]) || 0; });
-  const salEl = document.getElementById('salawatLiveCount'); if (salEl) salEl.textContent = Number(window.salawatCount || salawatCount) || 0;
+  const salEl = document.getElementById('salawatLiveCount');
+  if (salEl) salEl.textContent = salawatCount;
+  const total = document.getElementById('salawatLifetime');
+  if (total) total.textContent = Number(userData.totalSalawat)||0;
   if (typeof window.updateTasbihStats === 'function') window.updateTasbihStats();
 };
 setTimeout(() => renderZikr(), 300);
 
 // Проверяем завершение пятиминутной паузы даже если пользователь не нажимает кнопки.
-setInterval(checkMuhammadCardCondition, 1000);
+let lastSalawatDay = salawatDay();
+setInterval(() => {
+    if (salawatDay() !== lastSalawatDay) {
+        lastSalawatDay = salawatDay();
+        renderZikr();
+    }
+    checkMuhammadCardCondition();
+}, 1000);

@@ -17,14 +17,24 @@
   };
   // Удаление: вошедший — облако + аккаунт + локально; гость — анонимный профиль + локально
   window.deleteMyAccount = async function () {
+    if (window.kunDeletingAccount) return;
     var u = window._currentUser, db = window._db, ru = lang() === 'ru';
     var guest = !u || u.isAnonymous;
     if (!confirm(ru ? (guest ? 'Удалить все данные гостя на этом устройстве безвозвратно? Прогресс и карточки будут потеряны.' : 'Удалить аккаунт и все данные безвозвратно? Прогресс, рейтинг и карточки будут потеряны.') : (guest ? 'Delete all guest data on this device permanently?' : 'Delete your account and all data permanently? Progress, ranking and cards will be lost.'))) return;
     if (!confirm(ru ? 'Точно удалить? Это нельзя отменить.' : 'Are you sure? This cannot be undone.')) return;
     try {
-      if (u && db) { await Promise.all(['users', 'leaderboard'].map(function (c) { return db.collection(c).doc(u.uid).delete().catch(function () {}); })); }
+      window.kunDeletingAccount = true;
+      if (u && db) {
+        if (typeof saving !== 'undefined' && saving?.uid === u.uid) await saving.promise;
+        if (!guest) await window.leaveKhatmGroups(u.uid);
+        const batch = db.batch();
+        batch.delete(db.collection('users').doc(u.uid));
+        if (!guest) batch.delete(db.collection('leaderboard').doc(u.uid));
+        await batch.commit();
+      }
       if (u && typeof u.delete === 'function') await u.delete();
     } catch (e) {
+      window.kunDeletingAccount = false;
       if (e && e.code === 'auth/requires-recent-login') { alert(ru ? 'Для удаления нужно заново войти. Выйдите, войдите снова и повторите.' : 'Please sign in again and retry the deletion.'); return; }
       alert((ru ? 'Не удалось удалить аккаунт: ' : 'Could not delete account: ') + ((e && e.message) || e)); return;
     }

@@ -31,6 +31,15 @@
         quizStats: { correct: 0, wrong: 0, totalXP: 0 }
     };
 
+    const initialData = JSON.stringify(userData);
+    let activeProfile = null;
+    function selectProfile(u) {
+        if (!u || activeProfile?.uid === u.uid) return;
+        if (activeProfile && !activeProfile.anonymous) userData = JSON.parse(initialData);
+        activeProfile = { uid:u.uid, anonymous:u.isAnonymous };
+        if (localStorage.getItem('muslim_tracker_owner') === u.uid) loadLocalBackup();
+    }
+
     // УВЕЛИЧЕННЫЕ ПОРОГИ XP ДЛЯ УРОВНЕЙ
     const XP_LEVELS = [0, 200, 500, 1000, 2000, 3500, 5500, 8000, 11000, 15000, 20000, 26000, 33000, 41000, 50000, 60000, 75000, 90000, 110000, 130000, 155000, 185000, 220000, 260000, 300000, 350000, 400000, 460000, 530000, 600000];
     const LEVEL_NAMES = ["Новичок", "Ученик", "Практик", "Усердный", "Знающий", "Мудрец", "Просветлённый", "Благословенный", "Наместник", "Наследник", "Сиддик", "Вали", "Муджахид", "Мухсин", "Ариф", "Садик", "Шахид", "Рашидун", "Мухлис", "Салих", "Авлия", "Кутб", "Гавс", "Фарук", "Сиддик Акбар", "Халилуллах", "Калимуллах", "Рухуллах", "Хабибуллах", "Саййидуль-Мурсалин"];
@@ -48,7 +57,6 @@
 
     let xpPopupTimer = null, currentModule = 'khatm';
     let specialDaysCounters = { arafa: 0, ashura: 0, baraat: 0, laylatulqadr: 0, shawwal: 0 };
-    let hasClaimedThisWeek = false;
     let lastZikrStarMilestone = 0;
 
     const SURA_NAMES_RU = ["Аль-Фатиха","Аль-Бакара","Аль Имран","Ан-Ниса","Аль-Маида","Аль-Анам","Аль-Араф","Аль-Анфаль","Ат-Тавба","Юнус","Худ","Юсуф","Ар-Рад","Ибрахим","Аль-Хиджр","Ан-Нахль","Аль-Исра","Аль-Кахф","Марьям","Та Ха","Аль-Анбия","Аль-Хадж","Аль-Муминун","Ан-Нур","Аль-Фуркан","Аш-Шуара","Ан-Намль","Аль-Касас","Аль-Анкабут","Ар-Рум","Лукман","Ас-Саджда","Аль-Ахзаб","Саба","Фатир","Йа Син","Ас-Саффат","Сад","Аз-Зумар","Гафир","Фуссилят","Аш-Шура","Аз-Зухруф","Ад-Духан","Аль-Джасия","Аль-Ахкаф","Мухаммад","Аль-Фатх","Аль-Худжурат","Каф","Аз-Зарият","Ат-Тур","Ан-Наджм","Аль-Камар","Ар-Рахман","Аль-Вакиа","Аль-Хадид","Аль-Муджадиля","Аль-Хашр","Аль-Мумтахана","Ас-Сафф","Аль-Джумуа","Аль-Мунафикун","Ат-Тагабун","Ат-Таляк","Ат-Тахрим","Аль-Мульк","Аль-Калям","Аль-Хакка","Аль-Мааридж","Нух","Аль-Джинн","Аль-Муззаммиль","Аль-Муддассир","Аль-Кияма","Аль-Инсан","Аль-Мурсалят","Ан-Наба","Ан-Назиат","Абаса","Ат-Таквир","Аль-Инфитар","Аль-Мутаффифин","Аль-Иншикак","Аль-Бурудж","Ат-Тарик","Аль-Аля","Аль-Гашия","Аль-Фаджр","Аль-Баляд","Аш-Шамс","Аль-Ляйль","Ад-Духа","Аш-Шарх","Ат-Тин","Аль-Аляк","Аль-Кадр","Аль-Баййина","Аз-Зальзаля","Аль-Адият","Аль-Кариа","Ат-Такасур","Аль-Аср","Аль-Хумаза","Аль-Филь","Курайш","Аль-Маун","Аль-Кавсар","Аль-Кафирун","Ан-Наср","Аль-Масад","Аль-Ихляс","Аль-Фаляк","Ан-Нас"];
@@ -140,6 +148,14 @@
         { id: 'tabuk', name: 'Поход на Табук', year: '9 г.х.', emoji: '🔥', story: 'Самый тяжёлый поход в сильную жару против Византии. Лицемеры уклонились, а верующие пожертвовали много имущества. Сражения не было — враг отступил.', result: 'Без боя', cardRarity: 'epic' }
     ];
 
+    // У армии и каталога общие идентификаторы всех 12 кампаний.
+    for (const battle of window.ISLAMIC_BATTLES || []) {
+        const id = battle.id.replace(/^battle_/, '');
+        if (!BATTLE_DATA.some(b => b.id === id)) {
+            BATTLE_DATA.push({id, name:battle.name, year:battle.year, emoji:'⚔️',
+                cardRarity:battle.rarity, story:battle.story, result:battle.details});
+        }
+    }
     const ALL_CARDS = [
     { id: 'prophet_story', name: 'Мухаммад ﷺ', title: 'Жизнь Пророка ﷺ', emoji: '🕋', type: 'prophet', rarity: 'mythic', story: 'История жизни Пророка Мухаммада ﷺ: ранние годы, первое откровение, мекканский и мединский периоды, прощальный хадж.', condition: 'prophet_story_read', conditionText: 'Прочитать историю Пророка ﷺ' },
     { id: 's1', name: 'Абу Бакр', title: 'ас-Сиддик', emoji: '👑', type: 'sahabi', rarity: 'legendary', story: 'Первый халиф, ближайший друг Пророка ﷺ. Один из десяти обрадованных Раем.', condition: 'stars_1000', conditionText: '1000 звёзд', isJanna: true },
@@ -154,7 +170,7 @@
     { id: 's10', name: 'Абу Убайда', title: 'Честный уммы', emoji: '🛡️', type: 'sahabi', rarity: 'epic', story: 'Один из десяти обещанных Рая. Пророк ﷺ назвал его «честным уммы».', condition: 'stars_300', conditionText: '300 звёзд', isJanna: true },
     { id: 's11', name: 'Халид', title: 'Сайфуллах', emoji: '⚔️', type: 'sahabi', rarity: 'legendary', story: 'Меч Аллаха, непобеждённый полководец.', condition: 'stars_600', conditionText: '600 звёзд', isJanna: false },
     { id: 's12', name: 'Билял', title: 'Муэдзин', emoji: '🎙️', type: 'sahabi', rarity: 'legendary', story: 'Первый муэдзин в Исламе. Эфиопский раб, подвергшийся пыткам.', condition: 'stars_500', conditionText: '500 звёзд', isJanna: false },
-    { id: 'muhammad', name: 'Мухаммад', title: 'ﷺ Печать пророков', emoji: '🕌', type: 'prophet', rarity: 'mythic', story: 'Мухаммад ﷺ — последний пророк, печать пророков. Ему ниспослан Коран. Лучший пример для верующих.', condition: 'secret', conditionText: '???' },
+    { id: 'muhammad', secret: true, name: 'Мухаммад', title: 'ﷺ Печать пророков', emoji: '🕌', type: 'prophet', rarity: 'mythic', story: 'Мухаммад ﷺ — последний пророк, печать пророков. Ему ниспослан Коран. Лучший пример для верующих.', condition: 'secret', conditionText: '???' },
     // КАРТОЧКИ ДЖУМА
     { id: 'j1', name: 'Пятничная', title: 'Благословение', emoji: '🌟', type: 'juma', rarity: 'legendary', story: 'Особая пятничная карта', ayah: '«И стремитесь к поминанию Аллаха» (62:9)' },
     { id: 'j2', name: 'Пятничная', title: 'Свет', emoji: '💡', type: 'juma', rarity: 'legendary', story: 'Свет между двумя пятницами', ayah: '«Аллах — Свет небес и земли» (24:35)' },
@@ -167,7 +183,7 @@
     { id: 'j9', name: 'Пятничная', title: 'Таваккуль', emoji: '🤲', type: 'juma', rarity: 'legendary', story: 'Упование на Аллаха', ayah: '«И на Аллаха пусть уповают верующие» (3:122)' },
     { id: 'j10', name: 'Пятничная', title: 'Ихлас', emoji: '💚', type: 'juma', rarity: 'legendary', story: 'Искренность в вере', ayah: '«Скажи: Он — Аллах Единый» (112:1)' },
     // КАРТОЧКИ БИТВ
-    ...BATTLE_DATA.map(b => ({ id: `battle_${b.id}`, name: b.name, title: b.year, emoji: b.emoji, image: b.image || null, type: 'battle', rarity: b.cardRarity, story: `${b.story} Результат: ${b.result}`, condition: `battle_${b.id}`, conditionText: `Прочитать о битве` })),
+    ...BATTLE_DATA.map(b => ({ id: `battle_${b.id}`, name: b.name, title: b.year, emoji: b.emoji, image: b.image || null, type: 'battle', rarity: b.cardRarity, story: `${b.story} Результат: ${b.result}`, condition: `battle_${b.id}`, conditionText: `Пройти этап в Армии` })),
     { id: 'z1', name: 'Зикр', title: '50 тысяч', emoji: '📿', type: 'achievement', rarity: 'epic', story: '50 000 зикров', condition: 'zikr_50000', conditionText: '50 000 зикров' },
     { id: 'z2', name: 'Зикр', title: '100 тысяч', emoji: '📿', type: 'achievement', rarity: 'legendary', story: '100 000 зикров', condition: 'zikr_100000', conditionText: '100 000 зикров' },
     { id: 'z3', name: 'Зикр', title: '500 тысяч', emoji: '🔥', type: 'achievement', rarity: 'legendary', story: '500 000 зикров', condition: 'zikr_500000', conditionText: '500 000 зикров' },
@@ -176,6 +192,8 @@
     { id: 'sal2', name: 'Салават', title: '100 тысяч', emoji: '🌹', type: 'achievement', rarity: 'legendary', story: '100 000 салаватов', condition: 'salawat_100000', conditionText: '100 000 салаватов' },
     { id: 'sal3', name: 'Салават', title: '500 тысяч', emoji: '🔥', type: 'achievement', rarity: 'legendary', story: '500 000 салаватов', condition: 'salawat_500000', conditionText: '500 000 салаватов' },
     { id: 'sal4', name: 'Салават', title: '1 миллион', emoji: '🏆', type: 'achievement', rarity: 'mythic', story: '1 000 000 салаватов', condition: 'salawat_1000000', conditionText: '1 000 000 салаватов' },
+    { id: 'k1', name: 'Хатм', title: 'Первый хатм', emoji: '📖', type: 'achievement', rarity: 'rare', story: 'Первое полное чтение Корана', condition: 'khatm_1', conditionText: 'Завершить один хатм' },
+    { id: 'k5', name: 'Хатм', title: '5 хатмов', emoji: '📚', type: 'achievement', rarity: 'epic', story: '5 завершённых хатмов', condition: 'khatm_5', conditionText: '5 хатмов' },
     { id: 'k10', name: 'Хатм', title: '10 хатмов', emoji: '📖', type: 'achievement', rarity: 'epic', story: '10 завершённых хатмов', condition: 'khatm_10', conditionText: '10 хатмов' },
     { id: 'k25', name: 'Хатм', title: '25 хатмов', emoji: '💫', type: 'achievement', rarity: 'legendary', story: '25 завершённых хатмов', condition: 'khatm_25', conditionText: '25 хатмов' },
     { id: 'k50', name: 'Хатм', title: '50 хатмов', emoji: '👑', type: 'achievement', rarity: 'legendary', story: '50 завершённых хатмов', condition: 'khatm_50', conditionText: '50 хатмов' },
@@ -227,8 +245,8 @@ function initializeAllCollectionCards() {
             rarity: p.id === 24 ? 'mythic' : (p.id <= 6 ? 'legendary' : 'rare'), 
             story: p.story,
             image: `https://raw.githubusercontent.com/Mgmdov/Kunmusliman/main/images/prophets/${p.id}.png`,
-            condition: `prophet_${p.id}`, 
-            conditionText: `Открыть пророка ${p.name}` 
+            condition: p.id === 24 ? 'secret' : `prophet_${p.id}`,
+            conditionText: p.id === 24 ? 'Секретное пятничное испытание' : `Открыть пророка ${p.name}`
         });
     });
     
@@ -278,154 +296,11 @@ function getAllCollectionCards() {
 }
 
 const TOTAL_PAGES = 604;
-let currentMysteryCards = [];
-
-// ========== ПОЛНОЕ ИСПРАВЛЕНИЕ ВЫДАЧИ КАРТОЧЕК ДЖУМА ==========
-// Удаляем старые обработчики с mysteryCards
-var mysteryEl = document.getElementById('mysteryCards');
-var newMysteryEl = mysteryEl.cloneNode(true);
-mysteryEl.parentNode.replaceChild(newMysteryEl, mysteryEl);
-
-// Новый обработчик клика по мистери-картам
-newMysteryEl.addEventListener('click', function(e) {
-    var card = e.target.closest('.mystery-card');
-    if (!card) return;
-    
-    var index = parseInt(card.dataset.index);
-    var selected = currentMysteryCards[index];
-    if (!selected) return;
-    
-    console.log('🎴 ВЫБРАНА КАРТОЧКА:', selected.name, selected.title, selected.id);
-    
-    // Инициализируем массивы
-    if (!userData.jumaCards) userData.jumaCards = [];
-    if (!userData.unlockedCards) userData.unlockedCards = [];
-    
-    // Добавляем карточку
-    if (!userData.jumaCards.find(function(c) { return c.id === selected.id; })) {
-        userData.jumaCards.push(selected);
-        console.log('✅ Добавлена в jumaCards');
-    }
-    if (!userData.unlockedCards.includes(selected.id)) {
-        userData.unlockedCards.push(selected.id);
-        console.log('✅ ID добавлен в unlockedCards');
-    }
-    
-    // Сохраняем
-    saveUserData();
-    saveLocalBackup();
-    
-    // Отмечаем получение на этой неделе
-    localStorage.setItem('juma_claimed_' + getWeekNumber(), 'true');
-    hasClaimedThisWeek = true;
-    
-    // Закрываем оверлей
-    document.getElementById('mysteryOverlay').classList.remove('active');
-    
-    // Показываем уведомления
-    showFirework('🎉 ' + selected.name + ' ' + selected.title + '!');
-    showNotification('🎴 Карточка «' + selected.name + ' — ' + selected.title + '» в коллекции!');
-    
-    // Обновляем коллекцию
-    if (typeof renderCollection === 'function') {
-        setTimeout(function() { renderCollection(); }, 300);
-    }
-    updateCollectionBadge();
-    
-    // Показываем историю
-    setTimeout(function() {
-        alert('📜 ' + (selected.story || selected.ayah || 'Благословенная пятничная карта'));
-    }, 600);
-    
-    console.log('📊 Статистика: jumaCards=' + userData.jumaCards.length + ', unlockedCards=' + userData.unlockedCards.length);
-});
-
-// Переопределяем showMysteryCards
-window.showMysteryCards = function() {
-    console.log('🎲 showMysteryCards вызвана');
-    
-    var allCards = getAllCollectionCards();
-    
-    // Ищем доступные карточки Джума
-    var jumaAvail = allCards.filter(function(c) {
-        return c.type === 'juma' && !(userData.jumaCards || []).find(function(jc) { return jc.id === c.id; });
-    });
-    
-    console.log('🎴 Доступно карточек Джума:', jumaAvail.length);
-    
-    var cardsToShow = [];
-    
-    if (jumaAvail.length >= 3) {
-        cardsToShow = jumaAvail.sort(function() { return Math.random() - 0.5; }).slice(0, 3);
-    } else if (jumaAvail.length > 0) {
-        var other = allCards.filter(function(c) {
-            return !(userData.jumaCards || []).find(function(jc) { return jc.id === c.id; }) && c.type !== 'juma';
-        });
-        cardsToShow = jumaAvail.concat(other.sort(function() { return Math.random() - 0.5; }).slice(0, 3 - jumaAvail.length));
-    } else {
-        var allOther = allCards.filter(function(c) {
-            return !(userData.jumaCards || []).find(function(jc) { return jc.id === c.id; });
-        });
-        cardsToShow = allOther.sort(function() { return Math.random() - 0.5; }).slice(0, 3);
-    }
-    
-    currentMysteryCards = cardsToShow;
-    console.log('🃏 Показываем:', cardsToShow.map(function(c) { return c.name + ' ' + c.title + ' (' + c.type + ')'; }));
-    
-    var container = document.getElementById('mysteryCards');
-    container.innerHTML = cardsToShow.map(function(c, i) {
-        return '<div class="mystery-card" data-index="' + i + '">' +
-               '<div class="mystery-ayah">' + (c.ayah || '«Поистине, Аллах любит творящих добро» (2:195)') + '</div>' +
-               '</div>';
-    }).join('');
-    
-    document.getElementById('mysteryOverlay').classList.add('active');
-};
-
-// Функция для ручного добавления карточек (вызовите в консоли: addMissingJumaCards())
-window.addMissingJumaCards = function() {
-    if (!userData.jumaCards) userData.jumaCards = [];
-    if (!userData.unlockedCards) userData.unlockedCards = [];
-    
-    var allCards = getAllCollectionCards();
-    var jumaCards = allCards.filter(function(c) { return c.type === 'juma'; });
-    console.log('📊 Всего карточек Джума в системе:', jumaCards.length);
-    
-    var added = 0;
-    jumaCards.slice(0, 3).forEach(function(card) {
-        if (!userData.unlockedCards.includes(card.id)) {
-            userData.unlockedCards.push(card.id);
-            if (!userData.jumaCards.find(function(c) { return c.id === card.id; })) {
-                userData.jumaCards.push(card);
-            }
-            added++;
-            console.log('✅ Добавлена:', card.name, card.title, '(' + card.rarity + ')');
-        }
-    });
-    
-    if (added > 0) {
-        saveUserData();
-        saveLocalBackup();
-        
-        localStorage.removeItem('juma_claimed_' + getWeekNumber());
-        
-        if (typeof renderCollection === 'function') renderCollection();
-        updateCollectionBadge();
-        
-        alert('✅ Добавлено ' + added + ' карточек Джума!\n\nПроверьте: Коллекция → вкладка "🎴 Джума"');
-        showNotification('🎴 ' + added + ' карточек Джума добавлены!');
-    } else {
-        alert('⚠️ Все карточки Джума уже есть в коллекции.\n\nПроверьте вкладку "🎴 Джума"');
-    }
-};
-
-console.log('✅ СИСТЕМА КАРТОЧЕК ИСПРАВЛЕНА!');
-console.log('💡 Всего карточек в коллекции:', window.ALL_COLLECTION_CARDS.length);
-console.log('💡 Для добавления карточек Джума выполните: addMissingJumaCards()');
-
 // ========== ФУНКЦИИ ЗАГРУЗКИ И СОХРАНЕНИЯ (С ИСПРАВЛЕННОЙ СИНХРОНИЗАЦИЕЙ) ==========
     function loadLocalBackup() {
         try {
+            const owner = localStorage.getItem('muslim_tracker_owner');
+            if (owner && owner !== currentUser?.uid) return false;
             const backup = localStorage.getItem('muslim_tracker_backup');
             if (backup) { 
                 Object.assign(userData, JSON.parse(backup)); 
@@ -437,12 +312,22 @@ console.log('💡 Для добавления карточек Джума вып
         return false;
     }
     
-    function saveLocalBackup() { 
+    function saveLocalBackup() {
+        if (window.kunDeletingAccount) return;
         try { 
-            localStorage.setItem('muslim_tracker_backup', JSON.stringify(userData)); 
+            if (!currentUser && (!window.__kunEntryReady || localStorage.getItem('muslim_tracker_owner'))) return;
+            localStorage.setItem('muslim_tracker_backup', JSON.stringify(userData));
+            if (currentUser) localStorage.setItem('muslim_tracker_owner', currentUser.uid);
         } catch (e) {} 
     }
     
+    function normalizeBattleProgress() {
+        const aliases = {battle_muta:'battle_mutah', battle_hunayn:'battle_hunain'};
+        const cards = userData.unlockedCards || [];
+        if (cards.some(id => Object.hasOwn(aliases, id))) {
+            userData.unlockedCards = [...new Set(cards.map(id => Object.hasOwn(aliases, id) ? aliases[id] : id))];
+        }
+    }
     function ensureFullDataStructure() {
         if (!userData.khatm) userData.khatm = { readPages: 0, completedKhatms: 0, period: 30, currentSura: 1, currentPage: 1, lastCompletion: null };
         if (!userData.tauba) userData.tauba = { days: [] };
@@ -464,6 +349,7 @@ console.log('💡 Для добавления карточек Джума вып
         if (!userData.fasting) userData.fasting = { days: [], total: 0 };
         if (!userData.ramadan) userData.ramadan = { year: null, days: {} };
         if (!userData.battlesRead) userData.battlesRead = [];
+        normalizeBattleProgress();
         if (!userData.quizStats) userData.quizStats = { correct: 0, wrong: 0, totalXP: 0 };
     }
 
@@ -522,7 +408,7 @@ console.log('💡 Для добавления карточек Джума вып
         if (!userData.unlockedProphets.includes(id)) {
             userData.unlockedProphets.push(id);
             const prophet = PROPHETS_DATA.find(p => p.id === id);
-            if (prophet) {
+            if (prophet && id !== 24) {
                 const cardId = `p${id}`;
                 if (!userData.unlockedCards) userData.unlockedCards = [];
                 if (!userData.unlockedCards.includes(cardId)) userData.unlockedCards.push(cardId);
@@ -531,7 +417,11 @@ console.log('💡 Для добавления карточек Джума вып
         }
     }
 
+    let lastFirework = -Infinity;
     function showFirework(text) {
+    // Несколько одновременных достижений используют один салют.
+    if (performance.now() - lastFirework < 1200 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    lastFirework = performance.now();
     const container = document.getElementById('fireworkContainer');
     if (!container) return;
     
@@ -592,7 +482,8 @@ console.log('💡 Для добавления карточек Джума вып
     }
     function signalEntryReady() {
         hideEntryGate();
-        if (window.__kunEntryReady) return;
+        if (window.__kunEntryReady && window.__kunEntryUid === currentUser?.uid) return;
+        window.__kunEntryUid = currentUser?.uid;
         window.__kunEntryReady = true;
         window.dispatchEvent(new Event('kun:entry-ready'));
     }
@@ -639,50 +530,53 @@ console.log('💡 Для добавления карточек Джума вып
         }
     }
     
+    // Сравниваем позиции внутри одного прохождения. В новом круге страница
+    // 1 новее страницы 604 из предыдущего, в том числе при ручном сбросе.
+    function compareKhatm(a = {}, b = {}) {
+        return (a.completedKhatms || 0) - (b.completedKhatms || 0) ||
+            (a.resetAt || 0) - (b.resetAt || 0);
+    }
+    function mergeProgress(cloud) {
+        const local = { ...userData };
+        Object.assign(userData, cloud);
+        const a = local.khatm || {}, b = cloud.khatm || {};
+        const round = compareKhatm(a, b);
+        userData.khatm = { ...(round > 0 || (!round && (a.readPages||0) > (b.readPages||0)) ? a : b) };
+        if (!round) {
+            userData.khatm.confirmedSurahs = [...new Set([...(a.confirmedSurahs||[]), ...(b.confirmedSurahs||[])])];
+        }
+        userData.khatm.totalPagesRead = Math.max(a.totalPagesRead||0,b.totalPagesRead||0,
+            (userData.khatm.completedKhatms||0)*604 + (userData.khatm.readPages||0));
+        for (const key of ['xp','level','totalZikrOverall','totalSalawat','tasbihTotal','quranPagesRewarded','jumaClaimCount']) {
+            userData[key] = Math.max(local[key]||0, cloud[key]||0);
+        }
+        userData.stars ||= {};
+        userData.stars.totalStars = Math.max(local.stars?.totalStars||0, cloud.stars?.totalStars||0);
+        for (const key of ['achievements','unlockedCards','unlockedProphets','unlockedSurahs','battlesRead','readEducationalStories','readCompanionStories','namesLearned','rewardedNames','starRewardClaims']) {
+            const values = [cloud[key],local[key]].filter(Array.isArray).flat();
+            userData[key] = [...new Set(values)];
+        }
+        userData.jumaCards = [...new Map([...(cloud.jumaCards||[]),...(local.jumaCards||[])].map(c=>[c.id,c])).values()];
+        userData.lastJumaClaim = [cloud.lastJumaClaim, local.lastJumaClaim].filter(Boolean).sort().pop() || '';
+        userData.muhammadSecretRitualClaimed = !!(local.muhammadSecretRitualClaimed || cloud.muhammadSecretRitualClaimed);
+        userData.easterEggs = {...local.easterEggs,...cloud.easterEggs};
+        if (local.lastSalawatDate && (local.lastSalawatDate > (cloud.lastSalawatDate||'') ||
+            (local.lastSalawatDate === cloud.lastSalawatDate && local.dailySalawat > (cloud.dailySalawat||0)))) {
+            userData.lastSalawatDate = local.lastSalawatDate;
+            userData.dailySalawat = local.dailySalawat;
+            userData.salawatOffset = local.salawatOffset||0;
+            userData.muhammadSecretRitual = local.muhammadSecretRitual || null;
+        }
+        ensureFullDataStructure();
+    }
     async function loadUserData() {
         if (!currentUser) { if (loadLocalBackup()) updateAllUI(); return; }
+        const uid = currentUser.uid;
         try {
-            const doc = await db.collection('users').doc(currentUser.uid).get();
-            if (doc.exists) { 
-                const cloudData = doc.data();
-                
-                // ✅ СОХРАНЯЕМ ВСЕ КРИТИЧЕСКИЕ ЛОКАЛЬНЫЕ ЗНАЧЕНИЯ ПЕРЕД СЛИЯНИЕМ
-                const criticalLocal = {
-                    xp: userData.xp || 0,
-                    totalZikrOverall: userData.totalZikrOverall || 0,
-                    totalSalawat: userData.totalSalawat || 0,
-                    readPages: userData.khatm?.readPages || 0,
-                    completedKhatms: userData.khatm?.completedKhatms || 0,
-                    totalStars: userData.stars?.totalStars || 0,
-                    namesLearned: userData.namesLearned?.length || 0,
-                    unlockedCards: userData.unlockedCards?.length || 0,
-                    achievements: userData.achievements?.length || 0
-                };
-                
-                // Сливаем облачные данные поверх локальных
-                Object.assign(userData, cloudData); 
-                
-                // ✅ ВОССТАНАВЛИВАЕМ МАКСИМАЛЬНЫЕ ЗНАЧЕНИЯ (НЕ ДАЁМ ОБЛАКУ ЗАТЕРЕТЬ ПРОГРЕСС)
-                userData.xp = Math.max(criticalLocal.xp, cloudData.xp || 0);
-                userData.totalZikrOverall = Math.max(criticalLocal.totalZikrOverall, cloudData.totalZikrOverall || 0);
-                userData.totalSalawat = Math.max(criticalLocal.totalSalawat, cloudData.totalSalawat || 0);
-                
-                if (!userData.khatm) userData.khatm = {};
-                userData.khatm.readPages = Math.max(criticalLocal.readPages, cloudData.khatm?.readPages || 0);
-                userData.khatm.completedKhatms = Math.max(criticalLocal.completedKhatms, cloudData.khatm?.completedKhatms || 0);
-                
-                if (!userData.stars) userData.stars = { totalStars: 0 };
-                userData.stars.totalStars = Math.max(criticalLocal.totalStars, cloudData.stars?.totalStars || 0);
-                
-                // Для массивов — объединяем (не теряем разблокированные карточки и достижения)
-                if (!userData.unlockedCards) userData.unlockedCards = [];
-                if (!userData.achievements) userData.achievements = [];
-                if (!userData.namesLearned) userData.namesLearned = [];
-
-                
-
-
-                
+            const doc = await db.collection('users').doc(uid).get();
+            if (currentUser?.uid !== uid) return;
+            if (doc.exists) {
+                mergeProgress(doc.data());
                 saveLocalBackup(); 
                 showXPPopup(); 
                 updateAllUI();
@@ -707,38 +601,45 @@ console.log('💡 Для добавления карточек Джума вып
         });
     }
     
-    async function saveUserData() { 
-        saveLocalBackup(); 
-        if (!currentUser) return; 
-        try { 
-            ensureFullDataStructure();
-            
-            // ✅ ПРОВЕРЯЕМ, ЧТО МЫ НЕ СОХРАНЯЕМ МЕНЬШЕ ДАННЫХ, ЧЕМ ЕСТЬ В ОБЛАКЕ
-            const cloudDoc = await db.collection('users').doc(currentUser.uid).get();
-            if (cloudDoc.exists) {
-                const cloudData = cloudDoc.data();
-                
-                // Если облачный XP значительно больше локального — данные в облаке новее
-                if ((cloudData.xp || 0) > (userData.xp || 0) + 100) {
-                    console.warn('⚠️ Облачные данные содержат больше XP! Отмена сохранения.');
-                    return;
+    // Объединяем многократные сохранения одного действия. Пока запись
+    // выполняется, последующие нажатия ставят в очередь только свежий снимок.
+    let saving = null;
+    function saveUserData() {
+        if (window.kunDeletingAccount) return Promise.resolve(false);
+        saveLocalBackup();
+        const uid = currentUser?.uid;
+        if (!uid) return Promise.resolve(false);
+        if (saving?.uid === uid) {
+            saving.dirty = true;
+            return saving.promise;
+        }
+        const job = saving = { uid, dirty: true };
+        job.promise = Promise.resolve().then(async () => {
+            const ref = db.collection('users').doc(uid);
+            while (job.dirty && currentUser?.uid === uid && saving === job) {
+                const doc = await ref.get();
+                if (currentUser?.uid !== uid || saving !== job) return false;
+                ensureFullDataStructure();
+                const cloud = doc.data() || {};
+                const round = compareKhatm(cloud.khatm, userData.khatm);
+                if (round > 0 || (!round && (cloud.khatm?.readPages||0) > (userData.khatm.readPages||0) + 20) ||
+                    (cloud.xp||0) > (userData.xp||0) + 100) {
+                    console.warn('В облаке более новый прогресс. Выполните синхронизацию.');
+                    return false;
                 }
-                
-                // Если облачные страницы Корана значительно больше
-                if ((cloudData.khatm?.readPages || 0) > (userData.khatm?.readPages || 0) + 20) {
-                    console.warn('⚠️ Облачные данные содержат больше страниц! Отмена сохранения.');
-                    return;
-                }
+                job.dirty = false;
+                await ref.set({...userData, lastModified:firebase.firestore.FieldValue.serverTimestamp()}, {merge:true});
             }
-            
-            // Добавляем метку времени последнего сохранения
-            userData.lastModified = firebase.firestore.FieldValue.serverTimestamp();
-            
-            await db.collection('users').doc(currentUser.uid).set(userData, { merge: true }); 
-        } catch (e) {} 
+            return true;
+        }).catch(e => {
+            console.warn('Прогресс сохранён локально, облако недоступно', e.code);
+            return false;
+        }).finally(() => { if (saving === job) saving = null; });
+        return job.promise;
     }
 
     function unlockCardIfNotHave(cardId) {
+        if (cardId === 'p24' && !userData.muhammadSecretRitualClaimed) return;
         if (!userData.unlockedCards) userData.unlockedCards = [];
         if (!userData.unlockedCards.includes(cardId)) {
             userData.unlockedCards.push(cardId);
@@ -816,7 +717,8 @@ console.log('💡 Для добавления карточек Джума вып
         if (!email || !password) { errorEl.textContent = 'Введите email и пароль'; return; }
         try { 
             const r = await auth.signInWithEmailAndPassword(email, password); 
-            currentUser = r.user; 
+            currentUser = r.user;
+            selectProfile(currentUser);
             localStorage.setItem(ENTRY_CHOICE_KEY, 'email');
             closeAuthModal(); 
             await loadUserData();
@@ -837,6 +739,7 @@ console.log('💡 Для добавления карточек Джума вып
         try { 
             const r = await auth.createUserWithEmailAndPassword(email, password); 
             currentUser = r.user;
+            selectProfile(currentUser);
             localStorage.setItem(ENTRY_CHOICE_KEY, 'email');
             closeAuthModal(); 
             await createNewUserInFirestore();
@@ -896,7 +799,9 @@ console.log('💡 Для добавления карточек Джума вып
     window.onclick = (e) => { if (e.target === authModal) closeAuthModal(); };
     
     auth.onAuthStateChanged(async (u) => {
+        if (window.kunDeletingAccount) return;
         currentUser = u;
+        selectProfile(u);
         if (!u) {
             const choice = localStorage.getItem(ENTRY_CHOICE_KEY);
             if (choice === 'guest') { await signInAnonymously(); return; }

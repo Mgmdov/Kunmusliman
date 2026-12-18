@@ -123,15 +123,12 @@ document.addEventListener('click', (event) => {
 
     tasbihFeedback(selectedId);
     tasbihCount++;
+    userData.tasbihTotal = (Number(userData.tasbihTotal) || 0) + 1;
     const countEl = document.getElementById('tasbihCount');
     if (countEl) countEl.textContent = String(tasbihCount);
 
     if (selectedId === 'salawat') {
-        const today = new Date();
-        const todayKey = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
-        const saved = parseInt(localStorage.getItem(`salawat_${todayKey}`), 10) || 0;
-        localStorage.setItem(`salawat_${todayKey}`, String(saved + 1));
-        userData.totalSalawat = (Number(userData.totalSalawat) || 0) + 1;
+        recordSalawatCount(1);
         if (typeof window.addArmyMerit === 'function') window.addArmyMerit('salawat');
         if (typeof window.recordTreasureSalawat === 'function') window.recordTreasureSalawat();
         if (typeof window.awardMilestoneStars === 'function') window.awardMilestoneStars('salawat', userData.totalSalawat, 100, 1);
@@ -145,12 +142,9 @@ document.addEventListener('click', (event) => {
         if (typeof window.recordTreasureZikr === 'function') window.recordTreasureZikr(1);
         if (typeof window.awardMilestoneStars === 'function') window.awardMilestoneStars('zikr', userData.totalZikrOverall, 100, 1);
         if (typeof window.addXP === 'function') { var _y=window.kunXPBudget?window.kunXPBudget('zikr',1):1; if(_y>0) window.addXP(_y); }
-        if (typeof window.checkZikrAchievements === 'function') window.checkZikrAchievements();
     }
 
     if (typeof window.saveUserData === 'function') window.saveUserData();
-    if (typeof window.saveLocalBackup === 'function') window.saveLocalBackup();
-    if (typeof window.renderZikr === 'function') window.renderZikr();
     if (typeof window.refreshZikrLiveCounters === 'function') window.refreshZikrLiveCounters();
     if (typeof window.checkZikrAchievements === 'function') window.checkZikrAchievements();
     updateTasbihStats();

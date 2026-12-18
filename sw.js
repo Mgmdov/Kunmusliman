@@ -125,12 +125,39 @@ const APP_SHELL = [
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    // Эти модули используют общее расписание. Обновляем их одной операцией,
-    // чтобы старый виджет и новый расчёт не попали в один кеш.
-    const prayerFiles = ['./index.html', './js/modules/prayer.js', './js/modules/azan.js', './js/modules/v47-features.js'];
-    await cache.addAll(prayerFiles.map(path => new Request(path, { cache: 'reload' })));
+    // Страницы, награды и расчёт намаза должны обновляться одновременно.
+    const coreFiles = [
+      './index.html',
+      './js/modules/prayer.js',
+      './js/modules/azan.js',
+      './js/modules/v47-features.js',
+      './js/app.js',
+      './js/modules/army.js',
+      './js/modules/azkar.js',
+      './js/modules/battles-data.js',
+      './js/modules/battles.js',
+      './js/modules/collection.js',
+      './js/modules/daily-tasks.js',
+      './js/modules/easter-eggs.js',
+      './js/modules/group-khatm.js',
+      './js/modules/juma.js',
+      './js/modules/khatm.js',
+      './js/modules/legal.js',
+      './js/modules/names.js',
+      './js/modules/nav-globals.js',
+      './js/modules/qa.js',
+      './js/modules/quiz.js',
+      './js/modules/quran-reader.js',
+      './js/modules/ramadan.js',
+      './js/modules/settings.js',
+      './js/modules/stars.js',
+      './js/modules/tasbih-counter.js',
+      './js/modules/tasbih.js',
+      './js/modules/zikr.js'
+    ];
+    await cache.addAll(coreFiles.map(path => new Request(path, { cache: 'reload' })));
     // Cache files independently so one optional missing asset cannot block installation.
-    await Promise.all(APP_SHELL.filter(path => !prayerFiles.includes(path)).map(async path => {
+    await Promise.all(APP_SHELL.filter(path => !coreFiles.includes(path)).map(async path => {
       try { await cache.add(path); } catch (error) { console.warn('Precache skipped:', path, error); }
     }));
     await self.skipWaiting();

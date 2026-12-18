@@ -183,10 +183,15 @@ function renderNamesOfAllah() {
         if (!Number.isInteger(num) || num < 1 || num > 99) return;
         if (!Array.isArray(userData.namesLearned)) userData.namesLearned = [];
 
+        userData.rewardedNames ||= [];
         if (cb.checked) {
             if (!userData.namesLearned.includes(num)) {
                 userData.namesLearned.push(num);
-                addXP(20);
+                if (!userData.rewardedNames.includes(num)) {
+                    userData.rewardedNames.push(num);
+                    addXP(20);
+                    window.awardStars?.(10, 'Выучено имя', 'names:learned:' + num);
+                }
             }
         } else {
             userData.namesLearned = userData.namesLearned.filter(value => value !== num);
@@ -200,6 +205,7 @@ function renderNamesOfAllah() {
         if (progressEl) progressEl.style.width = `${(count / 99) * 100}%`;
         updateHomeWidgets();
         checkNamesCards();
+        if (count === 99) window.checkEasterEggs?.();
         if (typeof checkAllAchievements === 'function') checkAllAchievements();
         if (typeof renderAchievements === 'function') renderAchievements();
 
@@ -228,7 +234,6 @@ function checkNamesCards() {
     
     saveUserData();
     if (typeof updateCollectionBadge === 'function') updateCollectionBadge();
-    // Обновляем каталог и экран коллекции сразу, даже если вкладка сейчас скрыта.
     if (typeof renderCollection === 'function') renderCollection();
 }
 

@@ -274,41 +274,11 @@ document.getElementById('importFileInput')?.addEventListener('change', async e =
 document.getElementById('syncNowBtn')?.addEventListener('click', async () => { 
     if (!currentUser || currentUser.isAnonymous) { showNotification('⚠️ Войдите в аккаунт'); return; } 
     try { 
-        // Сначала получаем облачные данные для безопасного слияния
-        const doc = await db.collection('users').doc(currentUser.uid).get();
-        
-        if (doc.exists) {
-            const cloudData = doc.data();
-            
-            // СОХРАНЯЕМ локальные значения критических метрик
-            const localMetrics = {
-                xp: userData.xp || 0,
-                totalZikrOverall: userData.totalZikrOverall || 0,
-                totalSalawat: userData.totalSalawat || 0,
-                readPages: userData.khatm?.readPages || 0,
-                completedKhatms: userData.khatm?.completedKhatms || 0,
-                totalStars: userData.stars?.totalStars || 0
-            };
-            
-            // Объединяем данные
-            Object.assign(userData, cloudData);
-            
-            // ВОССТАНАВЛИВАЕМ МАКСИМАЛЬНЫЕ ЗНАЧЕНИЯ
-            userData.xp = Math.max(localMetrics.xp, cloudData.xp || 0);
-            userData.totalZikrOverall = Math.max(localMetrics.totalZikrOverall, cloudData.totalZikrOverall || 0);
-            userData.totalSalawat = Math.max(localMetrics.totalSalawat, cloudData.totalSalawat || 0);
-            
-            if (!userData.khatm) userData.khatm = {};
-            userData.khatm.readPages = Math.max(localMetrics.readPages, cloudData.khatm?.readPages || 0);
-            userData.khatm.completedKhatms = Math.max(localMetrics.completedKhatms, cloudData.khatm?.completedKhatms || 0);
-            
-            if (!userData.stars) userData.stars = { totalStars: 0 };
-            userData.stars.totalStars = Math.max(localMetrics.totalStars, cloudData.stars?.totalStars || 0);
-        }
-        
-        ensureFullDataStructure();
-        await saveUserData();
-        
+        const uid = currentUser.uid;
+        const doc = await db.collection('users').doc(uid).get({source:'server'});
+        if (currentUser?.uid !== uid) return;
+        if (doc.exists) mergeProgress(doc.data());
+        if (!await saveUserData()) throw Error('Не удалось записать прогресс');
         showNotification('🔄 Синхронизировано с Firebase (с защитой прогресса)!'); 
         updateAllUI(); 
     } catch (e) { 
@@ -320,13 +290,11 @@ document.getElementById('syncNowBtn')?.addEventListener('click', async () => {
 document.getElementById('syncFromGitHubBtn')?.addEventListener('click', async () => {
     if (confirm('Загрузить свежие данные с GitHub?')) {
         showNotification('🔄 Загрузка данных с GitHub...');
-        if (typeof manualSync === 'function') await manualSync();
-        else if (typeof syncAllDataFromGitHub === 'function') await syncAllDataFromGitHub();
+        if (!await manualSync()) return;
         updateLastSyncTime();
         if (typeof renderCollection === 'function') renderCollection();
         if (typeof renderAzkar === 'function') { checkAndResetAzkarDate(); renderAzkar(); }
         if (typeof renderNamesOfAllah === 'function') renderNamesOfAllah();
-        showNotification('✅ Данные с GitHub обновлены!');
     }
 });
 
@@ -396,25 +364,4 @@ window.reportBug = function () {
   var w = null;
   try { w = window.open(url, '_blank'); } catch (e) {}
   if (!w) location.href = url;
-};
-
-
-// Удаление аккаунта (требование App Store 5.1.1(v)): данные в облаке + учётная запись + локальные данные
-window.deleteMyAccount = async function () {
-  const u = window._currentUser, db = window._db;
-  if (!u || u.isAnonymous) { alert('Вы не вошли в аккаунт.'); return; }
-  if (!confirm('Удалить аккаунт и все данные безвозвратно? Прогресс, рейтинг и карточки будут потеряны.')) return;
-  if (!confirm('Точно удалить? Это нельзя отменить.')) return;
-  try {
-    if (db) {
-      await Promise.all(['users', 'leaderboard'].map(c => db.collection(c).doc(u.uid).delete().catch(() => {})));
-    }
-    await u.delete();
-  } catch (e) {
-    if (e && e.code === 'auth/requires-recent-login') { alert('Для удаления нужно заново войти. Выйдите, войдите снова и повторите.'); return; }
-    alert('Не удалось удалить аккаунт: ' + ((e && e.message) || e)); return;
-  }
-  try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}
-  alert('Аккаунт удалён.');
-  location.reload();
 };

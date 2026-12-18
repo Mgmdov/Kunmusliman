@@ -124,6 +124,7 @@ window.tasbihIncrement = function(amount) {
   // поэтому window.userData на части устройств был undefined и прогресс
   // попадал только в локальный счётчик интерфейса.
   if (typeof userData !== 'undefined' && userData) {
+    userData.tasbihTotal = Math.max(Number(userData.tasbihTotal) || 0, count - inc) + inc;
     userData.totalZikrOverall = (Number(userData.totalZikrOverall) || 0) + inc;
     if (typeof window.recordTreasureZikr === 'function') window.recordTreasureZikr(inc);
     if (typeof window.awardMilestoneStars === 'function') window.awardMilestoneStars('zikr', userData.totalZikrOverall, 100, 1);
@@ -132,7 +133,7 @@ window.tasbihIncrement = function(amount) {
     if (typeof window.saveUserData === 'function') window.saveUserData();
     if (typeof window.updateHomeWidgets === 'function') window.updateHomeWidgets();
     if (typeof window.updateTasbihStats === 'function') window.updateTasbihStats();
-    if (typeof window.renderZikr === 'function') window.renderZikr();
+    window.refreshZikrLiveCounters?.();
     if (typeof window.checkZikrAchievements === 'function') window.checkZikrAchievements();
   }
 
