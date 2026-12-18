@@ -83,7 +83,7 @@ window.toggleLeaderboardVisibility=function(hide){
   }
 };
 
-// Звёзды только для зарегистрированных
+// Награды за ежедневные задания требуют аккаунта; звёзды за само чтение доступны гостям.
 var origCompleteDailyTask=window.completeDailyTask;
 window.completeDailyTask=function(taskId){
   var u=window._currentUser;
@@ -97,7 +97,7 @@ function showRegisterPrompt(){
   if(document.querySelector('.register-prompt'))return;
   var d=document.createElement('div');d.className='register-prompt';
   d.style.cssText='position:fixed;top:60px;left:50%;transform:translateX(-50%);background:#1a1408;border:1px solid #f4d03f;border-radius:14px;padding:12px 20px;z-index:999999;color:#f4d03f;font-size:13px;text-align:center;max-width:280px;';
-  d.innerHTML='Войдите в аккаунт, чтобы получать звёзды<br><span style="font-size:11px;color:#c0a040;">Настройки → Войти</span>';
+  d.innerHTML='Войдите в аккаунт, чтобы получать награды за ежедневные задания<br><span style="font-size:11px;color:#c0a040;">Настройки → Войти</span>';
   document.body.appendChild(d);setTimeout(function(){d.remove();},4000);
 }
 
