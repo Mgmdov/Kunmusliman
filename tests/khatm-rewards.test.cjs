@@ -196,3 +196,26 @@ test('clipboard failure opens manual copy instead of reporting success', async (
   assert.equal(toasts.length,0);
   assert.match(manual[0], /https:\/\/example\.test\/app\/\?room=123456/);
 });
+
+test('guest notices distinguish a real reading star from login-only daily-task rewards', () => {
+  const {ctx,userData} = app('rewards-core');
+  const source = fs.readFileSync(path.join(__dirname, '../js/modules/nickname.js'), 'utf8');
+  const notices = [], rewards = [];
+  ctx.document.querySelector = () => null;
+  ctx.document.createElement = () => ({style:{}});
+  ctx.document.body = {appendChild(el){notices.push(el.innerHTML);}};
+  ctx.showNotification = text => notices.push(text);
+  ctx.completeDailyTask = id => rewards.push(id);
+  const a = source.indexOf('var origCompleteDailyTask=');
+  vm.runInContext(source.slice(a, source.indexOf('// (v55)', a)), ctx);
+  ctx.completeDailyTask('read_quran');
+  assert.equal(rewards.length, 0);
+  assert.match(notices[0], /награды за ежедневные задания/);
+  assert.doesNotMatch(notices[0], /чтобы получать звёзды/);
+  assert.equal(ctx.awardStars(1,'Чтение страницы Корана','test:page'),true);
+  assert.equal(userData.stars.totalStars,1);
+  assert.match(notices[1], /\+1 звезда/);
+  ctx._currentUser = { uid:'registered', isAnonymous:false };
+  ctx.completeDailyTask('read_quran');
+  assert.deepEqual(rewards,['read_quran']);
+});
