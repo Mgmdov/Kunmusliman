@@ -556,6 +556,29 @@ const TOTAL_PAGES = 604;
         return (a.completedKhatms || 0) - (b.completedKhatms || 0) ||
             (a.resetAt || 0) - (b.resetAt || 0);
     }
+    const AVATAR_PRICES = Object.freeze({'kun-avatar-sapphire':5000, 'kun-avatar-obsidian':7500});
+    function avatarReceipts(profile) {
+        const purchased = profile?.avatarPurchases || {};
+        return Object.fromEntries(Object.keys(AVATAR_PRICES).filter(id => purchased[id] === true).map(id => [id, true]));
+    }
+    function starBalance(profile) {
+        const balance = profile?.stars?.totalStars;
+        return Number.isSafeInteger(balance) && balance >= 0 ? balance : 0;
+    }
+    function pendingAvatarDebit(profile, receipts) {
+        const paid = avatarReceipts(profile);
+        return Object.keys(receipts).reduce((sum, id) => sum + (paid[id] ? 0 : AVATAR_PRICES[id] || 0), 0);
+    }
+    function syncAvatarWallet(target, remote, mergeBalances) {
+        const known = avatarReceipts(target);
+        const remoteReceipts = avatarReceipts(remote);
+        const receipts = {...known, ...remoteReceipts};
+        if (Object.keys(receipts).length) target.avatarPurchases = receipts;
+        const localNet = Math.max(0,starBalance(target) - pendingAvatarDebit({avatarPurchases:known}, receipts));
+        const remoteNet = Math.max(0,starBalance(remote) - pendingAvatarDebit(remote,receipts));
+        target.stars ||= {};
+        target.stars.totalStars = mergeBalances ? Math.max(localNet, remoteNet) : localNet;
+    }
     function mergeProgress(cloud) {
         const local = { ...userData };
         Object.assign(userData, cloud);
@@ -572,7 +595,10 @@ const TOTAL_PAGES = 604;
             userData[key] = Math.max(local[key]||0, cloud[key]||0);
         }
         userData.stars ||= {};
-        userData.stars.totalStars = Math.max(local.stars?.totalStars||0, cloud.stars?.totalStars||0);
+        const mergedWallet = {stars:{totalStars:starBalance(local)}, avatarPurchases:avatarReceipts(local)};
+        syncAvatarWallet(mergedWallet, cloud, true);
+        userData.stars.totalStars = mergedWallet.stars.totalStars;
+        if(Object.keys(mergedWallet.avatarPurchases).length) userData.avatarPurchases = mergedWallet.avatarPurchases;
         for (const key of ['achievements','unlockedCards','unlockedProphets','unlockedSurahs','battlesRead','readEducationalStories','readCompanionStories','namesLearned','rewardedNames','starRewardClaims']) {
             const values = [cloud[key],local[key]].filter(Array.isArray).flat();
             userData[key] = [...new Set(values)];
@@ -646,23 +672,34 @@ const TOTAL_PAGES = 604;
         job.promise = Promise.resolve().then(async () => {
             const ref = db.collection('users').doc(uid);
             while (job.dirty && currentUser?.uid === uid && saving === job) {
-                const doc = await ref.get();
-                if (currentUser?.uid !== uid || saving !== job) return false;
-                ensureFullDataStructure();
-                const cloud = doc.data() || {};
-                const round = compareKhatm(cloud.khatm, userData.khatm);
-                if (round > 0 || (!round && (cloud.khatm?.readPages||0) > (userData.khatm.readPages||0) + 20) ||
-                    (cloud.xp||0) > (userData.xp||0) + 100) {
-                    console.warn('В облаке более новый прогресс. Выполните синхронизацию.');
-                    return false;
-                }
                 job.dirty = false;
-                const {email: _email, ...progressWithoutEmail} = userData;
-                await ref.set({
-                    ...progressWithoutEmail,
-                    ...(Object.hasOwn(cloud, 'email') ? {email: firebase.firestore.FieldValue.delete()} : {}),
-                    lastModified: firebase.firestore.FieldValue.serverTimestamp()
-                }, {merge:true});
+                const current = await db.runTransaction(async tx => {
+                    const doc = await tx.get(ref);
+                    if (currentUser?.uid !== uid || saving !== job || window.kunDeletingAccount) return null;
+                    ensureFullDataStructure();
+                    const cloud = doc.data() || {};
+                    const round = compareKhatm(cloud.khatm, userData.khatm);
+                    if (round > 0 || (!round && (cloud.khatm?.readPages||0) > (userData.khatm.readPages||0) + 20) ||
+                        (cloud.xp||0) > (userData.xp||0) + 100) return {outdated:true, cloud};
+                    const {email: _email, avatarPurchases: _owned, avatarShopSyncAt: _sync, ...progress} = userData;
+                    const receipts = avatarReceipts(cloud);
+                    const timestamp = firebase.firestore.FieldValue.serverTimestamp();
+                    const stars = {...progress.stars, totalStars:Math.max(0,starBalance(userData)-pendingAvatarDebit(userData,receipts))};
+                    tx.set(ref, {
+                        ...progress, stars,
+                        ...(Object.keys(receipts).length ? {avatarShopSyncAt:timestamp} : {}),
+                        ...(Object.hasOwn(cloud, 'email') ? {email: firebase.firestore.FieldValue.delete()} : {}),
+                        lastModified: timestamp
+                    }, {merge:true});
+                    return {cloud};
+                });
+                if (!current || currentUser?.uid !== uid || saving !== job) return false;
+                if (Object.keys(avatarReceipts(current.cloud)).length) {
+                    syncAvatarWallet(userData, current.cloud, current.outdated === true);
+                    saveLocalBackup();
+                    if(typeof window.updateStarsDisplay==='function')window.updateStarsDisplay();
+                }
+                if (current.outdated) return false;
             }
             return true;
         }).catch(e => {
@@ -670,6 +707,35 @@ const TOTAL_PAGES = 604;
             return false;
         }).finally(() => { if (saving === job) saving = null; });
         return job.promise;
+    }
+
+    async function purchaseAvatar(id) {
+        const cost = Object.hasOwn(AVATAR_PRICES,id) ? AVATAR_PRICES[id] : 0;
+        if(!cost)return {status:'invalid'};
+        const u=currentUser;
+        if(!u||u.isAnonymous||window.kunDeletingAccount)return {status:'signin'};
+        if(saving?.uid===u.uid)await saving.promise;
+        if(currentUser?.uid!==u.uid||window.kunDeletingAccount)return {status:'signin'};
+        const ref=db.collection('users').doc(u.uid);
+        const result=await db.runTransaction(async tx=>{
+            const doc=await tx.get(ref);
+            if(currentUser?.uid!==u.uid||window.kunDeletingAccount||!doc.exists)return {status:'unavailable'};
+            const profile=doc.data();
+            const purchased=avatarReceipts(profile);
+            const balance=starBalance(profile);
+            if(purchased[id])return {status:'owned',profile};
+            if(balance<cost)return {status:'insufficient',balance};
+            const next={stars:{...profile.stars,totalStars:balance-cost}, avatarPurchases:{...purchased,[id]:true}};
+            tx.update(ref,{...next,avatarShopSyncAt:firebase.firestore.FieldValue.serverTimestamp()});
+            return {status:'purchased',profile:next};
+        });
+        if(currentUser?.uid!==u.uid||window.kunDeletingAccount)return {status:'signin'};
+        if(result.profile){
+            syncAvatarWallet(userData,result.profile,true);
+            saveLocalBackup();
+            if(typeof window.updateStarsDisplay==='function')window.updateStarsDisplay();
+        }
+        return {status:result.status,balance:result.balance};
     }
 
     function unlockCardIfNotHave(cardId) {
@@ -867,6 +933,8 @@ const TOTAL_PAGES = 604;
         saveLocalBackup();
     };
     // Экспорт Firebase для мультиплеер-модулей
+    window.kunAvatarPrices = AVATAR_PRICES;
+    window.kunPurchaseAvatar = purchaseAvatar;
     window._db = db;
     window._auth = auth;
     Object.defineProperty(window, '_currentUser', { get: () => currentUser, configurable: true });
