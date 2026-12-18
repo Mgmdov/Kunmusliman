@@ -127,7 +127,7 @@ const HADITHS_FULL = [
 let currentAzkarList = MORNING_AZKAR_FULL, arabicLarge = false, ruHidden = false;
 
 function checkAndResetAzkarDate() {
-    const t = new Date().toISOString().split('T')[0];
+    const t = window.kunLocalDay();
     if (!userData.azkarChecks) userData.azkarChecks = {morning:{},evening:{},morningDate:null,eveningDate:null};
     
     let changed = false;
@@ -175,17 +175,22 @@ function renderAzkar() {
     });
     c.innerHTML = h;
     document.querySelectorAll('.azkar-check:not([disabled])').forEach(cb => cb.addEventListener('change', () => {
+        checkAndResetAzkarDate();
         const time = cb.dataset.time, idx = parseInt(cb.dataset.idx);
-        if (!userData.azkarChecks) userData.azkarChecks = {morning:{},evening:{},morningDate:null,eveningDate:null};
-        if (!userData.azkarChecks[time]) userData.azkarChecks[time] = {};
-        userData.azkarChecks[time][idx] = cb.checked;
-        if (cb.checked) { 
-            if (typeof window.addArmyMerit === 'function') window.addArmyMerit('azkar');
-            addXP(5); 
-            if (typeof window.awardStars === 'function') window.awardStars(1, 'Прочтение азкара', 'azkar:'+time+':'+idx+':'+(new Date().toISOString().slice(0,10)));
-            else { if (!userData.stars) userData.stars = { totalStars: 0, lastClaimDate: '', unlockedRanks: [] }; userData.stars.totalStars = (userData.stars.totalStars || 0) + 1; checkSahabiCards(); }
-
+        if (!cb.checked || userData.azkarChecks[time]?.[idx]) return;
+        const checks = userData.azkarChecks;
+        checks[time] ||= {};
+        checks[time][idx] = true;
+        const date = checks[time+'Date'];
+        const list = time === 'morning' ? MORNING_AZKAR_FULL : EVENING_AZKAR_FULL;
+        if (checks[time+'CompletedOn'] !== date && list.every((_, i) => checks[time][i])) {
+            checks[time+'CompletedOn'] = date;
+            checks[time+'Count'] = (Number(checks[time+'Count']) || 0) + 1;
+            window.checkAllAchievements?.();
         }
+        window.addArmyMerit?.('azkar');
+        addXP(5);
+        window.awardStars?.(1, 'Прочтение азкара', 'azkar:'+time+':'+idx+':'+date);
         saveUserData(); renderAzkar(); 
         if (typeof checkDailyTasks === 'function') checkDailyTasks();
     }));

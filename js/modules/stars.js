@@ -1,9 +1,9 @@
 // ========== БАЗОВЫЕ ДОСТИЖЕНИЯ (ВСЕ ТВОИ + НОВЫЕ) ==========
 let BASE_ACHIEVEMENTS = [
     // ===== ТВОИ СУЩЕСТВУЮЩИЕ =====
-    { id: 'firstPage', category: 'khatm', title: '📖 Первая страница', desc: 'Прочитать 1 страницу', icon: '📖', xp: 50, check: () => (userData.khatm?.readPages || 0) >= 1, current: () => Math.min(userData.khatm?.readPages || 0, 1), target: 1 },
-    { id: 'juz1', category: 'khatm', title: '📚 Первый джуз', desc: 'Прочитать 20 страниц', icon: '📚', xp: 100, check: () => (userData.khatm?.readPages || 0) >= 20, current: () => Math.min(userData.khatm?.readPages || 0, 20), target: 20 },
-    { id: 'halfQuran', category: 'khatm', title: '🌓 Половина Корана', desc: 'Прочитать 302 страницы', icon: '🌓', xp: 300, check: () => (userData.khatm?.readPages || 0) >= 302, current: () => Math.min(userData.khatm?.readPages || 0, 302), target: 302 },
+    { id: 'firstPage', category: 'khatm', title: '📖 Первая страница', desc: 'Прочитать 1 страницу', icon: '📖', xp: 50, check: () => (userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0) >= 1, current: () => Math.min(userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0, 1), target: 1 },
+    { id: 'juz1', category: 'khatm', title: '📚 Первый джуз', desc: 'Прочитать 20 страниц', icon: '📚', xp: 100, check: () => (userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0) >= 20, current: () => Math.min(userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0, 20), target: 20 },
+    { id: 'halfQuran', category: 'khatm', title: '🌓 Половина Корана', desc: 'Прочитать 302 страницы', icon: '🌓', xp: 300, check: () => (userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0) >= 302, current: () => Math.min(userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0, 302), target: 302 },
     { id: 'khatm1', category: 'khatm', title: '🕋 Первый Хатм', desc: 'Завершить Коран 1 раз', icon: '🕋', xp: 500, check: () => (userData.khatm?.completedKhatms || 0) >= 1, current: () => Math.min(userData.khatm?.completedKhatms || 0, 1), target: 1 },
     { id: 'khatm5', category: 'khatm', title: '📖 5 Хатмов', desc: 'Завершить 5 раз', icon: '📖', xp: 1000, check: () => (userData.khatm?.completedKhatms || 0) >= 5, current: () => Math.min(userData.khatm?.completedKhatms || 0, 5), target: 5 },
     { id: 'khatm10', category: 'khatm', title: '🌟 10 Хатмов', desc: 'Завершить 10 раз', icon: '🌟', xp: 2000, check: () => (userData.khatm?.completedKhatms || 0) >= 10, current: () => Math.min(userData.khatm?.completedKhatms || 0, 10), target: 10 },
@@ -24,7 +24,7 @@ let BASE_ACHIEVEMENTS = [
     { id: 'stars500', category: 'stars', title: '👑 500 звёзд', desc: 'Накопить 500 звёзд', icon: '👑', xp: 2000, check: () => (userData.stars?.totalStars || 0) >= 500, current: () => Math.min(userData.stars?.totalStars || 0, 500), target: 500 },
     { id: 'battle1', category: 'battles', title: '⚔️ Первая битва', desc: 'Прочитать 1 битву', icon: '⚔️', xp: 100, check: () => (userData.battlesRead?.length || 0) >= 1, current: () => Math.min(userData.battlesRead?.length || 0, 1), target: 1 },
     { id: 'battle3', category: 'battles', title: '🛡️ Историк', desc: 'Прочитать 3 битвы', icon: '🛡️', xp: 300, check: () => (userData.battlesRead?.length || 0) >= 3, current: () => Math.min(userData.battlesRead?.length || 0, 3), target: 3 },
-    { id: 'battleAll', category: 'battles', title: '🏆 Полководец', desc: 'Прочитать все битвы', icon: '🏆', xp: 1000, check: () => (userData.battlesRead?.length || 0) >= BATTLE_DATA.length, current: () => Math.min(userData.battlesRead?.length || 0, BATTLE_DATA.length), target: BATTLE_DATA.length },
+    { id: 'battleAll', category: 'battles', title: '🏆 Полководец', desc: 'Прочитать все битвы', icon: '🏆', xp: 1000, check: () => BATTLE_DATA.every(b => userData.battlesRead?.includes(b.id)), current: () => BATTLE_DATA.filter(b => userData.battlesRead?.includes(b.id)).length, target: BATTLE_DATA.length },
 
     // ===== НОВЫЕ ДОСТИЖЕНИЯ =====
     { id: 'zikr20000', category: 'zikr', title: '💫 20 000 зикров', desc: 'Совершить 20 000 зикров', icon: '💫', xp: 750, check: () => (userData.totalZikrOverall || 0) >= 20000, current: () => Math.min(userData.totalZikrOverall || 0, 20000), target: 20000 },
@@ -48,8 +48,8 @@ let BASE_ACHIEVEMENTS = [
     { id: 'tasbih100000', category: 'tasbih', title: '🏆 Мастер тасбиха', desc: 'Нажать 100 000 раз в Тасбихе', icon: '🏆', xp: 5000, check: () => (userData.tasbihTotal || 0) >= 100000, current: () => Math.min(userData.tasbihTotal || 0, 100000), target: 100000 },
     { id: 'fasting30', category: 'fasting', title: '🤲 Постящийся', desc: 'Держать пост 30 дней', icon: '🤲', xp: 500, check: () => (userData.fasting?.total || 0) >= 30, current: () => Math.min(userData.fasting?.total || 0, 30), target: 30 },
     { id: 'ramadanComplete', category: 'fasting', title: '🌙 Рамадан', desc: 'Завершить Рамадан (30 дней)', icon: '🌙', xp: 2000, check: () => (Object.values(userData.ramadan?.days || {}).filter(v => v).length) >= 30, current: () => Math.min(Object.values(userData.ramadan?.days || {}).filter(v => v).length, 30), target: 30 },
-    { id: 'juma10', category: 'juma', title: '🕌 Пятничный', desc: 'Получить 10 карт Джума', icon: '🕌', xp: 1000, check: () => (userData.jumaCards?.length || 0) >= 10, current: () => Math.min(userData.jumaCards?.length || 0, 10), target: 10 },
-    { id: 'juma25', category: 'juma', title: '🕌🕌 25 карт Джума', desc: 'Получить 25 карт Джума', icon: '🕌🕌', xp: 2500, check: () => (userData.jumaCards?.length || 0) >= 25, current: () => Math.min(userData.jumaCards?.length || 0, 25), target: 25 },
+    { id: 'juma10', category: 'juma', title: '🕌 Пятничный', desc: 'Забрать подарок в 10 разных пятниц', icon: '🕌', xp: 1000, check: () => (Math.max(userData.jumaClaimCount || 0, userData.jumaCards?.length || 0)) >= 10, current: () => Math.min(Math.max(userData.jumaClaimCount || 0, userData.jumaCards?.length || 0), 10), target: 10 },
+    { id: 'juma25', category: 'juma', title: '🕌🕌 25 пятниц', desc: 'Забрать подарок в 25 разных пятниц', icon: '🕌🕌', xp: 2500, check: () => (Math.max(userData.jumaClaimCount || 0, userData.jumaCards?.length || 0)) >= 25, current: () => Math.min(Math.max(userData.jumaClaimCount || 0, userData.jumaCards?.length || 0), 25), target: 25 },
     { id: 'pages1000', category: 'khatm', title: '📖 Чтец', desc: 'Прочитать 1000 страниц', icon: '📖', xp: 1500, check: () => (userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0) >= 1000, current: () => Math.min(userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0, 1000), target: 1000 },
     { id: 'pages5000', category: 'khatm', title: '📚 Библиотека', desc: 'Прочитать 5000 страниц', icon: '📚', xp: 3000, check: () => (userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0) >= 5000, current: () => Math.min(userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0, 5000), target: 5000 },
     { id: 'pages10000', category: 'khatm', title: '🎓 Учёный', desc: 'Прочитать 10000 страниц', icon: '🎓', xp: 5000, check: () => (userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0) >= 10000, current: () => Math.min(userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0, 10000), target: 10000 },
@@ -73,7 +73,7 @@ let BASE_ACHIEVEMENTS = [
     { id: 'firstBattleRead', category: 'battles', title: '📚 Первое знакомство с историей', desc: 'Открыть одну историческую статью', icon: '📚', xp: 50, check: () => (userData.battlesRead?.length || 0) >= 1, current: () => Math.min(userData.battlesRead?.length || 0, 1), target: 1 },
     { id: 'firstQuiz', category: 'quiz', title: '🧠 Первый ответ', desc: 'Дать первый правильный ответ в викторине', icon: '🧠', xp: 40, check: () => (userData.quizStats?.correct || 0) >= 1, current: () => Math.min(userData.quizStats?.correct || 0, 1), target: 1 },
     { id: 'firstFast', category: 'fasting', title: '🌙 Первый день поста', desc: 'Отметить один день поста', icon: '🌙', xp: 50, check: () => (userData.fasting?.total || 0) >= 1, current: () => Math.min(userData.fasting?.total || 0, 1), target: 1 },
-    { id: 'steady7', category: 'level', title: '🌿 Неделя постоянства', desc: 'Сформировать серию активности 7 дней', icon: '🌿', xp: 120, check: () => getStreak() >= 7, current: () => Math.min(getStreak(), 7), target: 7 }
+    { id: 'steady7', category: 'level', title: '🌿 Неделя постоянства', desc: 'Сформировать серию активности 7 дней', icon: '🌿', xp: 120, check: () => (userData.streakData?.streak||0) >= 7, current: () => Math.min(userData.streakData?.streak||0, 7), target: 7 }
 ];
 
 function generateSurahAchievements() {
@@ -184,7 +184,7 @@ function renderAchievements() {
     const c = document.getElementById('achievementsList');
     if (!c) return;
     const filter = document.getElementById('achievementFilter')?.value || 'all';
-    const unlocked = userData.achievements || [];
+    const unlocked = (userData.achievements ||= []);
     const filtered = ALL_ACHIEVEMENTS_FULL.filter(a => filter === 'all' || a.category === filter);
     const total = ALL_ACHIEVEMENTS_FULL.length;
     const earned = ALL_ACHIEVEMENTS_FULL.filter(a => unlocked.includes(a.id)).length;
@@ -238,7 +238,7 @@ function showAchievementStory(id) {
 
 
 function checkAllAchievements() {
-    const unlocked = userData.achievements || []; let changed = false;
+    const unlocked = (userData.achievements ||= []); let changed = false;
     ALL_ACHIEVEMENTS_FULL.forEach(a => { 
         if (!unlocked.includes(a.id) && a.check()) { 
             userData.achievements.push(a.id); 

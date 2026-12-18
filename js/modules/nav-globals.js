@@ -48,6 +48,10 @@ async function syncAllDataFromGitHub() {
     showNotification('🔄 Синхронизация данных...');
     
     const config = await loadJSONFromGitHub('config.json');
+    if (!config) {
+        showNotification('Не удалось получить обновление. Используются встроенные данные.');
+        return false;
+    }
     if (config) {
         saveDataToLocal('app_config', config);
         console.log('📋 Конфиг загружен, версия:', config.version);
@@ -143,7 +147,7 @@ async function syncAllDataFromGitHub() {
     localStorage.setItem('last_sync', new Date().toISOString());
     saveUserData();
     showNotification('✅ Данные обновлены!');
-    console.log('🎉 Синхронизация завершена');
+    return true;
 }
 
 async function checkForUpdatesOnStart() {
@@ -173,15 +177,16 @@ async function checkForUpdatesOnStart() {
 }
 
 async function manualSync() {
-    await syncAllDataFromGitHub();
+    if (!await syncAllDataFromGitHub()) return false;
     if (typeof renderCollection === 'function') renderCollection();
     if (typeof renderAchievements === 'function') renderAchievements();
     if (typeof renderAzkar === 'function') renderAzkar();
     if (typeof renderNamesOfAllah === 'function') renderNamesOfAllah();
     updateHomeWidgets();
+    return true;
 }
 
-setTimeout(() => { checkForUpdatesOnStart(); }, 2000);
+// Основные данные поставляются с приложением и обновляются через service worker.
 
 function moduleTitle(moduleId) {
     const titles = {
@@ -206,6 +211,7 @@ function showModuleScreen(moduleId, direction) {
     document.getElementById('navBar').classList.remove('hidden');
     document.getElementById('screenTitle').textContent = moduleTitle(moduleId);
     currentScreen = moduleId;
+    if (moduleId === 'collection' && typeof renderCollection === 'function') renderCollection();
     updateTabBarActive(moduleId);
     // Каждый новый раздел открывается с начала, независимо от позиции в предыдущем.
     requestAnimationFrame(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); });
@@ -234,10 +240,10 @@ function openModule(moduleId) {
     if (moduleId === 'juma') { updateKhutbaForFriday(); updateJumaCheckboxesState(); }
     if (moduleId === 'achievements' && typeof renderAchievements === 'function') renderAchievements();
     if (moduleId === 'stars') { updateStarsUI(); checkDailyTasks(); }
-    if (moduleId === 'collection' && typeof renderCollection === 'function') renderCollection();
+
     if (moduleId === 'settings' && typeof loadSettingsUI === 'function') loadSettingsUI();
     if (moduleId === 'quran' && typeof displayAyah === 'function') displayAyah(getDailyAyah());
-    if (moduleId === 'battles') { renderBattleContent('badr'); updateBattlesProgress(); }
+    if (moduleId === 'battles') { refreshBattleTabs(); renderBattleContent(currentBattle); }
 }
 
 function goBack() {

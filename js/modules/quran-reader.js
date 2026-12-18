@@ -176,6 +176,7 @@ function ensureTranslation(m){
     m.hasTr=true;cacheSave(m);return m;
   });
 }
+window.khatmSurahStart = n => (lsGet('qr_sp')||{})[n] || SP[n-1] || 1;
 function resolveSurahPage(n){
   var c=lsGet('qr_sp')||{};
   if(c[n])return Promise.resolve(c[n]);
@@ -227,6 +228,7 @@ function buildShell(){
   return o;
 }
 function closeQR(fromPop){
+  window.returnToGroupKhatm?.();
   if(!(au&&P.i>=0&&!au.paused))stopAudio();
   document.body.classList.remove('qr-open');
   var o=overlay();
@@ -270,11 +272,12 @@ function renderBottom(){
   var b=$('qrBottom');if(!b)return;
   if(st.view!=='page'){b.innerHTML='';b.hidden=true;return;}
   b.hidden=false;
-  var rp=lsGet('qr_readpages')||[],done=rp.indexOf(st.page)>=0,kp=khatmPage();
-  var label=done?'✓ Страница прочитана':(kp===st.page?'✓ Прочитал страницу · хатм +1':'✓ Прочитал страницу');
+  var rp=lsGet('qr_readpages')||[],kp=khatmPage(),done=rp.indexOf(st.page)>=0 && (kp!==st.page || window.checkKhatmCooldown?.());
+  var group=window.groupKhatmNeedsPage?.(st.page);
+  var label=group&&done?'✓ Зачесть в группе':done?'✓ Страница прочитана':(kp===st.page?'✓ Прочитал страницу · хатм +1':'✓ Прочитал страницу');
   b.innerHTML=
     '<div class="qr-nav3"><button data-act="prev" '+(st.page<=1?'disabled':'')+'>‹ Назад</button><button data-act="jump" class="qr-pg">стр. '+st.page+' / 604</button><button data-act="next" '+(st.page>=604?'disabled':'')+'>Далее ›</button></div>'+
-    '<div class="qr-acts"><button data-act="play" class="qr-play">▶ Слушать</button><button data-act="read" class="qr-read '+(done?'done':'')+'">'+label+'</button></div>'+
+    '<div class="qr-acts"><button data-act="play" class="qr-play">▶ Слушать</button><button data-act="read" class="qr-read '+(done&&!group?'done':'')+'">'+label+'</button></div>'+
     (kp&&kp!==st.page?'<button class="qr-khatm" data-act="goto-khatm">Позиция хатма: стр. '+kp+' — перейти</button>':'');
 }
 
@@ -579,10 +582,12 @@ window.quranListenToggle=function(){if(P.i>=0&&au){if(au.paused)au.play();else a
 // ---------- отметка страницы (хатм и карточки сур) ----------
 function markRead(auto,pg){
   var p=pg||st.page,rp=lsGet('qr_readpages')||[];
-  if(rp.indexOf(p)>=0){if(!auto)toast('Эта страница уже отмечена');return;}
-  rp.push(p);lsSet('qr_readpages',rp);
-  try{if(typeof window.groupKhatmOnPage==='function')window.groupKhatmOnPage(p);}catch(e){}
-  var atKhatm=khatmPage()===p,cool=(typeof window.checkKhatmCooldown==='function'&&window.checkKhatmCooldown());
+  // Личная отметка не заменяет задание, полученное позднее в группе.
+  var group=window.groupKhatmNeedsPage?.(p);
+  if(group)window.groupKhatmOnPage(p).then(function(){if(st.page===p)renderBottom();});
+  var atKhatm=khatmPage()===p,cool=window.checkKhatmCooldown?.();
+  if(rp.indexOf(p)>=0 && (!atKhatm || cool)){if(!auto&&!group)toast('Эта страница уже отмечена');return;}
+  if(rp.indexOf(p)<0){rp.push(p);lsSet('qr_readpages',rp);}
   try{
     if(atKhatm&&!cool&&typeof window.advanceKhatmPages==='function'){window.advanceKhatmPages(1);toast('Страница '+p+' прочитана · хатм +1');}
     else if(typeof window.trackKhatmCompletedSurahs==='function'){window.trackKhatmCompletedSurahs(p,p);toast('Страница '+p+' отмечена');}
@@ -612,7 +617,7 @@ function onClick(e){
     case 'goto-ayah':gotoAyah(+d.s,+d.a,d.p?+d.p:0);break;
     case 'bm-del':toggleBM(+d.s,+d.a);renderHome();break;
     case 'prev':go(st.page-1);break;
-    case 'next':if(st.view==='page'&&st.data)markRead(true);go(st.page+1);break;
+    case 'next':if(st.view==='page'&&st.data&&setting('automark',true))markRead(true);go(st.page+1);break;
     case 'jump':jumpSheet();break;
     case 'jump-go':{var v=parseInt(($('qrJump')||{}).value,10);if(v>=1&&v<=604){closeSheet();go(v);}else toast('Введите номер от 1 до 604');break;}
     case 'goto-khatm':go(khatmPage());break;

@@ -339,6 +339,8 @@ document.getElementById('quizContainer')?.addEventListener('click', (event) => {
             window.awardStars(1, 'Правильный ответ в викторине', 'quiz:correct:' + userData.quizCorrectAnswers);
         }
         userData.quizStreak = (userData.quizStreak || 0) + 1;
+        if (userData.quizStreak === 20) window.checkEasterEggs?.();
+        if (userData.quizStreak % 5 === 0) window.checkAllAchievements?.();
         btn.style.background = '#1F8F55';
         btn.style.color = '#FFFFFF';
         showNotification(`✅ Правильно! +${q.xp} XP (Серия: ${userData.quizStreak})`);

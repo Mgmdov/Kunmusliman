@@ -29,9 +29,11 @@
     return { d: dd, m: m, y: y };
   }
   // Ближайший или текущий Рамадан
+  let cachedInfo;
   function info(now) {
     now = now || nowD();
     var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (cachedInfo && +cachedInfo.today === +today) return cachedInfo;
     var h = hijri(today), start = null;
     if (h.m === 9) start = addDays(today, -(h.d - 1));
     else {
@@ -42,9 +44,10 @@
     var d30 = addDays(start, 29); if (hijri(d30).m === 9) len = 30;
     var end = addDays(start, len - 1);
     var inR = today >= start && today <= end;
-    return { start: start, end: end, len: len, year: hy, inRamadan: inR, dayNo: inR ? Math.round((today - start) / 86400000) + 1 : 0,
+    return cachedInfo = { start: start, end: end, len: len, year: hy, inRamadan: inR, dayNo: inR ? Math.round((today - start) / 86400000) + 1 : 0,
       daysUntil: today < start ? Math.round((start - today) / 86400000) : 0, today: today };
   }
+  window.kunHijriDate = hijri;
   window.kunRamadanInfo = info;
 
   // ---------- Данные ----------
@@ -56,7 +59,7 @@
     if (r.year !== inf.year) {
       // архивируем прошлые данные (в т.ч. старый формат, где year был григорианским)
       if (r.year && Object.keys(r.days || {}).length) { r.history = r.history || {}; r.history[r.year] = { days: r.days, log: r.log || {} }; }
-      r.year = inf.year; r.days = {}; r.log = {};
+      r.year = inf.year; r.days = {}; r.log = {}; r.xpPaid = {};
     }
     if (!r.days) r.days = {}; if (!r.log) r.log = {};
     return r;
@@ -109,7 +112,7 @@
     if (streakFrom(r, inf.len) >= 7) { card('ram_week'); stars(10, 'Неделя поста подряд', 'ramadan:streak7:' + y); }
     if (streakFrom(r, inf.len) >= 15) stars(20, '15 дней подряд', 'ramadan:streak15:' + y);
     if (r.days[27]) card('ram_qadr');
-    if (cnt >= inf.len - 1) { card('ram_complete'); stars(100, 'Рамадан завершён', 'ramadan:complete:' + y); }
+    if (cnt >= inf.len) { card('ram_complete'); stars(100, 'Рамадан завершён', 'ramadan:complete:' + y); }
     if (typeof window.checkAllAchievements === 'function') try { window.checkAllAchievements(); } catch (e) {}
   }
   function stars(n, label, key) { if (typeof window.awardStars === 'function') window.awardStars(n, label, key); }
@@ -157,8 +160,9 @@
       // «Рамадан завершён»: 29 или 30 дней, а не строго 30 (месяц бывает из 29)
       var rc = ALL_ACHIEVEMENTS_FULL.find(function (a) { return a.id === 'ramadanComplete'; });
       if (rc) { rc.desc = 'Завершить Рамадан (весь месяц)'; var cur2 = function () { var r = R(); return r ? fastedCount(r) : 0; };
-        rc.check = function () { var i = info(); return !!i && cur2() >= 29; };
-        rc.current = function () { return Math.min(cur2(), 29); }; rc.target = 29; }
+        rc.check = function () { var i = info(); return !!i && cur2() >= i.len; };
+        rc.current = function () { return Math.min(cur2(), rc.target); };
+        Object.defineProperty(rc, 'target', {configurable:true, get:() => info()?.len || 30}); }
     } catch (e) { console.warn('ramadan achievements', e); }
   }
   installAchievements();
@@ -313,7 +317,7 @@
       var inf = info(), r = R(); if (!inf || !r) return;
       var c = fastedCount(r);
       if (!inf.inRamadan && inf.start > inf.today) { note('Рамадан ещё не начался'); return; }
-      if (c < inf.len - 1) { note('Отмечено ' + c + ' из ' + inf.len + ' дней. Награда за весь месяц выдаётся при ' + (inf.len - 1) + '+ днях.'); return; }
+      if (c < inf.len) { note('Отмечено ' + c + ' из ' + inf.len + ' дней. Для награды за весь месяц отметьте все дни поста.'); return; }
       reward(inf, r, inf.len); save(); try { showFirework('🎉 РАМАДАН ЗАВЕРШЁН!'); } catch (e) {}
     });
   }

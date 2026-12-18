@@ -55,6 +55,7 @@ function completeProphetStoryRead() {
         return;
     }
     userData.readEducationalStories.push('prophet_story');
+    unlockCardIfNotHave('prophet_story');
     if (typeof window.awardStars === 'function') window.awardStars(5, 'Изучение истории Пророка ﷺ', 'story:prophet:complete');
     if (typeof addXP === 'function') addXP(200);
     if (typeof showNotification === 'function') showNotification('История изучена. Да вознаградит вас Аллах!');
@@ -70,6 +71,10 @@ document.getElementById('markProphetStoryRead')?.addEventListener('click', openP
 // Восстановление выбранной вкладки и статуса прочтения после открытия приложения.
 setProphetStoryTab('early');
 setTimeout(updateProphetStoryReadButton, 350);
+window.addEventListener('kun:entry-ready', () => {
+    updateProphetStoryReadButton();
+    if (userData.readEducationalStories?.includes('prophet_story')) unlockCardIfNotHave('prophet_story');
+});
 
 // ========== ЛОГИКА БИТВ ==========
 let currentBattle = 'badr';
@@ -144,8 +149,8 @@ function renderBattleContent(battleId) {
 
 function updateBattlesProgress() {
     const read = userData.battlesRead || [];
-    const count = read.length;
-    const total = Object.keys(BATTLE_CONTENT).length;
+    const count = BATTLE_DATA.filter(b => read.includes(b.id)).length;
+    const total = BATTLE_DATA.length;
     document.getElementById('battlesReadCount').textContent = count;
     document.getElementById('battlesProgressFill').style.width = (count / total * 100) + '%';
 }
@@ -169,10 +174,9 @@ document.getElementById('markBattleReadBtn')?.addEventListener('click', () => {
     if (!userData.battlesRead.includes(currentBattle)) {
         userData.battlesRead.push(currentBattle);
         
-        // Выдача карточки
-        // Карточка выдаётся при прохождении этапа армии; здесь фиксируется именно прочтение истории.
-        if (typeof unlockCardIfNotHave === 'function' && !getArmyCampaignState().completed?.includes(currentBattle)) unlockCardIfNotHave(`battle_${currentBattle}`);
-        
+        // Восстанавливаем пропущенную карточку старого прохождения без повторной награды.
+        unlockCardIfNotHave(`battle_${currentBattle}`);
+
         addXP(150);
         if (typeof window.awardStars === 'function') window.awardStars(3, 'Изучение исторического события', 'battle:'+currentBattle);
         showNotification(`⚔️ Битва «${BATTLE_CONTENT[currentBattle].name}» прочитана! +150 XP`);

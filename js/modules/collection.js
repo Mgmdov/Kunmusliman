@@ -67,6 +67,7 @@ function renderCollectionInner() {
     updateCollectionBadge();
 }
 function renderCollection() {
+    if (!document.getElementById('module-collection')?.classList.contains('active')) return;
     try { return renderCollectionInner(); }
     catch (e) {
         console.error('renderCollection', e);

@@ -28,25 +28,50 @@ async function syncKhatmSurahFromPage(page) {
     updateKhatmUI();
     saveUserData();
 }
+function resetKhatmPosition(k) {
+    ++khatmSyncRequest;
+    Object.assign(k, {readPages:0, currentPage:1, currentSura:1, currentAyah:1, confirmedSurahs:[]});
+    writeKhatmJSON('qr_readpages', []);
+}
+function finishKhatm() {
+    const k = userData.khatm;
+    if (!k || checkKhatmCooldown()) return;
+    if (Number(k.readPages) !== 604 && new Set(k.confirmedSurahs || []).size !== 114) return;
+    k.completedKhatms = (Number(k.completedKhatms) || 0) + 1;
+    k.totalPagesRead = Math.max(Number(k.totalPagesRead) || 0, k.completedKhatms * 604);
+    k.lastCompletion = new Date().toISOString();
+    resetKhatmPosition(k);
+    addXP(1000);
+    checkKhatmCards();
+    window.checkAllAchievements?.();
+    window.checkEasterEggs?.();
+    updateKhatmUI();
+    saveUserData();
+    showFirework(`🎉 ${k.completedKhatms}-й ХАТМ ЗАВЕРШЁН!`);
+}
 function advanceKhatmPages(count) {
+    if (checkKhatmCooldown()) return;
     const k = userData.khatm || (userData.khatm = {readPages:0,currentSura:1,currentPage:1});
     const requested = Math.max(0, Math.trunc(Number(count) || 0));
     const old = Math.min(604, Math.max(0, Math.trunc(Number(k.readPages)||0)));
-    const oldCurrentPage = Math.min(604, Math.max(1, Math.trunc(Number(k.currentPage)||1)));
+    const from = Math.min(604, Math.max(1, Math.trunc(Number(k.currentPage)||1)));
     const added = Math.min(requested, 604-old);
-    if (!added) { showNotification('📖 Хатм завершён!'); return; }
+    if (!added) { if (old === 604) finishKhatm(); return; }
     k.readPages = old + added;
-    if (added > 0 && typeof window.completeDailyTask === 'function') window.completeDailyTask('read_quran');
-    const nextPage = Math.min(604, Math.max(1, Math.trunc(Number(k.currentPage)||1) + added));
-    k.currentPage = nextPage;
-    updateKhatmUI();
-    syncKhatmSurahFromPage(nextPage);
-    trackKhatmCompletedSurahs(oldCurrentPage, Math.max(oldCurrentPage, nextPage - 1));
-    if (typeof window.addArmyMerit === 'function') window.addArmyMerit('quran');
+    const previous = (Number(k.completedKhatms) || 0) * 604 + old;
+    k.totalPagesRead = Math.max(previous, Number(k.totalPagesRead) || 0) + added;
+    window.completeDailyTask?.('read_quran');
+    const end = from + added - 1;
+    trackKhatmCompletedSurahs(from, Math.min(604,end));
+    if (end > 604) trackKhatmCompletedSurahs(1,end - 604);
+    k.currentPage = end % 604 + 1;
+    window.addArmyMerit?.('quran');
     addXP(typeof window.kunXPBudget==='function'?window.kunXPBudget('quran',added*5):added*5);
-    for(let i=0;i<added;i++) addStarForPage();
-    if (added < requested) showNotification(`Добавлено ${added} страниц — конец Корана`);
+    addStarForPage();
+    if (k.readPages === 604) { finishKhatm(); return; }
+    updateKhatmUI();
     saveUserData();
+    syncKhatmSurahFromPage(k.currentPage);
 }
 
 
@@ -115,13 +140,14 @@ async function trackKhatmCompletedSurahs(firstPage, lastPage) {
             }
             // В очереди остаются страницы, которые не удалось получить или до которых не дошли:
             // успешно полученные страницы лежат в кэше.
-            const finalPending = queue.filter(pg => !(Array.isArray(cache[pg]) && cache[pg].length));
+            // Пока шла загрузка, читатель мог отметить ещё несколько страниц.
+            const finalPending = readKhatmJSON(KHATM_PENDING_KEY, queue).filter(pg => !(Array.isArray(cache[pg]) && cache[pg].length));
             writeKhatmJSON(KHATM_CACHE_KEY, cache);
             writeKhatmJSON(KHATM_PENDING_KEY, finalPending);
 
             const unlocked = [];
             [...completed].sort((a, b) => a - b).forEach(num => {
-                try { unlockSurahAchievement(num); unlocked.push(num); }
+                try { if (unlockSurahAchievement(num)) unlocked.push(num); }
                 catch (e) { console.warn('Не удалось выдать карточку суры', num, e); }
             });
             if (unlocked.length && typeof window.showNotification === 'function') {
@@ -149,6 +175,7 @@ function unlockSurahAchievement(num) {
     const wasSurahUnlocked = userData.unlockedSurahs.includes(num);
     const cardId = `su${num}`;
     const wasCardUnlocked = userData.unlockedCards.includes(cardId);
+    if (wasSurahUnlocked && wasCardUnlocked) return false;
     if (!wasSurahUnlocked) userData.unlockedSurahs.push(num);
     if (!wasCardUnlocked) userData.unlockedCards.push(cardId);
 
@@ -174,7 +201,7 @@ function unlockSurahAchievement(num) {
       57:[3,6,23], 61:[14,23], 62:[24], 66:[3,7], 68:[24], 69:[3,4,5],
       71:[3], 73:[14,24], 74:[24], 79:[14], 80:[24], 87:[6,14], 91:[5], 93:[24], 96:[24], 108:[24], 110:[24]
     };
-    const prophetIds = SURA_PROPHET_IDS[num] || [];
+    const prophetIds = (SURA_PROPHET_IDS[num] || []).filter(id => id !== 24);
     prophetIds.forEach(id => { if (typeof unlockProphet === 'function') unlockProphet(id); });
     if (!wasSurahUnlocked) {
         const surahName = SURA_NAMES_RU[num-1];
@@ -190,24 +217,23 @@ function unlockSurahAchievement(num) {
     return !wasCardUnlocked;
 }
 function completeCurrentSurah() {
-    const cur = userData.khatm?.currentSura || 1;
+    if (checkKhatmCooldown()) return;
+    const k = userData.khatm;
+    const cur = Number(k.currentSura) || 1;
+    if (!Number.isInteger(cur) || cur < 1 || cur > 114) return;
+    ++khatmSyncRequest;
     unlockSurahAchievement(cur);
-    if (cur < 114) {
-        userData.khatm.currentSura = cur + 1;
-        userData.khatm.currentPage = 1;
-        addXP(50 * cur);
-        showNotification(`🎉 Сура «${SURA_NAMES_RU[cur-1]}» завершена! +${50 * cur} XP`);
-    } else {
-        userData.khatm.completedKhatms = (userData.khatm.completedKhatms || 0) + 1;
-        userData.khatm.currentSura = 1;
-        userData.khatm.currentPage = 1;
-        userData.khatm.readPages = 0;
-        userData.khatm.lastCompletion = new Date().toISOString();
-        addXP(1000);
-        showFirework(`🎉 ${userData.khatm.completedKhatms}-й ХАТМ ЗАВЕРШЁН!`);
-        unlockSurahAchievement(114);
-        checkKhatmCards();
+    k.confirmedSurahs ||= [];
+    if (!k.confirmedSurahs.includes(cur)) {
+        k.confirmedSurahs.push(cur);
+        if (cur < 114) addXP(50 * cur);
     }
+    if (k.confirmedSurahs.length === 114) { finishKhatm(); return; }
+    // Переход к последней суре сам по себе не означает полный хатм.
+    k.currentSura = cur === 114 ? SURA_NAMES_RU.findIndex((_, i) => !k.confirmedSurahs.includes(i+1)) + 1 : cur + 1;
+    k.currentAyah = 1;
+    k.currentPage = window.khatmSurahStart?.(k.currentSura) || 1;
+    showNotification(`📖 Сура «${SURA_NAMES_RU[cur-1]}» завершена. Отмечено ${k.confirmedSurahs.length} из 114.`);
     updateKhatmUI();
     saveUserData();
 }
@@ -247,16 +273,23 @@ function updateKhatmUI() {
     } else if (msg) { msg.textContent = ''; }
 }
 function checkKhatmCards() {
-    const completed = userData.khatm?.completedKhatms || 0;
-    if (completed === 1) { unlockCardIfNotHave('k1'); showFirework('🎉 Первый хатм!'); }
-    if (completed === 5) { unlockCardIfNotHave('k5'); showFirework('🎉 5 хатмов!'); }
-    if (completed === 10) { unlockCardIfNotHave('k10'); showFirework('🎉 10 хатмов!'); }
-    if (completed === 25) { unlockCardIfNotHave('k25'); showFirework('🎉 25 хатмов!'); }
-    if (completed === 50) { unlockCardIfNotHave('k50'); showFirework('🎉 50 хатмов!'); }
-    if (completed === 100) { unlockCardIfNotHave('k100'); showFirework('🎉 100 хатмов!'); }
+    const completed = Number(userData.khatm?.completedKhatms) || 0;
+    if (completed >= 1) unlockCardIfNotHave('mira_isra');
+    for (const n of [1,5,10,25,50,100]) {
+        if (completed >= n) unlockCardIfNotHave('k' + n);
+    }
 }
+window.addEventListener('kun:entry-ready', () => {
+    // В ранних версиях счётчик останавливался на 604.
+    if (Number(userData.khatm?.readPages) === 604 && !checkKhatmCooldown()) finishKhatm();
+    else checkKhatmCards();
+    if (userData.totalZikrOverall >= 50000 || userData.totalSalawat >= 50000) checkZikrAchievements();
+});
 function addStarForPage() {
-    if (typeof window.awardStars === 'function') { const u=window.userData; u.quranPagesRewarded=(u.quranPagesRewarded||0)+1; return window.awardStars(1, 'Чтение страницы Корана', 'quran:page-read:'+u.quranPagesRewarded); }
+    if (typeof window.awardStars === 'function') {
+        userData.quranPagesRewarded = (Number(userData.quranPagesRewarded)||0) + 1;
+        return window.awardStars(1, 'Чтение страницы Корана', 'quran:page-read:'+userData.quranPagesRewarded);
+    }
     if (!userData.stars) userData.stars = { totalStars: 0, lastClaimDate: '', unlockedRanks: [] };
     userData.stars.totalStars = (userData.stars.totalStars || 0) + 1;
     checkSahabiCards(); saveUserData(); if (typeof updateStarsUI === 'function') updateStarsUI();
@@ -284,14 +317,17 @@ document.getElementById('removePageBtn')?.addEventListener('click', () => {
     const current = Math.max(0, Math.trunc(Number(k.readPages)||0));
     if (current <= 0) return;
     k.readPages = current - 1;
-    k.currentPage = Math.max(1, Math.trunc(Number(k.currentPage)||1) - 1);
+    k.currentPage = (Number(k.currentPage)||1) === 1 ? 604 : k.currentPage - 1;
+    k.totalPagesRead = Math.max((Number(k.completedKhatms)||0) * 604 + k.readPages, (Number(k.totalPagesRead)||0)-1);
+    writeKhatmJSON('qr_readpages', readKhatmJSON('qr_readpages', []).filter(pg => pg !== k.currentPage));
     updateKhatmUI(); saveUserData(); syncKhatmSurahFromPage(k.currentPage);
 });
 document.getElementById('resetKhatmBtn')?.addEventListener('click', () => {
     if (checkKhatmCooldown()) { showNotification('⏳ Сейчас перерыв после хатма!'); return; }
     if (confirm('Сбросить прогресс чтения и вернуть позицию на первую страницу?')) {
         const k = userData.khatm || (userData.khatm = {});
-        k.readPages = 0; k.currentPage = 1; k.currentSura = 1; k.currentAyah = 1;
+        resetKhatmPosition(k);
+        k.resetAt = Date.now();
         updateKhatmUI(); saveUserData(); syncKhatmSurahFromPage(1);
     }
 });
@@ -306,12 +342,27 @@ document.getElementById('setPageBtn')?.addEventListener('click', () => {
         showNotification('📌 Позиция установлена');
     } else { showNotification('Введите страницу от 1 до 604'); }
 });
+document.getElementById('suraSelect')?.addEventListener('change', e => {
+    const n = Number(e.target.value);
+    if (n < 1 || n > 114) return;
+    ++khatmSyncRequest;
+    userData.khatm.currentSura = n;
+    userData.khatm.currentPage = window.khatmSurahStart?.(n) || 1;
+    userData.khatm.currentAyah = 1;
+    updateKhatmUI();
+    saveUserData();
+});
 document.getElementById('savePositionBtn')?.addEventListener('click', () => { saveUserData(); showNotification('💾 Позиция сохранена'); });
 
 function checkZikrAchievements() {
     const totalZ = Number(userData.totalZikrOverall || 0);
     const totalS = Number(userData.totalSalawat || 0);
-    if (totalZ >= 50000) unlockCardIfNotHave('z1');
+    if ((totalZ >= 1000 && !userData.easterEggs?.ee_1000zikr) ||
+        (userData.tasbihTotal >= 1000 && !userData.easterEggs?.ee_tasbih1000)) window.checkEasterEggs?.();
+    if (totalZ >= 50000) {
+        unlockCardIfNotHave('z1');
+        unlockCardIfNotHave('mira_moon');
+    }
     if (totalZ >= 100000) unlockCardIfNotHave('z2');
     if (totalZ >= 500000) unlockCardIfNotHave('z3');
     if (totalZ >= 1000000) unlockCardIfNotHave('z4');

@@ -266,10 +266,16 @@ window.CHEST_ACHIEVEMENTS = [
   { id: 'chest_65',  cards: 65, reward: 1000, label: 'Все 65 карт!',  title: 'Полная коллекция' }
 ];
 
+window.ownedChestCardCount = function() {
+  const owned = window.getUserChestCards?.() || {};
+  const ids = new Set((window.CHEST_CARDS || []).map(c => c.id));
+  return [...ids].filter(id => owned[id] && (owned[id].count === undefined || owned[id].count > 0)).length;
+};
+
 window.checkChestAchievements = function() {
   if (!window.userData) return;
-  var userChest = window.getUserChestCards ? window.getUserChestCards() : {};
-  var ownedCount = Object.keys(userChest).length;
+  var ownedCount = window.ownedChestCardCount();
+  if (ownedCount >= 65) window.unlockCardIfNotHave?.('zamzam');
 
   if (!window.userData.chestAchievements) window.userData.chestAchievements = {};
 
@@ -318,6 +324,7 @@ setTimeout(function() {
   }
 }, 2000);
 
+window.addEventListener('kun:entry-ready', () => window.checkChestAchievements());
 // Проверяем достижения сундука периодически
 setInterval(function() {
   if (window.userData && window.getUserChestCards) {
