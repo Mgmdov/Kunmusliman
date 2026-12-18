@@ -30,38 +30,39 @@ window.kunLocalDay = function (ts) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 };
 
+function streakProfileReady() {
+  return !!window.__kunEntryReady && window.__kunEntryUid === window._currentUser?.uid && !!window.userData;
+}
+
 window.checkAndUpdateStreak = function() {
+  if (!streakProfileReady()) return false;
   var data = getStreakData();
   var now = Date.now();
-  // Защита от перевода часов назад: если время «откатилось» больше чем на час — ничего не засчитываем
-  if (data.lastSeenTs && now < data.lastSeenTs - 3600000) return;
+  // Защита от перевода часов назад.
+  if (data.lastSeenTs && now < data.lastSeenTs - 3600000) return false;
   data.lastSeenTs = Math.max(now, data.lastSeenTs || 0);
   var today = window.kunLocalDay(now);
-  var yesterday = window.kunLocalDay(now - 86400000);
+  // Считаем календарную дату, а не 24 часа назад (переход на летнее время).
+  var [year, month, day] = today.split('-').map(Number);
+  var yesterday = new Date(Date.UTC(year, month - 1, day - 1)).toISOString().slice(0, 10);
 
-  if (data.lastDate === today) { return; } // уже зашёл сегодня
-  // Защита от перевода часов вперёд: за один заход серия не может вырасти больше чем на 1,
-  // а день «из будущего» дальше чем на 2 суток от последнего захода не принимается
-  if (data.lastDate && data.lastDate > today) return;
-
-  if (data.lastDate === yesterday) {
-    data.streak++;
-  } else {
-    data.streak = 1; // серия прервана
-  }
-
+  if (data.lastDate && data.lastDate >= today) { updateStreakBadge(); return false; }
+  data.streak = data.lastDate === yesterday ? Math.max(0, Number(data.streak) || 0) + 1 : 1;
   data.lastDate = today;
   data.claimedToday = false;
-  data.rewardPaid = false;           // награда за серию выдаётся после настоящего действия
+  data.rewardPaid = false;
   data.activityBase = window.kunActivityScore();
-  data.tasksCompleted = {}; // сброс ежедневных заданий
+  data.tasksCompleted = {};
   if (typeof window.saveData === 'function') window.saveData();
+  updateStreakBadge();
 
-  // Показать popup ТОЛЬКО если ещё не показывали сегодня
-  var popupKey = 'streak_popup_' + today;
-  try { if (localStorage.getItem(popupKey)) return; localStorage.setItem(popupKey, '1'); } catch (e) {}
-
+  var popupKey = 'streak_popup_' + (window._currentUser?.uid || 'guest') + '_' + today;
+  try {
+    if (localStorage.getItem(popupKey)) return true;
+    localStorage.setItem(popupKey, '1');
+  } catch (e) {}
   showStreakReward(data.streak);
+  return true;
 };
 
 // «Очки действий»: настоящая активность, а не просто открытие приложения
@@ -71,15 +72,25 @@ window.kunActivityScore = function () {
 };
 // Вызывается когда есть признаки реального действия
 window.kunMarkActivity = function () {
+  if (!streakProfileReady()) return;
+  var today = window.kunLocalDay();
+  if (getStreakData().lastDate !== today) window.checkAndUpdateStreak();
   var d = getStreakData();
-  if (!d || d.rewardPaid || !d.lastDate || d.streak < 1) return;
+  if (d.rewardPaid || d.lastDate !== today || d.streak < 1) return;
   d.rewardPaid = true;
-  payStreakReward(d.streak, d.lastDate);
+  // Старый профиль мог уже получить награду на другом устройстве.
+  if (!d.rewardClaims?.[today] && !window.userData.starRewardClaims?.includes('streak:base:' + today)) {
+    d.rewardClaims ||= {};
+    d.rewardClaims[today] = d.streak;
+    payStreakReward(d.streak, today);
+  }
+  if (typeof window.saveData === 'function') window.saveData();
 };
 setInterval(function () {
   try {
+    if (!streakProfileReady()) return;
     var d = getStreakData();
-    if (!d || d.rewardPaid || !d.lastDate) return;
+    if (d.rewardPaid || d.lastDate !== window.kunLocalDay()) return;
     if (window.kunActivityScore() - (d.activityBase || 0) >= 33) window.kunMarkActivity();
   } catch (e) {}
 }, 10000);
@@ -145,7 +156,8 @@ function giveStreakReward(reward, day, dateKey) {
       if (typeof window.awardStars === 'function') window.awardStars(reward.amount, 'Награда за серию входа', 'streak:login:'+day+':'+dateKey); else { starsObj.totalStars = parseInt(starsObj.totalStars || 0) + reward.amount; window.userData.stars = starsObj; }
       break;
     case 'chest':
-      if (typeof window.awardStars === 'function') window.awardStars(50, 'Бонус сундука за серию входа', 'streak:chest:'+day+':'+dateKey); else { starsObj.totalStars = parseInt(starsObj.totalStars || 0) + 50; window.userData.stars = starsObj; }
+      window.userData.streakWoodenChests ||= {};
+      if (!window.userData.streakWoodenChests[dateKey]) window.userData.streakWoodenChests[dateKey] = 'ready';
       break;
     case 'wheel':
       // Разрешаем 3 бесплатных прокрута
@@ -182,12 +194,15 @@ window.isDailyTaskCompleted = function(taskId) {
 };
 
 window.completeDailyTask = function(taskId) {
+  if (!streakProfileReady()) return false;
+  if (getStreakData().lastDate !== window.kunLocalDay()) window.checkAndUpdateStreak();
   var data = getStreakData();
+  if (data.lastDate !== window.kunLocalDay()) return false;
   if (!data.tasksCompleted) data.tasksCompleted = {};
-  if (data.tasksCompleted[taskId]) return; // уже выполнено
+  if (data.tasksCompleted[taskId]) return false; // уже выполнено
 
   var task = window.DAILY_TASKS.find(function(t) { return t.id === taskId; });
-  if (!task) return;
+  if (!task) return false;
 
   data.tasksCompleted[taskId] = Date.now();
 
@@ -201,6 +216,7 @@ window.completeDailyTask = function(taskId) {
   // Уведомление
   showTaskCompleteNotification(task);
   document.dispatchEvent(new CustomEvent('kunmusliman:daily-task-completed', { detail: { taskId: taskId } }));
+  return true;
 };
 
 function showTaskCompleteNotification(task) {
@@ -315,16 +331,12 @@ function showAchievementPopup(ach) {
 }
 
 // ========== АВТОЗАПУСК ==========
-// Проверяем серию при загрузке
-setTimeout(function() {
-  if (window.userData) {
-    window.checkAndUpdateStreak();
-  } else {
-    setTimeout(function() { window.checkAndUpdateStreak(); }, 3000);
-  }
-}, 2000);
-
-window.addEventListener('kun:entry-ready', () => window.checkChestAchievements());
+// Начинаем только после загрузки прогресса текущего профиля.
+setTimeout(function() { if (streakProfileReady()) window.checkAndUpdateStreak(); }, 2000);
+window.addEventListener('kun:entry-ready', function () {
+  window.checkAndUpdateStreak();
+  window.checkChestAchievements();
+});
 // Проверяем достижения сундука периодически
 setInterval(function() {
   if (window.userData && window.getUserChestCards) {

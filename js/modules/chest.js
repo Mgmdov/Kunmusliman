@@ -16,6 +16,12 @@ window.openChestRoll = function() {
   showChestSelector();
 };
 
+function streakWoodenChestDates() {
+  return Object.keys(window.userData?.streakWoodenChests || {})
+    .filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date) && window.userData.streakWoodenChests[date] === 'ready')
+    .sort();
+}
+
 function showChestSelector() {
   document.body.style.overflow = 'hidden';
   document.body.style.position = 'fixed';
@@ -31,9 +37,11 @@ function showChestSelector() {
   const stars = parseInt(((window.userData||{}).stars||{}).totalStars || 0);
 
   let chestsHtml = '';
+  const woodenCredits = streakWoodenChestDates().length;
   for (const key of ['wooden', 'silver', 'gold', 'emerald']) {
     const t = window.CHEST_TYPES[key];
-    const canAfford = stars >= t.cost;
+    const free = key === 'wooden' && woodenCredits > 0;
+    const canAfford = free || stars >= t.cost;
     chestsHtml += `
       <div class="chest-card-select chest-${t.id} ${canAfford ? '' : 'chest-locked-cost'}"
            ${canAfford ? `onclick="window.openChestOfType('${t.id}')"` : ''}>
@@ -43,7 +51,7 @@ function showChestSelector() {
         <div class="chest-name-line">${t.name}</div>
         <div class="chest-arabic-line">${t.nameArabic}</div>
         <div class="chest-desc-line">${t.description}</div>
-        <div class="chest-cost-line">${canAfford ? '★ ' + t.cost : '🔒 ' + t.cost + ' ★'}</div>
+        <div class="chest-cost-line">${free ? 'Бесплатно · ' + woodenCredits : canAfford ? '★ ' + t.cost : '🔒 ' + t.cost + ' ★'}</div>
       </div>
     `;
   }
@@ -137,29 +145,31 @@ function renderChestSVGOld(type) {
 // ========== ОТКРЫТИЕ СУНДУКА КОНКРЕТНОГО ТИПА ==========
 window.openChestOfType = function(typeId) {
   const type = window.CHEST_TYPES[typeId];
-  if (!type) return;
+  if (!type || !window.userData || document.getElementById('chestOpeningOverlay')) return;
 
+  const freeDate = typeId === 'wooden' ? streakWoodenChestDates()[0] : null;
   const starsObj = window.userData.stars || { totalStars: 0 };
   const stars = parseInt(starsObj.totalStars || 0);
 
-  if (stars < type.cost) {
+  if (!freeDate && stars < type.cost) {
     showSimpleMessage(`Нужно ${type.cost} ★. У вас ${stars} ★`);
     return;
   }
 
-  // Списание
-  starsObj.totalStars = stars - type.cost;
-  window.userData.stars = starsObj;
-  if (typeof window.saveData === 'function') window.saveData();
+  const card = window.rollChestCard(typeId);
+  if (!card || !card.id) return;
+  if (freeDate) {
+    window.userData.streakWoodenChests[freeDate] = 'opened';
+  } else {
+    starsObj.totalStars = stars - type.cost;
+    window.userData.stars = starsObj;
+  }
 
   // обновим звёзды в UI
   if (typeof window.updateStarsUI === 'function') window.updateStarsUI();
   if (typeof window.refreshStarBalances === 'function') window.refreshStarBalances();
   const ssEl = document.getElementById('chestSelectorStars');
   if (ssEl) ssEl.textContent = starsObj.totalStars;
-
-  // Розыгрыш
-  const card = window.rollChestCard(typeId);
 
   // Сохранить в коллекцию
   const userChest = window.getUserChestCards();

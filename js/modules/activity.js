@@ -33,13 +33,15 @@ window.openActivityView = function() {
   html += '<div style="font-size:14px;font-weight:600;margin-bottom:12px;">Награды за серию</div>';
 
   var milestones = window.STREAK_REWARDS || [];
+  var paidDays = new Set(Object.values(streakData.rewardClaims || {}));
   milestones.forEach(function(m) {
-    var done = streak >= m.day;
+    var done = paidDays.has(m.day);
     html += '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(0,0,0,.05);">';
     html += '<div style="width:28px;height:28px;border-radius:50%;border:2px solid ' + (done ? '#5dcaa5' : '#ddd') + ';display:flex;align-items:center;justify-content:center;font-size:12px;color:' + (done ? '#5dcaa5' : '#ccc') + ';font-weight:700;">' + (done ? '✓' : m.day) + '</div>';
     html += '<div style="flex:1;"><div style="font-size:13px;font-weight:500;' + (done ? 'color:#5dcaa5;' : '') + '">День ' + m.day + '</div>';
     html += '<div style="font-size:11px;color:#888;">' + m.label + '</div></div>';
     if (done) html += '<span style="font-size:11px;color:#5dcaa5;">Получено</span>';
+    else if (streak === m.day && !streakData.rewardPaid) html += '<span style="font-size:11px;color:#888;">После действия</span>';
     html += '</div>';
   });
   html += '</div>';
