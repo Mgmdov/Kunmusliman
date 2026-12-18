@@ -21,6 +21,7 @@ function fakeRanking() {
   });
   ctx.window=ctx;
   vm.runInContext(mod('nickname'),ctx);
+  vm.runInContext(mod('stars').split('// ========== БАЗОВЫЕ ДОСТИЖЕНИЯ')[0],ctx);
   vm.runInContext(mod('leaderboard'),ctx);
   return {ctx,writes,queries,appended};
 }
