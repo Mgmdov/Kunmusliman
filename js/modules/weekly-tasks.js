@@ -93,17 +93,19 @@ window.renderWeeklyTasksWidget = function() {
   // Привязка к серии входа
   var origCheckStreak = window.checkAndUpdateStreak;
   window.checkAndUpdateStreak = function() {
-    if (typeof origCheckStreak === 'function') origCheckStreak();
-    window.updateWeeklyProgress('w_login_7', 1);
+    var advanced = typeof origCheckStreak === 'function' && origCheckStreak();
+    if (advanced) window.updateWeeklyProgress('w_login_7', 1);
+    return advanced;
   };
 
   // Привязка к ежедневным заданиям
   var origComplete = window.completeDailyTask;
   window.completeDailyTask = function(taskId) {
-    if (typeof origComplete === 'function') origComplete(taskId);
+    if (typeof origComplete !== 'function' || !origComplete(taskId)) return false;
     if (taskId === 'read_azkar') window.updateWeeklyProgress('w_azkar_7', 1);
     if (taskId === 'read_quran') window.updateWeeklyProgress('w_quran_5', 1);
     if (taskId === 'do_zikr') window.updateWeeklyProgress('w_zikr_100', 33);
+    return true;
   };
 })();
 

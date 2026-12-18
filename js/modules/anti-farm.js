@@ -47,8 +47,9 @@
     }
     var ok = origAward ? origAward.call(this, amount, source, claimKey) : false;
     if (ok && rule && b) { b.stars[rule.cat] = (b.stars[rule.cat] || 0) + amount; b.last[rule.cat] = Date.now(); }
-    // любая настоящая награда (кроме самой серии) = признак живой активности для награды серии
-    if (ok && key.indexOf('streak:') !== 0 && typeof window.kunMarkActivity === 'function') window.kunMarkActivity();
+    // Автоматические пасхалки, покупки и стартовые награды не считаем практикой.
+    if (ok && /^(quran:page-read:|azkar:|quiz:correct:|daily-task:|zikr:milestone:|salawat:milestone:)/.test(key) &&
+        typeof window.kunMarkActivity === 'function') window.kunMarkActivity();
     return ok;
   };
 
