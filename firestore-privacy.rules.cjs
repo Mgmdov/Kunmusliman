@@ -1,7 +1,7 @@
 const {test,before,after}=require('node:test');
 const fs=require('node:fs');
 const {initializeTestEnvironment,assertFails,assertSucceeds}=require('@firebase/rules-unit-testing');
-const {doc,setDoc,getDoc,getDocs,collection,writeBatch,deleteDoc,deleteField,query,where,runTransaction}=require('firebase/firestore');
+const {doc,setDoc,getDoc,getDocs,collection,writeBatch,deleteDoc,deleteField,query,where,runTransaction,serverTimestamp}=require('firebase/firestore');
 let env, alice, bob, guest, none;
 before(async()=>{
   env=await initializeTestEnvironment({projectId:'demo-kun-privacy',firestore:{host:'127.0.0.1',port:8183,rules:fs.readFileSync('firestore.rules','utf8')}});
@@ -94,4 +94,19 @@ test('public ranking accepts normal/partial updates, rejects email fields and em
   const legacy=env.authenticatedContext('legacy',{firebase:{sign_in_provider:'password'}}).firestore();
   await assertSucceeds(setDoc(doc(legacy,'leaderboard/legacy'),{name:'Мусульманин',email:deleteField()},{merge:true}));
   await assertSucceeds(deleteDoc(doc(alice,'leaderboard/alice')));
+});
+test('avatar checkout requires exact debit and preserves ownership across sync', async()=>{
+  const uid='avatar-tester', item='kun-avatar-sapphire', second='kun-avatar-obsidian';
+  const client=env.authenticatedContext(uid,{firebase:{sign_in_provider:'password'}}).firestore();
+  const profile=doc(client,'users/'+uid), publicRow=doc(client,'leaderboard/'+uid);
+  await assertSucceeds(setDoc(profile,{stars:{totalStars:8000},xp:5}));
+  await assertFails(setDoc(publicRow,{avatar:item},{merge:true}));
+  await assertFails(setDoc(profile,{stars:{totalStars:7999},avatarPurchases:{[item]:true},avatarShopSyncAt:serverTimestamp()},{merge:true}));
+  await assertSucceeds(setDoc(profile,{stars:{totalStars:3000},avatarPurchases:{[item]:true},avatarShopSyncAt:serverTimestamp()},{merge:true}));
+  await assertSucceeds(setDoc(publicRow,{avatar:item},{merge:true}));
+  await assertFails(setDoc(profile,{stars:{totalStars:8000}},{merge:true}));
+  await assertFails(setDoc(profile,{avatarPurchases:deleteField()},{merge:true}));
+  await assertFails(setDoc(profile,{stars:{totalStars:0},avatarPurchases:{[second]:true},avatarShopSyncAt:serverTimestamp()},{merge:true}));
+  await assertSucceeds(setDoc(profile,{stars:{totalStars:3045},avatarShopSyncAt:serverTimestamp()},{merge:true}));
+  await assertFails(setDoc(profile,{avatar:second},{merge:true}));
 });

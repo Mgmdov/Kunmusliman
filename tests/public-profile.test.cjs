@@ -65,14 +65,16 @@ test('account creation does not duplicate login email into Firestore progress', 
 test('saving an existing profile deletes only the old email field and retains progress',async()=>{
   const src=readApp(), start=src.indexOf('    let saving = null;');
   const end=src.indexOf('    function unlockCardIfNotHave(',start), writes=[];
+  const helpers=src.slice(src.indexOf('    function compareKhatm('),src.indexOf('    async function loadUserData('));
   const ctx=vm.createContext({window:{},currentUser:{uid:'fake',email:'private@example.test'},
     userData:{xp:42,email:'old@example.test',khatm:{readPages:1}},
-    saveLocalBackup(){}, ensureFullDataStructure(){}, compareKhatm(){return 0;},
+    saveLocalBackup(){}, ensureFullDataStructure(){},
     firebase:{firestore:{FieldValue:{serverTimestamp:()=>0,delete:()=>Symbol.for('deleted')}}},
-    db:{collection:()=>({doc:()=>({get:async()=>({data:()=>({email:'legacy@example.test',xp:40})}),
-      set:async(data,options)=>writes.push({data,options})})})}
+    db:{collection:()=>({doc:()=>({})}),runTransaction:fn=>fn({
+      get:async()=>({data:()=>({email:'legacy@example.test',xp:40})}),
+      set:(_ref,data,options)=>writes.push({data,options})})}
   });
-  vm.runInContext(src.slice(start,end),ctx);
+  vm.runInContext(helpers+src.slice(start,end),ctx);
   assert.equal(await ctx.saveUserData(),true);
   assert.equal(writes[0].data.email,Symbol.for('deleted'));
   assert.equal(writes[0].data.xp,42);

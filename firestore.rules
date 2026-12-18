@@ -31,16 +31,48 @@ service cloud.firestore {
         getAfter(/databases/$(database)/documents/users/$(a)/friends/$(b)).data.uid == b &&
         getAfter(/databases/$(database)/documents/users/$(b)/friends/$(a)).data.uid == a;
     }
+    function exclusiveAvatars() { return ['kun-avatar-sapphire','kun-avatar-obsidian']; }
+    function avatarReceipts(profile) { return profile.get('avatarPurchases', {}); }
+    function validAvatarSelection(profile) {
+      let avatar = profile.get('avatar','');
+      return !(avatar in exclusiveAvatars()) || avatarReceipts(profile).get(avatar,false) == true;
+    }
+    function validPublicAvatar(uid, avatar) {
+      return !(avatar in exclusiveAvatars()) ||
+        avatarReceipts(get(/databases/$(database)/documents/users/$(uid)).data).get(avatar,false) == true;
+    }
+    function starBalance(profile) { return profile.get('stars', {}).get('totalStars',0); }
+    function avatarPaid(old, next, id, cost) {
+      let before = avatarReceipts(old);
+      let after = avatarReceipts(next);
+      let priorBalance = starBalance(old);
+      return registered() && !before.keys().hasAny([id]) && after.get(id,false) == true &&
+        after.diff(before).affectedKeys().hasOnly([id]) && priorBalance is int && priorBalance >= cost &&
+        starBalance(next) == priorBalance - cost &&
+        next.get('stars',{}).diff(old.get('stars',{})).affectedKeys().hasOnly(['totalStars']) &&
+        next.diff(old).affectedKeys().hasOnly(['avatarPurchases','stars','avatarShopSyncAt']) &&
+        next.get('avatarShopSyncAt',null) == request.time;
+    }
+    function avatarWalletUpdate(old, next) {
+      let receipts = avatarReceipts(old);
+      return validAvatarSelection(next) &&
+        ((avatarReceipts(next) == receipts &&
+          (receipts.size() == 0 || starBalance(old) == starBalance(next) || next.get('avatarShopSyncAt',null) == request.time)) ||
+         avatarPaid(old,next,'kun-avatar-sapphire',5000) ||
+         avatarPaid(old,next,'kun-avatar-obsidian',7500));
+    }
     match /leaderboard/{uid} {
       allow read: if true;
-      allow create: if owner(uid) && safePublicSummary() &&
+      allow create: if owner(uid) && safePublicSummary() && validPublicAvatar(uid, request.resource.data.get('avatar','')) &&
         request.resource.data.keys().hasOnly(publicSummaryFields());
-      allow update: if owner(uid) && safePublicSummary() &&
+      allow update: if owner(uid) && safePublicSummary() && validPublicAvatar(uid, request.resource.data.get('avatar','')) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(publicSummaryFields().concat(['email']));
       allow delete: if owner(uid);
     }
     match /users/{uid} {
-      allow get, create, update, delete: if owner(uid);
+      allow get, delete: if owner(uid);
+      allow create: if owner(uid) && avatarReceipts(request.resource.data).size() == 0 && validAvatarSelection(request.resource.data);
+      allow update: if owner(uid) && avatarWalletUpdate(resource.data, request.resource.data);
       match /friend_requests/{sender} {
         allow read, delete: if owner(uid);
         allow create, update: if owner(sender) && uid != sender &&
