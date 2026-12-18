@@ -1,5 +1,5 @@
 /* Kunmusliman v39: Quran card rewards, companion stories and live worship counters. */
-const CACHE_NAME = 'kunmusliman-v61-achievement-cards';
+const CACHE_NAME = 'kunmusliman-v61-email-privacy';
 const APP_SHELL = [
   './',
   './index.html',
@@ -140,6 +140,9 @@ self.addEventListener('install', event => {
       './js/modules/daily-tasks.js',
       './js/modules/easter-eggs.js',
       './js/modules/group-khatm.js',
+      './js/modules/nickname.js',
+      './js/modules/leaderboard.js',
+      './js/modules/friends.js',
       './js/modules/juma.js',
       './js/modules/khatm.js',
       './js/modules/legal.js',
