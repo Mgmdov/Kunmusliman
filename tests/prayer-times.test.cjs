@@ -123,3 +123,31 @@ test('other places and explicitly chosen calculation methods are not modified', 
   await a.fetchPrayerByCoords(43.318, 45.698, 'Grozny', 'Russia');
   assert.equal(a.el('dhuhrTime').textContent, '11:54');
 });
+
+test('the Chechen timetable applies to Beno-Yurt, but not neighboring regions', async () => {
+  const a = app('2026-12-18T12:00:00+03:00');
+  const b = [43.60, 45.43, 'Бено-Юрт', 'Россия', false];
+  await a.fetchPrayerByCoords(...b, 'RU-CE');
+  assert.equal(a.el('dhuhrTime').textContent, '12:30');
+  assert.equal(a.nextPrayerAt().time, '12:30');
+  assert.equal(a.el('asrTime').textContent, '14:06');
+  await a.fetchPrayerByCoords(43.16, 44.82, 'Назрань', 'Россия', false, 'RU-IN');
+  assert.equal(a.el('dhuhrTime').textContent, '11:54');
+  a.el('mazhabSelect').value = '3';
+  await a.fetchPrayerByCoords(...b, 'RU-CE');
+  assert.equal(a.el('dhuhrTime').textContent, '11:54');
+});
+
+test('older saved places get the region via reverse geocoding', async () => {
+  const a = app('2026-12-18T12:00:00+03:00');
+  a.localStorage.setItem('prayerLocation', JSON.stringify({
+    lat: 43.60, lng: 45.43, city: 'Бено-Юрт', country: 'Россия', method: '14', school: '0'
+  }));
+  const fetch = a.fetch;
+  a.fetch = async url => url.includes('/reverse?')
+    ? {ok: true, json: async () => ({address: {village: 'Бено-Юрт', state: 'Чеченская Республика', 'ISO3166-2-lvl4': 'RU-CE', country: 'Россия'}})}
+    : fetch(url);
+  await a.loadSavedLocation();
+  assert.equal(a.el('dhuhrTime').textContent, '12:30');
+  assert.equal(JSON.parse(a.localStorage.getItem('prayerLocation')).regionCode, 'RU-CE');
+});
