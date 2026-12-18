@@ -80,6 +80,63 @@ function usesChechnyaDhuhr(state) {
     && Math.abs(Number(lng) - 45.698) <= 0.16;
 }
 
+const regionalPrayerMonths = new Map();
+const regionalPrayerCities = new Map([
+  ['грозный', 'grozny'], ['grozny', 'grozny'], ['groznyy', 'grozny'], ['groznyj', 'grozny'],
+  ['ачхой-мартан', 'achkhoy'], ['achkhoy-martan', 'achkhoy'],
+  ['гудермес', 'gudermes'], ['gudermes', 'gudermes'],
+  ['шали', 'shali'], ['shali', 'shali'],
+  ['урус-мартан', 'urus_martan'], ['urus-martan', 'urus_martan']
+]);
+
+function regionalPrayerCity(place) {
+  if (place.method !== '14' || place.school !== '0') return null;
+  const slug = regionalPrayerCities.get(place.city.trim().toLowerCase().replace(/[‐-–]/g, '-'));
+  if (!slug) return null;
+  if (place.regionCode === 'RU-CE') return slug;
+  if (!place.regionCode && slug === 'grozny' && usesChechnyaDhuhr({ place, tz: 'Europe/Moscow' })) return slug;
+  return null;
+}
+
+function regionalPrayerMonth(slug, year, month) {
+  const key = slug + ':' + year + '-' + month;
+  const cached = regionalPrayerMonths.get(key);
+  if (cached && cached.until > Date.now()) return cached.promise;
+  if (regionalPrayerMonths.size >= 24) regionalPrayerMonths.delete(regionalPrayerMonths.keys().next().value);
+  const entry = { until: Date.now() + 5 * 60000 };
+  entry.promise = (async () => {
+    const ctrl = new AbortController();
+    const timeout = setTimeout(() => ctrl.abort(), 4500);
+    try {
+      const r = await fetch('https://assolat.ru/api/namaz/' + year + '/' + month + '?city=' + slug, { signal: ctrl.signal });
+      if (!r.ok) return null;
+      const data = await r.json();
+      return data.city === slug && data.year === Number(year) && data.month === Number(month)
+        && Array.isArray(data.data) && data.data.length <= 31 ? data.data : null;
+    } catch (e) { return null; }
+    finally { clearTimeout(timeout); }
+  })();
+  regionalPrayerMonths.set(key, entry);
+  return entry.promise;
+}
+
+async function regionalPrayerDay(slug, day) {
+  const [d, m, y] = day.split('-');
+  const iso = [y, m, d].join('-');
+  const rows = await regionalPrayerMonth(slug, y, String(Number(m)));
+  const matches = rows?.filter(row => row?.date === iso);
+  if (matches?.length !== 1) return null;
+  const timings = {};
+  let prev = '';
+  for (const key of ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']) {
+    const time = matches[0][key.toLowerCase()];
+    if (typeof time !== 'string' || !/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(time) || time <= prev) return null;
+    timings[key] = iso + 'T' + time + ':00+03:00';
+    prev = time;
+  }
+  return { timings, date: { gregorian: { date: day } }, meta: { timezone: 'Europe/Moscow', regionalCity: slug } };
+}
+
 function displayPrayerSchedule(state) {
   const today = state.tz && prayerDate(state.tz);
   const data = state.days[today];
@@ -88,7 +145,7 @@ function displayPrayerSchedule(state) {
   const chechnyaDhuhr = usesChechnyaDhuhr(state);
   const eventTime = (record, key) => {
     const iso = record.timings[key];
-    return chechnyaDhuhr && key === 'Dhuhr' ? iso.slice(0, 11) + '12:30:00+03:00' : iso;
+    return chechnyaDhuhr && !record.meta.regionalCity && key === 'Dhuhr' ? iso.slice(0, 11) + '12:30:00+03:00' : iso;
   };
   latestPrayerTimings = null;
   state.events = [];
@@ -106,7 +163,10 @@ function displayPrayerSchedule(state) {
     }
     state.events.sort((a, b) => a.at - b.at);
     const status = !tomorrow && state.failed ? ' · нет данных на завтра' : '';
-    PL.setText([label, today.replace(/-/g, '.'), chechnyaDhuhr ? 'Зухр по ДУМ ЧР, остальные по расчёту ДУМ РФ' : ''].filter(Boolean).join(' · ') + status);
+    const source = data.meta.regionalCity ? 'Расписание ДУМ ЧР'
+      : chechnyaDhuhr ? 'Зухр по ДУМ ЧР, остальные по расчёту ДУМ РФ' : '';
+    const tomorrowSource = data.meta.regionalCity && tomorrow && !tomorrow.meta.regionalCity ? ' · завтра — расчёт ДУМ РФ' : '';
+    PL.setText([label, today.replace(/-/g, '.'), source].filter(Boolean).join(' · ') + status + tomorrowSource);
   } else {
     PL.setText((label ? label + ' · ' : '') + (state.failed
       ? 'Нет расписания на сегодня. Проверьте подключение к интернету.' : 'Загрузка…'));
@@ -125,6 +185,16 @@ function savePrayerLocation(state) {
 }
 
 async function requestPrayerDay(state, day) {
+  const slug = regionalPrayerCity(state.place);
+  if (state.days[day]?.meta.regionalCity) return;
+  if (slug) {
+    const regional = await regionalPrayerDay(slug, day);
+    if (regional && validPrayerDay(regional, day, state.tz)) {
+      state.tz = regional.meta.timezone;
+      state.days[day] = regional;
+      return;
+    }
+  }
   if (state.days[day]) return;
   const { lat, lng, method, school } = state.place;
   const params = new URLSearchParams({ latitude: lat, longitude: lng, method, school, iso8601: 'true' });
@@ -146,7 +216,11 @@ async function requestPrayerDay(state, day) {
 async function refreshPrayerSchedule(state, force = false) {
   if (!state || state !== prayerState || state.loading) return;
   let today = prayerDate(state.tz);
-  if (state.current === today && !force && (!state.failed || Date.now() < state.retryAt)) {
+  const slug = regionalPrayerCity(state.place);
+  const tryRegional = slug && (!state.days[today]?.meta.regionalCity || !state.days[followingDay(today)]?.meta.regionalCity)
+    && Date.now() >= (state.regionalRetry || 0);
+  if (tryRegional) state.regionalRetry = Date.now() + 5 * 60000;
+  if (state.current === today && !force && !tryRegional && (!state.failed || Date.now() < state.retryAt)) {
     updateNextPrayer();
     return;
   }
@@ -165,12 +239,12 @@ async function refreshPrayerSchedule(state, force = false) {
     for (const day of Object.keys(state.days)) {
       if (day !== today && day !== tomorrow) delete state.days[day];
     }
-    if (!state.days[today]) {
+    if (!state.days[today] || (tryRegional && !state.days[today]?.meta.regionalCity)) {
       displayPrayerSchedule(state);
       await requestPrayerDay(state, today);
       if (state !== prayerState) return;
     }
-    if (!state.days[tomorrow]) {
+    if (!state.days[tomorrow] || (tryRegional && !state.days[tomorrow]?.meta.regionalCity)) {
       displayPrayerSchedule(state);
       await requestPrayerDay(state, tomorrow);
     }
@@ -202,7 +276,7 @@ async function fetchPrayerByCoords(lat, lng, name, country, auto = false, region
     const cached = JSON.parse(localStorage.getItem('prayer_last_response'));
     if (cached?.key === key) {
       for (const [day, data] of Object.entries(cached.days)) {
-        if (!validPrayerDay(data, day, state.tz)) continue;
+        if (!validPrayerDay(data, day, state.tz) || (data.meta.regionalCity && data.meta.regionalCity !== regionalPrayerCity(place))) continue;
         prayerDate(data.meta.timezone);
         state.tz = data.meta.timezone;
         state.days[day] = data;
@@ -297,6 +371,7 @@ async function resolvePrayerRegion(state, rename = false) {
     }
     savePrayerLocation(state);
     displayPrayerSchedule(state);
+    if (regionalPrayerCity(state.place)) refreshPrayerSchedule(state, true);
   } finally { state.resolvingRegion = false; }
 }
 

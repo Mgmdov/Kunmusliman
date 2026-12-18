@@ -341,10 +341,13 @@
       leave(refFor(g._col, g.code), uid).then(() => toast('Вы вышли из группы')).catch(e => { btn.disabled = false; toast(friendly(e)); });
     });
   }
-  function invite(g) {
+  async function invite(g) {
     var url = location.origin + location.pathname + '?room=' + g.code, t = 'Присоединяйся к групповому хатму «' + g.name + '»! Код: ' + g.code + '\n' + url;
     if (navigator.share) navigator.share({ title: 'Групповой хатм', text: t }).catch(function () {});
-    else { try { navigator.clipboard.writeText(t); toast('Приглашение скопировано'); } catch (e) { prompt('Скопируйте:', t); } }
+    else {
+      try { await navigator.clipboard.writeText(t); toast('Приглашение скопировано'); }
+      catch (e) { prompt('Скопируйте:', t); }
+    }
   }
   async function leave(ref, uid) {
     await db().runTransaction(async function (tx) {
