@@ -48,23 +48,6 @@
   window.applyHomeWidgetsHide = applyHide;
   migrateWidgetHide(); document.addEventListener('DOMContentLoaded', applyHide); applyHide();
   function wcfg() { return Object.assign({ next: true, coll: true, cards: [] }, lsGet(W_KEY, {})); }
-  var PRAYERS = [['Фаджр', 'homeFajr'], ['Зухр', 'homeDhuhr'], ['Аср', 'homeAsr'], ['Магриб', 'homeMaghrib'], ['Иша', 'homeIsha']];
-  function prayerTimes() {
-    var out = [], now = new Date();
-    PRAYERS.forEach(function (p) {
-      var el = $(p[1]), m = el && /(\d{1,2}):(\d{2})/.exec(el.textContent || '');
-      if (!m) return;
-      var d = new Date(now); d.setHours(+m[1], +m[2], 0, 0);
-      out.push({ name: p[0], date: d });
-    });
-    return out;
-  }
-  function nextPrayer() {
-    var list = prayerTimes(), now = Date.now();
-    if (!list.length) return null;
-    for (var i = 0; i < list.length; i++) if (list[i].date.getTime() > now) return list[i];
-    var f = list[0]; return { name: f.name, date: new Date(f.date.getTime() + 864e5) };
-  }
   function ownedCards() {
     var ud = window.userData || {};
     var all = [].concat(typeof getAllCollectionCards === 'function' ? getAllCollectionCards() : [], window.ALL_COLLECTION_CARDS || [], window.CHEST_CARDS || [], window.EASTER_EGG_CARDS || []);
@@ -88,11 +71,9 @@
     var host = ensureHost(); if (!host) return;
     var c = wcfg(), html = '';
     if (c.next) {
-      var n = nextPrayer();
+      var n = nextPrayerAt();
       if (n) {
-        var diff = Math.max(0, n.date.getTime() - Date.now()), h = Math.floor(diff / 36e5), m = Math.floor(diff % 36e5 / 6e4);
-        var hh = ('0' + n.date.getHours()).slice(-2) + ':' + ('0' + n.date.getMinutes()).slice(-2);
-        html += '<div class="widget v47-w v47-next" onclick="openModule(\'prayer\')"><div class="v47-next-l"><small>СЛЕДУЮЩИЙ НАМАЗ</small><b>' + n.name + '</b><span>' + hh + '</span></div><div class="v47-next-r"><strong>' + (h ? h + ' ч ' : '') + m + ' мин</strong><small>осталось</small></div></div>';
+        html += '<div class="widget v47-w v47-next" onclick="openModule(\'prayer\')"><div class="v47-next-l"><small>СЛЕДУЮЩИЙ НАМАЗ</small><b>' + n.name + '</b><span>' + n.time + '</span></div><div class="v47-next-r"><strong>' + n.remaining + '</strong><small>осталось</small></div></div>';
       }
     }
     if (c.coll) {
@@ -170,12 +151,14 @@
   }
   function tick() {
     var c = ncfg(); if (!c.on) return;
-    var now = Date.now(), fired = lsGet('kun_notif_fired', {}), day = new Date().toDateString();
-    if (fired.day !== day) fired = { day: day };
-    prayerTimes().forEach(function (p) {
-      var t = p.date.getTime() - c.lead * 6e4;
-      if (now >= t && now < t + 90e3 && !fired[p.name]) {
-        fired[p.name] = 1;
+    var now = Date.now(), fired = lsGet('kun_notif_fired', {});
+    Object.keys(fired).forEach(function (k) {
+      if (!(fired[k] > now - 864e5)) delete fired[k];
+    });
+    prayerEvents().forEach(function (p) {
+      var t = p.at - c.lead * 6e4, id = p.key + p.at;
+      if (now >= t && now < t + 90e3 && !fired[id]) {
+        fired[id] = p.at;
         notify(c.lead ? 'Скоро намаз ' + p.name : 'Время намаза: ' + p.name, c.lead ? 'Через ' + c.lead + ' мин. Да примет Аллах!' : 'Пора вставать на намаз.');
       }
     });
@@ -206,6 +189,7 @@
 
   function init() {
     applyGlass(); renderWidgets();
+    document.addEventListener('kunmusliman:prayer-times', function () { renderWidgets(); tick(); });
     setInterval(function () { renderWidgets(); tick(); }, 20000);
     setTimeout(renderWidgets, 1500); setTimeout(renderWidgets, 5000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) { renderWidgets(); tick(); } });

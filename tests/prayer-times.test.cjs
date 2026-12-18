@@ -1,0 +1,99 @@
+// Run with node --test tests/prayer-times.test.cjs. No network or browser required.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const path = require('node:path');
+const script = fs.readFileSync(path.join(__dirname, '../js/modules/prayer.js'), 'utf8');
+
+function app(start = '2026-12-18T16:01:00+03:00') {
+  const elements = {}, storage = new Map();
+  const element = id => elements[id] ||= { addEventListener() {} };
+  const ctx = vm.createContext({
+    AbortController, URLSearchParams, CustomEvent: class {},
+    window: { addEventListener() {} },
+    document: { getElementById: element, addEventListener() {}, dispatchEvent() {} },
+    localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) },
+    setTimeout() {}, clearTimeout() {},
+    Date: class extends Date { static now() { return Date.parse(ctx.time); } },
+    time: start,
+    async fetch(url) {
+      const { pathname, searchParams } = new URL(url);
+      const day = pathname.split('/').pop();
+      assert.equal(searchParams.get('iso8601'), 'true');
+      const iso = day.split('-').reverse().join('-');
+      const timings = { Fajr: day.startsWith('19-') ? '05:53' : '05:52', Sunrise: '07:24',
+        Dhuhr: '11:54', Asr: '14:06', Maghrib: '16:23', Isha: '17:49' };
+      for (const key in timings) timings[key] = iso + 'T' + timings[key] + ':00+03:00';
+      const data = { timings, date: { gregorian: { date: day } }, meta: { timezone: 'Europe/Moscow' } };
+      return { ok: true, json: async () => ({ code: 200, data }) };
+    }
+  });
+  vm.runInContext(script, ctx);
+  ctx.select = () => ctx.fetchPrayerByCoords(43.318, 45.698, 'Грозный', 'Россия');
+  ctx.el = element;
+  ctx.offline = () => { ctx.fetch = async () => { throw Error('Offline'); }; };
+  return ctx;
+}
+
+test('place time, sunrise is separate, and prayer changes at the exact minute', async () => {
+  const a = app();
+  await a.select();
+  assert.equal(a.nextPrayerAt().remaining, '22 мин');
+  assert.equal(a.nextPrayerAt().key, 'Maghrib');
+  a.time = '2026-12-18T16:23:00+03:00';
+  assert.equal(a.nextPrayerAt().key, 'Isha');
+  a.time = '2026-12-18T06:00:00+03:00';
+  assert.equal(a.nextPrayerAt().key, 'Dhuhr');
+  assert.equal(a.el('sunriseTime').textContent, '07:24');
+});
+
+test('tomorrow’s Fajr, local midnight and stale offline data', async () => {
+  const a = app('2026-12-18T22:00:00+03:00');
+  await a.select();
+  assert.equal(a.el('homeFajr').textContent, '05:52');
+  assert.equal(a.nextPrayerAt().time, '05:53');
+  a.offline();
+  a.time = '2026-12-19T00:01:00+03:00';
+  await a.loadSavedLocation();
+  assert.equal(a.el('homeFajr').textContent, '05:53');
+  a.time = '2026-12-20T00:01:00+03:00';
+  await a.loadSavedLocation();
+  assert.equal(a.nextPrayerAt(), null);
+  assert.equal(a.el('homeFajr').textContent, '--:--');
+});
+
+test('only reuse cache for matching coordinates, calculation method and Asr school', async () => {
+  const a = app();
+  await a.select();
+  a.offline();
+  assert.equal(await a.select(), true);
+  assert.equal(await a.fetchPrayerByCoords(55.7558, 37.6173, 'Москва', 'Россия'), false);
+  assert.equal(a.prayerEvents().length, 0);
+  a.el('asrSchoolSelect').value = '1';
+  assert.equal(await a.select(), false);
+  a.el('asrSchoolSelect').value = '0';
+  a.el('mazhabSelect').value = '3';
+  assert.equal(await a.select(), false);
+});
+
+test('a late response does not replace the new selection', async () => {
+  const a = app();
+  const fetch = a.fetch;
+  let resume;
+  a.fetch = url => new Promise(resolve => { resume = () => resolve(fetch(url)); });
+  const slow = a.select();
+  a.fetch = fetch;
+  await a.fetchPrayerByCoords(55.7558, 37.6173, 'Москва', 'Россия');
+  resume();
+  await slow;
+  assert.match(a.el('locationText').textContent, /^Москва/);
+  assert.equal(JSON.parse(a.localStorage.getItem('prayerLocation')).city, 'Москва');
+});
+
+test('calendar boundaries and different UTC offsets use the actual instant', () => {
+  const a = app();
+  assert.equal(a.followingDay('31-12-2026'), '01-01-2027');
+  assert.equal(a.followingDay('28-02-2028'), '29-02-2028');
+  assert.equal(a.prayerDate('Asia/Tokyo', Date.parse('2026-03-08T23:00Z')), '09-03-2026');
+});

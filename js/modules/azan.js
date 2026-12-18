@@ -43,13 +43,12 @@
 
   // Проверка раз в 5 секунд: наступило ли время намаза (в часовом поясе выбранного места)
   setInterval(() => {
-    if (choice() === 'none' || typeof latestPrayerTimings === 'undefined' || !latestPrayerTimings) return;
-    const cur = nowInTz(prayerTz);
-    const t = latestPrayerTimings;
-    ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'].forEach(k => {
-      if (!t[k]) return;
-      const stamp = new Date().toDateString() + k;
-      if (toMin(t[k]) === cur && lastPlayed !== stamp) { lastPlayed = stamp; play(choice()); }
-    });
+    if (choice() === 'none') return;
+    const now = Date.now();
+    const event = prayerEvents().find(p => now >= p.at && now < p.at + 60000);
+    if (event && lastPlayed !== event.at) {
+      lastPlayed = event.at;
+      play(choice());
+    }
   }, 5000);
 })();
