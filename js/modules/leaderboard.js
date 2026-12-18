@@ -33,7 +33,7 @@ window._updLB=updLB;
 var origSave=window.saveData;
 window.saveData=function(){var r;if(typeof origSave==='function')r=origSave.apply(this,arguments);updLB();return r;};
 
-function avatarHTML(av,cls){return '<span class="lb-av '+(cls||'')+'"><span>'+esc(publicText(av,'👤'))+'</span></span>';}
+function avatarHTML(av,cls){return '<span class="lb-av '+(cls||'')+'">'+(window.kunAvatarHTML?window.kunAvatarHTML(av):esc(publicText(av,'👤')))+'</span>';}
 
 window.openLeaderboard=function(){
   var ex=document.getElementById('lbOverlay');if(ex)ex.remove();

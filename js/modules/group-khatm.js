@@ -316,7 +316,7 @@
     rows.sort(function (a, b2) { return b2.dn - a.dn; });
     rows.forEach(function (r, k) {
       var me2 = r.u === uid, col = COLORS[r.i % COLORS.length], p = r.tot ? Math.floor(r.dn * 100 / r.tot) : 0;
-      h += '<div class="gk-row' + (me2 ? ' me' : '') + '"><span class="gk-rank">' + (r.dn ? (k < 3 ? ['🥇', '🥈', '🥉'][k] : k + 1) : '·') + '</span><span class="gk-av">' + esc(publicText(r.m.avatar,'👤')) + '</span><div class="gk-rm"><b>' + esc(publicText(r.m.name)) + (me2 ? ' (вы)' : '') + (r.u === leader(g) ? ' ★' : '') + '</b><small>' + (r.tot ? 'стр. ' + rangeText(g.assign[r.u]) : 'ждёт начала') + '</small><i><u style="width:' + p + '%;background:' + col + '"></u></i></div><span class="gk-rc" style="color:' + col + '">' + r.dn + (r.tot ? '/' + r.tot : '') + '</span></div>';
+      h += '<div class="gk-row' + (me2 ? ' me' : '') + '"><span class="gk-rank">' + (r.dn ? (k < 3 ? ['🥇', '🥈', '🥉'][k] : k + 1) : '·') + '</span><span class="gk-av">' + (window.kunAvatarHTML?window.kunAvatarHTML(r.m.avatar,29):esc(publicText(r.m.avatar,'👤'))) + '</span><div class="gk-rm"><b>' + esc(publicText(r.m.name)) + (me2 ? ' (вы)' : '') + (r.u === leader(g) ? ' ★' : '') + '</b><small>' + (r.tot ? 'стр. ' + rangeText(g.assign[r.u]) : 'ждёт начала') + '</small><i><u style="width:' + p + '%;background:' + col + '"></u></i></div><span class="gk-rc" style="color:' + col + '">' + r.dn + (r.tot ? '/' + r.tot : '') + '</span></div>';
     });
     h += '<div class="gk-actions" style="margin-top:16px">';
     if (g.status === 'open') h += '<button class="gk-btn gk-ghost" id="gkInv">📨 Пригласить</button>';
