@@ -165,3 +165,34 @@ test('Overshoot, Saturday and reading a surah give no Friday card', () => {
   ctx.checkMuhammadCardCondition();
   assert.ok(!userData.unlockedCards.includes('p24'));
 });
+
+test('sync keeps the five-minute pause when both counters equal 1000', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../js/app.js'), 'utf8');
+  const body = src.slice(src.indexOf('    function compareKhatm('), src.indexOf('    async function loadUserData('));
+  const day = '2026-12-18', startedAt = Date.parse(day + 'T09:00:00Z');
+  const timer = { date: day, count: 1000, startedAt };
+  const make = extra => ({ lastSalawatDate: day, dailySalawat:1000, ...extra });
+  const merge = (local, cloud) => {
+    const userData = make(local);
+    const ctx = { userData, Date: {now:()=>startedAt + 60000}, ensureFullDataStructure() {} };
+    vm.runInNewContext(body, ctx);
+    ctx.mergeProgress(make(cloud));
+    return userData;
+  };
+  assert.equal(merge({muhammadSecretRitual:timer},{muhammadSecretRitual:null}).muhammadSecretRitual.startedAt, startedAt);
+  assert.equal(merge({muhammadSecretRitual:timer},{muhammadSecretRitual:{...timer,startedAt:startedAt+1000}}).muhammadSecretRitual.startedAt, startedAt+1000);
+  assert.equal(merge({muhammadSecretRitual:timer},{dailySalawat:1001,muhammadSecretRitual:null}).muhammadSecretRitual,null);
+});
+
+test('clipboard failure opens manual copy instead of reporting success', async () => {
+  const src = fs.readFileSync(path.join(__dirname, '../js/modules/group-khatm.js'), 'utf8');
+  const body = src.slice(src.indexOf('  async function invite('), src.indexOf('  async function leave('));
+  const toasts = [], manual = [];
+  const ctx = { location:{origin:'https://example.test',pathname:'/app/'}, navigator:{clipboard:{
+    async writeText(){throw Error('Clipboard permission denied');}
+  }}, toast:x=>toasts.push(x), prompt:(_,text)=>manual.push(text) };
+  vm.runInNewContext(body, ctx);
+  await ctx.invite({name:'Тест',code:'123456'});
+  assert.equal(toasts.length,0);
+  assert.match(manual[0], /https:\/\/example\.test\/app\/\?room=123456/);
+});

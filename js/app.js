@@ -566,6 +566,14 @@ const TOTAL_PAGES = 604;
             userData.dailySalawat = local.dailySalawat;
             userData.salawatOffset = local.salawatOffset||0;
             userData.muhammadSecretRitual = local.muhammadSecretRitual || null;
+        } else if (local.lastSalawatDate && local.lastSalawatDate === cloud.lastSalawatDate &&
+            local.dailySalawat === 1000 && cloud.dailySalawat === 1000 && !userData.muhammadSecretRitualClaimed) {
+            const now = Date.now();
+            const validRitual = ritual => ritual?.date === local.lastSalawatDate && ritual.count === 1000 &&
+                Number.isFinite(ritual.startedAt) && ritual.startedAt > 0 && ritual.startedAt <= now;
+            // Keep the later of two valid starts so a sync cannot shorten the pause.
+            userData.muhammadSecretRitual = [local.muhammadSecretRitual, cloud.muhammadSecretRitual]
+                .filter(validRitual).sort((a, b) => b.startedAt - a.startedAt)[0] || null;
         }
         ensureFullDataStructure();
     }

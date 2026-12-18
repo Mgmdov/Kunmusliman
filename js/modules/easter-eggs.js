@@ -48,7 +48,7 @@ window.checkEasterEggs = function() {
         unlocked = (hour === 0);
         break;
       case 'login_fajr':
-        unlocked = (hour >= 4 && hour < 6);
+        unlocked = (hour === 4 || (hour === 5 && now.getMinutes() <= 30));
         break;
       case 'friday_13':
         unlocked = (day === 5 && date === 13);

@@ -18,6 +18,7 @@ function app(start = '2026-12-18T16:01:00+03:00') {
     Date: class extends Date { static now() { return Date.parse(ctx.time); } },
     time: start,
     async fetch(url) {
+      if (url.startsWith('https://assolat.ru/')) return {ok:false,status:404};
       const { pathname, searchParams } = new URL(url);
       const day = pathname.split('/').pop();
       assert.equal(searchParams.get('iso8601'), 'true');
@@ -150,4 +151,39 @@ test('older saved places get the region via reverse geocoding', async () => {
   await a.loadSavedLocation();
   assert.equal(a.el('dhuhrTime').textContent, '12:30');
   assert.equal(JSON.parse(a.localStorage.getItem('prayerLocation')).regionCode, 'RU-CE');
+});
+
+test('local city calendar overrides every time and uses tomorrow Fajr after Isha', async () => {
+  const a = app('2026-12-18T21:00:00+03:00');
+  let hits = 0;
+  a.fetch = async url => {
+    assert.match(url, /^https:\/\/assolat\.ru\/api\/namaz\/2026\/12\?city=grozny$/);
+    hits++;
+    return {ok: true, json: async () => ({ city: 'grozny', year: 2026, month: 12, data: [
+      {date:'2026-12-18', fajr:'06:03', sunrise:'07:22', dhuhr:'12:30', asr:'14:24', maghrib:'16:25', isha:'17:54'},
+      {date:'2026-12-19', fajr:'06:03', sunrise:'07:23', dhuhr:'12:30', asr:'14:23', maghrib:'16:26', isha:'17:55'}
+    ] })};
+  };
+  await a.fetchPrayerByCoords(43.318, 45.698, 'Грозный', 'Россия', false, 'RU-CE');
+  assert.equal(hits, 1);
+  assert.equal(a.el('homeFajr').textContent, '06:03');
+  assert.equal(a.el('sunriseTime').textContent, '07:22');
+  assert.equal(a.el('homeAsr').textContent, '14:24');
+  assert.equal(a.el('homeMaghrib').textContent, '16:25');
+  assert.equal(a.el('homeIsha').textContent, '17:54');
+  assert.match(a.el('locationText').textContent, /Расписание ДУМ ЧР/);
+  assert.equal(a.nextPrayerAt().key, 'Fajr');
+  assert.equal(a.nextPrayerAt().time, '06:03');
+  assert.equal(a.nextPrayerAt().at, Date.parse('2026-12-19T06:03:00+03:00'));
+});
+
+test('wrong city and invalid calendar rows are not presented as local data', async () => {
+  const a = app();
+  const fallback = a.fetch;
+  a.fetch = async url => url.startsWith('https://assolat.ru/')
+    ? {ok:true,json:async()=>({city:'shali',year:2026,month:12,data:[{date:'2026-12-18',fajr:'17:00',sunrise:'02:00',dhuhr:'12:30',asr:'14:24',maghrib:'16:25',isha:'17:54'}]})}
+    : fallback(url);
+  await a.fetchPrayerByCoords(43.318, 45.698, 'Грозный', 'Россия', false, 'RU-CE');
+  assert.equal(a.el('fajrTime').textContent, '05:52');
+  assert.match(a.el('locationText').textContent, /остальные по расчёту ДУМ РФ/);
 });
