@@ -41,6 +41,9 @@
     }
     function selectProfile(u) {
         if ((activeProfile?.uid || null) === (u?.uid || null)) return;
+        // Date-sensitive tasks must wait for this account's progress to load.
+        window.__kunEntryReady = false;
+        window.__kunEntryUid = undefined;
         // Save under the departing profile, even if Firebase has already
         // notified us that a different account is signed in.
         if (activeProfile || offlineGuest) saveProfileBackup(activeProfile);
@@ -579,9 +582,56 @@ const TOTAL_PAGES = 604;
         target.stars ||= {};
         target.stars.totalStars = mergeBalances ? Math.max(localNet, remoteNet) : localNet;
     }
+    function streakDate(value) {
+        return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : '';
+    }
+    function mergeStreakData(device = {}, cloud = {}) {
+        device ||= {}; cloud ||= {};
+        const localDay = streakDate(device.lastDate), remoteDay = streakDate(cloud.lastDate);
+        const newer = remoteDay >= localDay ? cloud : device;
+        const claims = {};
+        for (const data of [device, cloud]) {
+            for (const [date, count] of Object.entries(data.rewardClaims || {})) {
+                if (streakDate(date) && Number.isSafeInteger(count) && count > 0) claims[date] = Math.max(count, claims[date] || 0);
+            }
+        }
+        const merged = {...newer,lastDate:localDay > remoteDay ? localDay : remoteDay,rewardClaims:claims};
+        if (localDay === remoteDay) {
+            merged.streak = Math.max(device.streak || 0,cloud.streak || 0);
+            merged.rewardPaid = !!(device.rewardPaid || cloud.rewardPaid);
+            merged.claimedToday = !!(device.claimedToday || cloud.claimedToday);
+            merged.tasksCompleted = {};
+            for (const done of [device.tasksCompleted,cloud.tasksCompleted]) {
+                for (const [task, value] of Object.entries(done || {})) {
+                    if (value === true || (Number.isSafeInteger(value) && value > 0)) {
+                        const prior = merged.tasksCompleted[task];
+                        if (typeof value === 'number') merged.tasksCompleted[task] = Math.max(typeof prior === 'number' ? prior : 0,value);
+                        else if (!prior) merged.tasksCompleted[task] = true;
+                    }
+                }
+            }
+            const baselines = [device.activityBase,cloud.activityBase].filter(n => Number.isFinite(n) && n >= 0);
+            if (baselines.length) merged.activityBase = Math.min(...baselines);
+        }
+        merged.streak ||= 0;
+        merged.tasksCompleted ||= {};
+        merged.lastSeenTs = Math.max(device.lastSeenTs || 0,cloud.lastSeenTs || 0);
+        return merged;
+    }
+    function mergeStreakWoodenChests(local, cloud) {
+        const merged = {};
+        for (const record of [local,cloud]) {
+            for (const [date, status] of Object.entries(record || {})) {
+                if (streakDate(date) && (status === 'ready' || status === 'opened') && merged[date] !== 'opened') merged[date] = status;
+            }
+        }
+        return merged;
+    }
     function mergeProgress(cloud) {
         const local = { ...userData };
         Object.assign(userData, cloud);
+        userData.streakData = mergeStreakData(local.streakData,cloud.streakData);
+        userData.streakWoodenChests = mergeStreakWoodenChests(local.streakWoodenChests,cloud.streakWoodenChests);
         delete userData.email;
         const a = local.khatm || {}, b = cloud.khatm || {};
         const round = compareKhatm(a, b);
@@ -681,17 +731,25 @@ const TOTAL_PAGES = 604;
                     const round = compareKhatm(cloud.khatm, userData.khatm);
                     if (round > 0 || (!round && (cloud.khatm?.readPages||0) > (userData.khatm.readPages||0) + 20) ||
                         (cloud.xp||0) > (userData.xp||0) + 100) return {outdated:true, cloud};
-                    const {email: _email, avatarPurchases: _owned, avatarShopSyncAt: _sync, ...progress} = userData;
+                    const {email: _email, avatarPurchases: _owned, avatarShopSyncAt: _sync, streakData: _streak, streakWoodenChests: _wood, ...progress} = userData;
+                    const streakData = mergeStreakData(userData.streakData,cloud.streakData);
+                    const streakWoodenChests = mergeStreakWoodenChests(userData.streakWoodenChests,cloud.streakWoodenChests);
                     const receipts = avatarReceipts(cloud);
                     const timestamp = firebase.firestore.FieldValue.serverTimestamp();
                     const stars = {...progress.stars, totalStars:Math.max(0,starBalance(userData)-pendingAvatarDebit(userData,receipts))};
+                    // set(merge) recursively retains absent task keys; delete those
+                    // from the previous day without replacing unrelated profile maps.
+                    const cloudTasks = {...streakData.tasksCompleted};
+                    for (const key of Object.keys(cloud.streakData?.tasksCompleted || {})) {
+                        if (!Object.hasOwn(cloudTasks,key)) cloudTasks[key] = firebase.firestore.FieldValue.delete();
+                    }
                     tx.set(ref, {
-                        ...progress, stars,
+                        ...progress, stars, streakData:{...streakData,tasksCompleted:cloudTasks}, streakWoodenChests,
                         ...(Object.keys(receipts).length ? {avatarShopSyncAt:timestamp} : {}),
                         ...(Object.hasOwn(cloud, 'email') ? {email: firebase.firestore.FieldValue.delete()} : {}),
                         lastModified: timestamp
                     }, {merge:true});
-                    return {cloud};
+                    return {cloud, streakData, streakWoodenChests};
                 });
                 if (!current || currentUser?.uid !== uid || saving !== job) return false;
                 if (Object.keys(avatarReceipts(current.cloud)).length) {
@@ -699,6 +757,9 @@ const TOTAL_PAGES = 604;
                     saveLocalBackup();
                     if(typeof window.updateStarsDisplay==='function')window.updateStarsDisplay();
                 }
+                userData.streakData = mergeStreakData(userData.streakData,current.streakData || current.cloud.streakData);
+                userData.streakWoodenChests = mergeStreakWoodenChests(userData.streakWoodenChests,current.streakWoodenChests || current.cloud.streakWoodenChests);
+                saveLocalBackup();
                 if (current.outdated) return false;
             }
             return true;
