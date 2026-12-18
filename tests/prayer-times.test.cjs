@@ -30,7 +30,7 @@ function app(start = '2026-12-18T16:01:00+03:00') {
     }
   });
   vm.runInContext(script, ctx);
-  ctx.select = () => ctx.fetchPrayerByCoords(43.318, 45.698, 'Грозный', 'Россия');
+  ctx.select = () => ctx.fetchPrayerByCoords(43.44, 45.86, 'Тестовый город', 'Россия');
   ctx.el = element;
   ctx.offline = () => { ctx.fetch = async () => { throw Error('Offline'); }; };
   return ctx;
@@ -96,4 +96,30 @@ test('calendar boundaries and different UTC offsets use the actual instant', () 
   assert.equal(a.followingDay('31-12-2026'), '01-01-2027');
   assert.equal(a.followingDay('28-02-2028'), '29-02-2028');
   assert.equal(a.prayerDate('Asia/Tokyo', Date.parse('2026-03-08T23:00Z')), '09-03-2026');
+});
+
+test('Grozny Dhuhr uses 12:30 in the table, widget and next-prayer clock', async () => {
+  const a = app('2026-12-18T12:00:00+03:00');
+  const select = () => a.fetchPrayerByCoords(43.318, 45.698, 'Грозный', 'Россия');
+  await select();
+  assert.equal(a.el('dhuhrTime').textContent, '12:30');
+  assert.equal(a.el('homeDhuhr').textContent, '12:30');
+  assert.equal(a.nextPrayerAt().time, '12:30');
+  assert.match(a.el('locationText').textContent, /Зухр по ДУМ ЧР/);
+  assert.equal(a.el('asrTime').textContent, '14:06');
+  a.time = '2026-12-18T12:30:00+03:00';
+  assert.equal(a.nextPrayerAt().key, 'Asr');
+  a.offline();
+  a.time = '2026-12-19T12:00:00+03:00';
+  await select();
+  assert.equal(a.el('dhuhrTime').textContent, '12:30');
+});
+
+test('other places and explicitly chosen calculation methods are not modified', async () => {
+  const a = app();
+  await a.fetchPrayerByCoords(44.87, 40.12, 'Грозный', 'Россия');
+  assert.equal(a.el('dhuhrTime').textContent, '11:54');
+  a.el('mazhabSelect').value = '3';
+  await a.fetchPrayerByCoords(43.318, 45.698, 'Grozny', 'Russia');
+  assert.equal(a.el('dhuhrTime').textContent, '11:54');
 });
