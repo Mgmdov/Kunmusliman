@@ -61,28 +61,44 @@ function updateNextPrayer() {
   }));
 }
 
+// У ДУМ Чечни для Грозного Зухр опубликован на 12:30:
+// https://dumchr.ru/ и https://namaz.islam95.ru/
+// Это местное время Зухра, не поправка ко всем молитвам или городам.
+function usesGroznyDhuhr(state) {
+  const { lat, lng, city, method } = state.place;
+  return state.tz === 'Europe/Moscow' && method === '14'
+    && /^(грозный|grozny|groznyy|groznyj)$/i.test(city.trim())
+    && Math.abs(Number(lat) - 43.318) <= 0.12
+    && Math.abs(Number(lng) - 45.698) <= 0.16;
+}
+
 function displayPrayerSchedule(state) {
   const today = state.tz && prayerDate(state.tz);
   const data = state.days[today];
   const tomorrow = today && state.days[followingDay(today)];
   const label = [state.place.city, state.place.country].filter(Boolean).join(', ');
+  const groznyDhuhr = usesGroznyDhuhr(state);
+  const eventTime = (record, key) => {
+    const iso = record.timings[key];
+    return groznyDhuhr && key === 'Dhuhr' ? iso.slice(0, 11) + '12:30:00+03:00' : iso;
+  };
   latestPrayerTimings = null;
   state.events = [];
   if (data) {
     // Восход показываем отдельно. В списке намазов его нет.
     latestPrayerTimings = {};
     for (const key of PRAYER_ROWS) {
-      latestPrayerTimings[key] = data.timings[key].slice(11, 16);
+      latestPrayerTimings[key] = eventTime(data, key).slice(11, 16);
     }
     for (const day of [data, tomorrow].filter(Boolean)) {
       for (const [key, name] of Object.entries(PRAYER_NAMES)) {
-        const iso = day.timings[key];
+        const iso = eventTime(day, key);
         state.events.push({ key, name, at: Date.parse(iso), time: iso.slice(11, 16) });
       }
     }
     state.events.sort((a, b) => a.at - b.at);
     const status = !tomorrow && state.failed ? ' · нет данных на завтра' : '';
-    PL.setText([label, today.replace(/-/g, '.')].filter(Boolean).join(' · ') + status);
+    PL.setText([label, today.replace(/-/g, '.'), groznyDhuhr ? 'Зухр по ДУМ ЧР, остальные по расчёту ДУМ РФ' : ''].filter(Boolean).join(' · ') + status);
   } else {
     PL.setText((label ? label + ' · ' : '') + (state.failed
       ? 'Нет расписания на сегодня. Проверьте подключение к интернету.' : 'Загрузка…'));
