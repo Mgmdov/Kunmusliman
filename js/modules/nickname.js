@@ -3,6 +3,14 @@
 var NICK_KEY='mt_nickname';
 var AVATAR_KEY='mt_avatar';
 
+// Почта нужна для Firebase Auth, а не для публичного имени или аватара.
+window.kunPublicIdentityText = function(value, fallback = 'Мусульманин'){
+  if (typeof value !== 'string') return fallback;
+  var text = value.trim();
+  return text && !text.normalize('NFKC').includes('@') ? text : fallback;
+};
+
+
 // Восстанавливаем при загрузке
 function restoreNickname(){
   if(!window.userData)return;
@@ -37,6 +45,7 @@ function applyNick(nick){
 window.setNickname=function(nick){
   if(!nick||!nick.trim())return Promise.resolve(false);
   nick=nick.trim().replace(/\s+/g,' ');
+  if(!window.kunPublicIdentityText(nick,'')){nickMsg(T('Не указывайте почту в никнейме'),'err');return Promise.resolve(false);}
   if(nick.length<2){nickMsg(T('Ник слишком короткий'),'err');return Promise.resolve(false);}
   if(nick.length>20){nickMsg(T('Максимум 20 символов'),'err');return Promise.resolve(false);}
   var old=(window.userData&&window.userData.nickname)||'';
@@ -61,7 +70,7 @@ window.setNickname=function(nick){
 };
 
 window.setAvatar=function(emoji){
-  if(!emoji)return;
+  if(!window.kunPublicIdentityText(emoji,''))return;
   if(!window.userData)window.userData={};
   window.userData.avatar=emoji;
   localStorage.setItem(AVATAR_KEY,emoji);
