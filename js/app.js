@@ -133,8 +133,8 @@
     const BATTLE_DATA = [
         { id: 'badr', name: 'Битва при Бадре', year: '2 г.х.', emoji: '⚔️', story: 'Первое крупное сражение мусульман против курайшитов. 313 мусульман против 1000 язычников. Аллах ниспослал ангелов в помощь, и мусульмане одержали решительную победу.', result: 'Победа мусульман', cardRarity: 'legendary' },
         { id: 'uhud', name: 'Битва при Ухуде', year: '3 г.х.', emoji: '🏹', story: 'Курайшиты жаждали мести за Бадр. Мусульмане сначала побеждали, но лучники покинули позицию, и враг ударил с тыла. Пророк ﷺ был ранен, Хамза убит.', result: 'Поражение (урок)', cardRarity: 'epic' },
-        { id: 'khandaq', name: 'Битва у Рва', title: 'Хандак', year: '5 г.х.', emoji: '🕳️', image: 'https://raw.githubusercontent.com/Mgmdov/Kunmusliman/main/images/cards/khandaq.jpg', story: 'Союз 10 000 врагов осадил Медину. По совету Салмана аль-Фариси мусульмане вырыли ров вокруг города. Враг не мог его преодолеть. Осада длилась около месяца. Аллах послал сильный ветер и холод, который разрушил лагерь союзников и заставил их отступить.', result: 'Победа без боя', cardRarity: 'epic' },
-        { id: 'khaybar', name: 'Битва при Хайбаре', title: 'Хайбар', year: '7 г.х.', emoji: '🏰', image: 'https://raw.githubusercontent.com/Mgmdov/Kunmusliman/main/images/cards/khaybar.png', story: 'Поход против иудейских крепостей Хайбара. Пророк ﷺ сказал: «Завтра я вручу знамя человеку, который любит Аллаха и Его Посланника». Знамя было вручено Али ибн Абу Талибу, который проявил невиданную храбрость и открыл ворота крепости.', result: 'Победа', cardRarity: 'epic' },
+        { id: 'khandaq', name: 'Битва у Рва', title: 'Хандак', year: '5 г.х.', emoji: '🕳️', image: 'images/cards/khandaq.jpg', story: 'Союз 10 000 врагов осадил Медину. По совету Салмана аль-Фариси мусульмане вырыли ров вокруг города. Враг не мог его преодолеть. Осада длилась около месяца. Аллах послал сильный ветер и холод, который разрушил лагерь союзников и заставил их отступить.', result: 'Победа без боя', cardRarity: 'epic' },
+        { id: 'khaybar', name: 'Битва при Хайбаре', title: 'Хайбар', year: '7 г.х.', emoji: '🏰', image: 'images/cards/khaybar.png', story: 'Поход против иудейских крепостей Хайбара. Пророк ﷺ сказал: «Завтра я вручу знамя человеку, который любит Аллаха и Его Посланника». Знамя было вручено Али ибн Абу Талибу, который проявил невиданную храбрость и открыл ворота крепости.', result: 'Победа', cardRarity: 'epic' },
         { id: 'mutah', name: 'Битва при Муте', year: '8 г.х.', emoji: '🛡️', story: 'Первое столкновение с Византией. Три командира (Зайд, Джафар, Абдуллах ибн Раваха) пали смертью храбрых. Знамя подхватил Халид ибн Валид, который мастерски отвёл войско.', result: 'Тактическое отступление', cardRarity: 'legendary' },
         { id: 'hunain', name: 'Битва при Хунайне', year: '8 г.х.', emoji: '🏔️', story: 'После завоевания Мекки племена Хавазин устроили засаду. Мусульмане дрогнули, но Пророк ﷺ устоял и призвал ансаров, после чего враг был разбит.', result: 'Победа', cardRarity: 'rare' },
         { id: 'tabuk', name: 'Поход на Табук', year: '9 г.х.', emoji: '🔥', story: 'Самый тяжёлый поход в сильную жару против Византии. Лицемеры уклонились, а верующие пожертвовали много имущества. Сражения не было — враг отступил.', result: 'Без боя', cardRarity: 'epic' }
@@ -209,7 +209,7 @@ function initializeAllCollectionCards() {
             type: 'surah', 
             rarity: i === 1 ? 'legendary' : (i === 36 ? 'legendary' : 'rare'), 
             story: story,
-            image: `https://raw.githubusercontent.com/Mgmdov/Kunmusliman/main/images/surah/${i}.png`,
+            image: null, // картинок сур в репозитории нет — используется emoji
             condition: `surah_${i}`, 
             conditionText: `Прочитать суру «${SURA_NAMES_RU[i-1]}»` 
         });
@@ -226,7 +226,7 @@ function initializeAllCollectionCards() {
             type: 'prophet', 
             rarity: p.id === 24 ? 'mythic' : (p.id <= 6 ? 'legendary' : 'rare'), 
             story: p.story,
-            image: `https://raw.githubusercontent.com/Mgmdov/Kunmusliman/main/images/prophets/${p.id}.png`,
+            image: null, // картинок пророков в репозитории нет — используется emoji
             condition: `prophet_${p.id}`, 
             conditionText: `Открыть пророка ${p.name}` 
         });
@@ -707,27 +707,34 @@ console.log('💡 Для добавления карточек Джума вып
         });
     }
     
+    // Проверка облака перед записью: не чаще раза в минуту (раньше — лишнее чтение на каждое сохранение).
+    let lastCloudCheck = 0, cloudResyncing = false;
+    const CLOUD_CHECK_MS = 60 * 1000;
+
     async function saveUserData() { 
         saveLocalBackup(); 
         if (!currentUser) return; 
         try { 
             ensureFullDataStructure();
             
-            // ✅ ПРОВЕРЯЕМ, ЧТО МЫ НЕ СОХРАНЯЕМ МЕНЬШЕ ДАННЫХ, ЧЕМ ЕСТЬ В ОБЛАКЕ
-            const cloudDoc = await db.collection('users').doc(currentUser.uid).get();
-            if (cloudDoc.exists) {
-                const cloudData = cloudDoc.data();
-                
-                // Если облачный XP значительно больше локального — данные в облаке новее
-                if ((cloudData.xp || 0) > (userData.xp || 0) + 100) {
-                    console.warn('⚠️ Облачные данные содержат больше XP! Отмена сохранения.');
-                    return;
-                }
-                
-                // Если облачные страницы Корана значительно больше
-                if ((cloudData.khatm?.readPages || 0) > (userData.khatm?.readPages || 0) + 20) {
-                    console.warn('⚠️ Облачные данные содержат больше страниц! Отмена сохранения.');
-                    return;
+            // ✅ НЕ ЗАТИРАЕМ ОБЛАКО, ЕСЛИ ТАМ БОЛЬШЕ ПРОГРЕССА (например, с другого устройства)
+            if (Date.now() - lastCloudCheck > CLOUD_CHECK_MS) {
+                const cloudDoc = await db.collection('users').doc(currentUser.uid).get();
+                lastCloudCheck = Date.now();
+                if (cloudDoc.exists) {
+                    const cloudData = cloudDoc.data();
+                    const cloudAhead = (cloudData.xp || 0) > (userData.xp || 0) + 100
+                        || (cloudData.khatm?.readPages || 0) > (userData.khatm?.readPages || 0) + 20;
+                    if (cloudAhead) {
+                        // Раньше сохранение молча отменялось до перезапуска приложения.
+                        // Теперь подтягиваем облако (берётся максимум по прогрессу) и сохраняем результат.
+                        if (!cloudResyncing) {
+                            cloudResyncing = true;
+                            console.warn('☁️ В облаке больше прогресса — объединяем данные с другого устройства');
+                            try { await loadUserData(); } finally { cloudResyncing = false; }
+                        }
+                        return;
+                    }
                 }
             }
             
@@ -735,7 +742,9 @@ console.log('💡 Для добавления карточек Джума вып
             userData.lastModified = firebase.firestore.FieldValue.serverTimestamp();
             
             await db.collection('users').doc(currentUser.uid).set(userData, { merge: true }); 
-        } catch (e) {} 
+        } catch (e) {
+            console.warn('⚠️ Не удалось сохранить данные в облако:', e && (e.code || e.message || e));
+        } 
     }
 
     function unlockCardIfNotHave(cardId) {

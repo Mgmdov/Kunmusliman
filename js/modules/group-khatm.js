@@ -30,21 +30,26 @@
   /* ---------- распределение страниц ---------- */
   function distribute(order) {
     var n = Math.max(1, order.length), base = Math.floor(TP / n), extra = TP % n, p = 1, out = {};
-    order.forEach(function (uid, i) { var size = base + (i < extra ? 1 : 0); out[uid] = [[p, p + size - 1]]; p += size; });
+    order.forEach(function (uid, i) { var size = base + (i < extra ? 1 : 0); out[uid] = [rng(p, p + size - 1)]; p += size; });
     return out;
   }
+  // Firestore не поддерживает вложенные массивы, поэтому диапазон хранится как {s, e}.
+  // rs()/re() читают и новый формат, и старый [s, e] (из локального кэша).
+  function rng(a, b) { return { s: a, e: b }; }
+  function rs(r) { return Array.isArray(r) ? r[0] : r.s; }
+  function re(r) { return Array.isArray(r) ? r[1] : r.e; }
   function toRanges(pages) {
     pages = pages.slice().sort(function (a, b) { return a - b; });
     var r = [], s = null, prev = null;
-    pages.forEach(function (x) { if (s === null) { s = prev = x; } else if (x === prev + 1) prev = x; else { r.push([s, prev]); s = prev = x; } });
-    if (s !== null) r.push([s, prev]); return r;
+    pages.forEach(function (x) { if (s === null) { s = prev = x; } else if (x === prev + 1) prev = x; else { r.push(rng(s, prev)); s = prev = x; } });
+    if (s !== null) r.push(rng(s, prev)); return r;
   }
-  function expand(ranges) { var o = []; (ranges || []).forEach(function (r) { for (var p = r[0]; p <= r[1]; p++) o.push(p); }); return o; }
+  function expand(ranges) { var o = []; (ranges || []).forEach(function (r) { for (var p = rs(r), end = re(r); p <= end; p++) o.push(p); }); return o; }
   function myPages(g, uid) { return expand((g.assign || {})[uid]); }
   function doneOf(g, uid) { return ((g.members || {})[uid] || {}).done || []; }
   function totalDone(g) { var s = 0; Object.keys(g.members || {}).forEach(function (u) { s += doneOf(g, u).length; }); return s; }
   function nextPage(g, uid) { var d = doneOf(g, uid); return myPages(g, uid).find(function (p) { return d.indexOf(p) < 0; }); }
-  function rangeText(rs) { return (rs || []).map(function (r) { return r[0] === r[1] ? r[0] : r[0] + '–' + r[1]; }).join(', '); }
+  function rangeText(rs) { return (rs || []).map(function (r) { return rs(r) === re(r) ? rs(r) : rs(r) + '–' + re(r); }).join(', '); }
   window.GroupKhatmMath = { distribute: distribute, toRanges: toRanges, expand: expand };
 
   /* ---------- оболочка ---------- */

@@ -1,0 +1,141 @@
+rules_version = '2';
+
+// Правила доступа Firestore для Kunmusliman.
+// Деплой: firebase deploy --only firestore:rules --project muslim-tracker-2d567
+// Перед деплоем проверьте в эмуляторе или в Rules Playground консоли Firebase.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() { return request.auth != null; }
+    function isUser(uid) { return signedIn() && request.auth.uid == uid; }
+    function registered() {
+      return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+    function shortStr(v, max) { return v is string && v.size() <= max; }
+    function optNum(d, k, max) {
+      return !(k in d) || (d[k] is number && d[k] >= 0 && d[k] <= max);
+    }
+
+    // ---------- профиль пользователя (полные данные прогресса) ----------
+    match /users/{uid} {
+      allow read, write: if isUser(uid);
+
+      // Заявки в друзья: документ users/{кому}/friend_requests/{от кого}
+      match /friend_requests/{fromUid} {
+        allow read, delete: if isUser(uid);
+        allow create, update: if isUser(fromUid) && fromUid != uid
+          && request.resource.data.keys().hasOnly(['from', 'name', 'avatar', 'ts', 'status'])
+          && request.resource.data.from == fromUid
+          && shortStr(request.resource.data.name, 40)
+          && shortStr(request.resource.data.avatar, 16)
+          && request.resource.data.status == 'pending';
+      }
+
+      // Список друзей. Создать запись можно только при наличии встречной заявки:
+      //  - владелец списка принимает заявку от friendUid;
+      //  - либо friendUid принимает заявку от владельца и пишет себя в его список.
+      match /friends/{friendUid} {
+        allow read: if isUser(uid);
+        allow delete: if isUser(uid) || isUser(friendUid);
+        allow create: if request.resource.data.keys().hasOnly(['uid', 'ts'])
+          && request.resource.data.uid == friendUid
+          && (
+            (isUser(uid) && exists(/databases/$(database)/documents/users/$(uid)/friend_requests/$(friendUid)))
+            || (isUser(friendUid) && exists(/databases/$(database)/documents/users/$(friendUid)/friend_requests/$(uid)))
+          );
+      }
+    }
+
+    // ---------- публичный рейтинг ----------
+    // Внимание: значения всё ещё присылает клиент. Правила отсекают мусор и
+    // абсурдные числа, но честный рейтинг требует пересчёта на сервере (Cloud Functions).
+    function validLeaderboard(d) {
+      return shortStr(d.name, 40) && d.name.size() >= 1
+        && shortStr(d.avatar, 16)
+        && !d.name.matches('.*[<>].*')
+        && optNum(d, 'xp', 50000000)
+        && optNum(d, 'stars', 10000000)
+        && optNum(d, 'khatms', 10000)
+        && optNum(d, 'streak', 40000)
+        && optNum(d, 'level', 100000)
+        && optNum(d, 'cards', 100000)
+        && optNum(d, 'zikr', 1000000000)
+        && optNum(d, 'pages', 10000000)
+        && !d.name.matches('.*@.*[.].*')
+        && (!('hidden' in d) || d.hidden is bool);
+    }
+    match /leaderboard/{uid} {
+      allow read: if signedIn();
+      allow delete: if isUser(uid);
+      allow create, update: if isUser(uid) && validLeaderboard(request.resource.data);
+    }
+
+    // ---------- уникальные ники: nicknames/{ключ} = {uid, nick} ----------
+    match /nicknames/{key} {
+      allow read: if signedIn();
+      allow create: if registered()
+        && request.resource.data.keys().hasOnly(['uid', 'nick'])
+        && request.resource.data.uid == request.auth.uid
+        && shortStr(request.resource.data.nick, 20);
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && shortStr(request.resource.data.nick, 20);
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // ---------- групповой хатм ----------
+    function canCreateGroup() {
+      return registered()
+        && request.resource.data.creator == request.auth.uid
+        && request.resource.data.memberOrder == [request.auth.uid]
+        && request.resource.data.maxMembers is int
+        && request.resource.data.maxMembers >= 2 && request.resource.data.maxMembers <= 30
+        && shortStr(request.resource.data.name, 80);
+    }
+    function canUpdateGroup() {
+      let before = resource.data;
+      let after = request.resource.data;
+      let me = request.auth.uid;
+      let oldOrder = before.get('memberOrder', []);
+      let newOrder = after.get('memberOrder', []);
+      let membersDiff = after.get('members', {}).diff(before.get('members', {})).affectedKeys();
+      return registered()
+        && after.creator == before.creator
+        && after.get('maxMembers', 30) == before.get('maxMembers', 30)
+        // в объекте members каждый меняет только свою запись
+        && membersDiff.hasOnly([me])
+        && (
+          // уже участник: отмечает страницы, запускает/завершает хатм или выходит
+          (me in oldOrder && (
+            newOrder == oldOrder
+            || (newOrder.size() == oldOrder.size() - 1 && !(me in newOrder) && oldOrder.hasAll(newOrder))
+          ))
+          // вступление: только добавить себя в открытую группу, пока есть места
+          || (!(me in oldOrder)
+            && before.get('status', 'open') == 'open'
+            && me in newOrder
+            && newOrder.size() == oldOrder.size() + 1
+            && newOrder.hasAll(oldOrder)
+            && newOrder.size() <= before.get('maxMembers', 30)
+            && after.diff(before).affectedKeys().hasOnly(['memberOrder', 'members']))
+        );
+    }
+    match /khatm_groups/{code} {
+      allow read: if signedIn();
+      allow create: if canCreateGroup();
+      allow update: if canUpdateGroup();
+      allow delete: if signedIn() && resource.data.creator == request.auth.uid;
+    }
+    match /khatm_rooms/{code} {
+      allow read: if signedIn();
+      allow create: if canCreateGroup();
+      allow update: if canUpdateGroup();
+      allow delete: if signedIn() && resource.data.creator == request.auth.uid;
+    }
+
+    // Всё остальное закрыто по умолчанию.
+  }
+}
