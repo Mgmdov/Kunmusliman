@@ -191,7 +191,9 @@ test('clipboard failure opens manual copy instead of reporting success', async (
   const ctx = { location:{origin:'https://example.test',pathname:'/app/'}, navigator:{clipboard:{
     async writeText(){throw Error('Clipboard permission denied');}
   }}, toast:x=>toasts.push(x), prompt:(_,text)=>manual.push(text) };
-  vm.runInNewContext(body, ctx);
+  ctx.window=ctx;
+  const helper=src.split('\n').find(line=>line.includes('function publicText('));
+  vm.runInNewContext(helper+'\n'+body, ctx);
   await ctx.invite({name:'Тест',code:'123456'});
   assert.equal(toasts.length,0);
   assert.match(manual[0], /https:\/\/example\.test\/app\/\?room=123456/);
