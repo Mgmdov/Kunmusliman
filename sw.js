@@ -1,5 +1,5 @@
 /* Kunmusliman v39: Quran card rewards, companion stories and live worship counters. */
-const CACHE_NAME = 'kunmusliman-v64-avatar-shop';
+const CACHE_NAME = 'kunmusliman-v65-sira-chapters';
 const APP_SHELL = [
   './',
   './index.html',

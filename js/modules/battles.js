@@ -7,7 +7,15 @@ const prophetStorySections = {
     medina: 'prophetMedina',
     farewell: 'prophetFarewell'
 };
+const prophetStoryCompleteId = 'prophet_story';
+const prophetStoryChapterId = name => 'prophet_story:' + name;
+let activeProphetStoryTab = 'early';
+function alreadyReadProphetChapter(key, progress = userData.readEducationalStories || []) {
+    return progress.includes(prophetStoryCompleteId) || progress.includes(prophetStoryChapterId(key));
+}
 function setProphetStoryTab(tabName) {
+    if (!Object.hasOwn(prophetStorySections, tabName)) return;
+    activeProphetStoryTab = tabName;
     prophetStoryTabs.forEach(t => {
         const active = t.dataset.prophetTab === tabName;
         t.classList.toggle('active', active);
@@ -17,63 +25,60 @@ function setProphetStoryTab(tabName) {
         const section = document.getElementById(id);
         if (section) section.style.display = key === tabName ? 'block' : 'none';
     });
+    updateProphetStoryReadButton();
 }
 prophetStoryTabs.forEach(tab => tab.addEventListener('click', () => setProphetStoryTab(tab.dataset.prophetTab)));
 
 function updateProphetStoryReadButton() {
+    const progress = userData.readEducationalStories || [];
+    prophetStoryTabs.forEach(tab => {
+        const read = alreadyReadProphetChapter(tab.dataset.prophetTab, progress);
+        tab.classList.toggle('prophet-chapter-read', read);
+        if (!tab.dataset.chapterLabel && tab.textContent) tab.dataset.chapterLabel = tab.textContent.trim();
+        if (tab.dataset.chapterLabel) tab.textContent = tab.dataset.chapterLabel + (read ? ' ✓' : '');
+    });
     const button = document.getElementById('markProphetStoryRead');
     if (!button) return;
-    const isRead = (userData.readEducationalStories || []).includes('prophet_story');
+    const isRead = alreadyReadProphetChapter(activeProphetStoryTab, progress);
+    const total = Object.keys(prophetStorySections).length;
+    const done = Object.keys(prophetStorySections).filter(key => alreadyReadProphetChapter(key, progress)).length;
     button.classList.toggle('prophet-story-read', isRead);
     button.classList.toggle('secondary', !isRead);
     button.classList.toggle('success', isRead);
     button.disabled = isRead;
-    button.innerHTML = isRead
-        ? '<i class="fas fa-check-circle"></i> Прочитано'
-        : '<i class="fas fa-check-circle"></i> Отметить как прочитанное';
+    button.innerHTML = '<i class="fas fa-check-circle"></i> ' +
+        (isRead ? 'Прочитано' : 'Отметить как прочитанное') + ' · ' + done + ' / ' + total;
 }
-
-// Первый клик открывает полную историю. Отметка о прочтении ставится только после
-// отдельного подтверждения внизу прочитанного материала.
-function openProphetStoryReadModal() {
-    const old = document.getElementById('prophetStoryReadOverlay');
-    if (old) old.remove();
-    const sections = Object.values(prophetStorySections).map(id => document.getElementById(id)).filter(Boolean);
-    const storyHtml = sections.map(section => `<section class="prophet-read-section">${section.innerHTML}</section>`).join('');
-    const overlay = document.createElement('div');
-    overlay.id = 'prophetStoryReadOverlay';
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:10000000;background:rgba(3,8,12,.98);overflow-y:auto;padding:22px 16px 34px;box-sizing:border-box;color:#eee8d8;';
-    overlay.innerHTML = `<div style="max-width:720px;margin:0 auto;"><button type="button" class="ios-button secondary" onclick="document.getElementById('prophetStoryReadOverlay')?.remove()">← Назад</button><div style="text-align:center;margin:22px 0 18px;color:#e5c56b;letter-spacing:2px;font-size:12px;">السِّيرَة النَّبَوِيَّة</div><h2 style="text-align:center;color:#f4d77b;margin:0 0 24px;">Полная история Пророка Мухаммада ﷺ</h2><div class="prophet-read-story">${storyHtml}</div><div style="position:sticky;bottom:0;padding:16px 0 4px;background:linear-gradient(180deg,transparent,#07100d 24%);"><button type="button" id="confirmProphetStoryRead" class="ios-button" style="width:100%;background:linear-gradient(135deg,#b88a25,#f5d878);color:#171006;font-weight:700;">Я прочитал историю — получить особую карточку</button></div></div>`;
-    document.body.appendChild(overlay);
-    document.getElementById('confirmProphetStoryRead').addEventListener('click', completeProphetStoryRead);
-}
-function completeProphetStoryRead() {
-    userData.readEducationalStories ||= [];
-    if (userData.readEducationalStories.includes('prophet_story')) {
-        document.getElementById('prophetStoryReadOverlay')?.remove();
-        updateProphetStoryReadButton();
-        return;
-    }
-    userData.readEducationalStories.push('prophet_story');
-    unlockCardIfNotHave('prophet_story');
+function completeProphetStoryIfReady() {
+    const progress = userData.readEducationalStories || [];
+    if (progress.includes(prophetStoryCompleteId) ||
+        !Object.keys(prophetStorySections).every(key => progress.includes(prophetStoryChapterId(key)))) return false;
+    progress.push(prophetStoryCompleteId);
+    unlockCardIfNotHave(prophetStoryCompleteId);
     if (typeof window.awardStars === 'function') window.awardStars(5, 'Изучение истории Пророка ﷺ', 'story:prophet:complete');
     if (typeof addXP === 'function') addXP(200);
-    if (typeof showNotification === 'function') showNotification('История изучена. Да вознаградит вас Аллах!');
-    if (typeof showFirework === 'function') showFirework('ﷺ');
-    document.getElementById('prophetStoryReadOverlay')?.remove();
+    if (typeof showNotification === 'function') showNotification('Все главы изучены. Особая карточка открыта!');
+    if (typeof checkAllAchievements === 'function') checkAllAchievements();
+    return true;
+}
+function markActiveProphetChapterRead() {
+    if (alreadyReadProphetChapter(activeProphetStoryTab)) return;
+    userData.readEducationalStories ||= [];
+    userData.readEducationalStories.push(prophetStoryChapterId(activeProphetStoryTab));
+    completeProphetStoryIfReady();
     updateProphetStoryReadButton();
     if (typeof saveUserData === 'function') saveUserData();
-    if (typeof renderCollection === 'function') renderCollection();
-    if (typeof checkAllAchievements === 'function') checkAllAchievements();
 }
-document.getElementById('markProphetStoryRead')?.addEventListener('click', openProphetStoryReadModal);
+document.getElementById('markProphetStoryRead')?.addEventListener('click', markActiveProphetChapterRead);
 
-// Восстановление выбранной вкладки и статуса прочтения после открытия приложения.
 setProphetStoryTab('early');
-setTimeout(updateProphetStoryReadButton, 350);
 window.addEventListener('kun:entry-ready', () => {
+    // Restore legacy completion without XP or stars, and complete a set of
+    // five chapters that may have come together during account sync.
+    const progress = userData.readEducationalStories || [];
+    if (progress.includes(prophetStoryCompleteId)) unlockCardIfNotHave(prophetStoryCompleteId);
+    else if (completeProphetStoryIfReady() && typeof saveUserData === 'function') saveUserData();
     updateProphetStoryReadButton();
-    if (userData.readEducationalStories?.includes('prophet_story')) unlockCardIfNotHave('prophet_story');
 });
 
 // ========== ЛОГИКА БИТВ ==========
