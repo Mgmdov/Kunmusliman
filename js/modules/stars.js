@@ -1,3 +1,16 @@
+// Совпадает с источниками открытых карточек в экране коллекции.
+function collectionOwnedCardIds() {
+    const list = value => Array.isArray(value) ? value : [];
+    const keys = value => value && typeof value === 'object' && !Array.isArray(value) ? Object.keys(value) : [];
+    const eggs = userData.easterEggs;
+    return new Set([
+        ...list(userData.unlockedCards),
+        ...list(userData.jumaCards).map(c => typeof c === 'string' ? c : c?.id),
+        ...keys(userData.chestCards),
+        ...keys(eggs).filter(id => eggs[id])
+    ].filter(id => typeof id === 'string' && id.length > 0));
+}
+
 // ========== БАЗОВЫЕ ДОСТИЖЕНИЯ (ВСЕ ТВОИ + НОВЫЕ) ==========
 let BASE_ACHIEVEMENTS = [
     // ===== ТВОИ СУЩЕСТВУЮЩИЕ =====
@@ -53,9 +66,9 @@ let BASE_ACHIEVEMENTS = [
     { id: 'pages1000', category: 'khatm', title: '📖 Чтец', desc: 'Прочитать 1000 страниц', icon: '📖', xp: 1500, check: () => (userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0) >= 1000, current: () => Math.min(userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0, 1000), target: 1000 },
     { id: 'pages5000', category: 'khatm', title: '📚 Библиотека', desc: 'Прочитать 5000 страниц', icon: '📚', xp: 3000, check: () => (userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0) >= 5000, current: () => Math.min(userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0, 5000), target: 5000 },
     { id: 'pages10000', category: 'khatm', title: '🎓 Учёный', desc: 'Прочитать 10000 страниц', icon: '🎓', xp: 5000, check: () => (userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0) >= 10000, current: () => Math.min(userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0, 10000), target: 10000 },
-    { id: 'collection50', category: 'collection', title: '📜 Свиток', desc: 'Собрать 50 карточек', icon: '📜', xp: 1000, check: () => (userData.unlockedCards?.length || 0) >= 50, current: () => Math.min(userData.unlockedCards?.length || 0, 50), target: 50 },
-    { id: 'collection100', category: 'collection', title: '🏛️ Музей', desc: 'Собрать 100 карточек', icon: '🏛️', xp: 2500, check: () => (userData.unlockedCards?.length || 0) >= 100, current: () => Math.min(userData.unlockedCards?.length || 0, 100), target: 100 },
-    { id: 'collection200', category: 'collection', title: '🎴 Коллекционер', desc: 'Собрать 200 карточек', icon: '🎴', xp: 5000, check: () => (userData.unlockedCards?.length || 0) >= 200, current: () => Math.min(userData.unlockedCards?.length || 0, 200), target: 200 },
+    { id: 'collection50', category: 'collection', title: '📜 Свиток', desc: 'Собрать 50 карточек', icon: '📜', xp: 1000, check: () => collectionOwnedCardIds().size >= 50, current: () => Math.min(collectionOwnedCardIds().size, 50), target: 50 },
+    { id: 'collection100', category: 'collection', title: '🏛️ Музей', desc: 'Собрать 100 карточек', icon: '🏛️', xp: 2500, check: () => collectionOwnedCardIds().size >= 100, current: () => Math.min(collectionOwnedCardIds().size, 100), target: 100 },
+    { id: 'collection200', category: 'collection', title: '🎴 Коллекционер', desc: 'Собрать 200 карточек', icon: '🎴', xp: 5000, check: () => collectionOwnedCardIds().size >= 200, current: () => Math.min(collectionOwnedCardIds().size, 200), target: 200 },
     { id: 'quiz10streak', category: 'quiz', title: '⚡ Молниеносный', desc: '10 правильных ответов подряд', icon: '⚡', xp: 1000, check: () => (userData.quizStreak || 0) >= 10, current: () => Math.min(userData.quizStreak || 0, 10), target: 10 },
     { id: 'quiz50streak', category: 'quiz', title: '🧠 Эрудит', desc: '50 правильных ответов подряд', icon: '🧠', xp: 3000, check: () => (userData.quizStreak || 0) >= 50, current: () => Math.min(userData.quizStreak || 0, 50), target: 50 },
     { id: 'quiz100streak', category: 'quiz', title: '🏆 Чемпион', desc: '100 правильных ответов подряд', icon: '🏆', xp: 5000, check: () => (userData.quizStreak || 0) >= 100, current: () => Math.min(userData.quizStreak || 0, 100), target: 100 },
@@ -69,7 +82,7 @@ let BASE_ACHIEVEMENTS = [
     // ===== ПЕРВЫЕ ШАГИ: мягкое знакомство с возможностями приложения =====
     { id: 'firstAzkar', category: 'azkar', title: '🌅 Первые азкары', desc: 'Отметить хотя бы один утренний или вечерний зикр', icon: '🌅', xp: 40, check: () => Object.values(userData.azkarChecks?.morning || {}).some(Boolean) || Object.values(userData.azkarChecks?.evening || {}).some(Boolean), current: () => (Object.values(userData.azkarChecks?.morning || {}).some(Boolean) || Object.values(userData.azkarChecks?.evening || {}).some(Boolean)) ? 1 : 0, target: 1 },
     { id: 'firstSalawat', category: 'salawat', title: '🌹 Первый салават', desc: 'Прочитать первый салават', icon: '🌹', xp: 40, check: () => (userData.totalSalawat || 0) >= 1, current: () => Math.min(userData.totalSalawat || 0, 1), target: 1 },
-    { id: 'firstCard', category: 'collection', title: '🎴 Первая карточка', desc: 'Получить первую карточку в коллекцию', icon: '🎴', xp: 60, check: () => (userData.unlockedCards?.length || 0) + (userData.jumaCards?.length || 0) >= 1, current: () => Math.min((userData.unlockedCards?.length || 0) + (userData.jumaCards?.length || 0), 1), target: 1 },
+    { id: 'firstCard', category: 'collection', title: '🎴 Первая карточка', desc: 'Получить первую карточку в коллекцию', icon: '🎴', xp: 60, check: () => collectionOwnedCardIds().size >= 1, current: () => Math.min(collectionOwnedCardIds().size, 1), target: 1 },
     { id: 'firstBattleRead', category: 'battles', title: '📚 Первое знакомство с историей', desc: 'Открыть одну историческую статью', icon: '📚', xp: 50, check: () => (userData.battlesRead?.length || 0) >= 1, current: () => Math.min(userData.battlesRead?.length || 0, 1), target: 1 },
     { id: 'firstQuiz', category: 'quiz', title: '🧠 Первый ответ', desc: 'Дать первый правильный ответ в викторине', icon: '🧠', xp: 40, check: () => (userData.quizStats?.correct || 0) >= 1, current: () => Math.min(userData.quizStats?.correct || 0, 1), target: 1 },
     { id: 'firstFast', category: 'fasting', title: '🌙 Первый день поста', desc: 'Отметить один день поста', icon: '🌙', xp: 50, check: () => (userData.fasting?.total || 0) >= 1, current: () => Math.min(userData.fasting?.total || 0, 1), target: 1 },
@@ -210,7 +223,7 @@ function renderAchievements() {
         const title = String(ach.title).replace(/^[^A-Za-zА-Яа-яЁё0-9]+/, '').trim() || ach.title;
         const star = ACHIEVEMENT_STAR_REWARDS[ach.id] || 45;
         const pct = Math.floor(progress);
-        h += `<article class="ach-row ${isUnlocked ? 'is-unlocked' : (pct === 0 ? 'is-new' : '')}" style="--c1:${col[0]};--c2:${col[1]}" onclick="showAchievementStory('${ach.id}')">
+        h += `<article class="ach-row ${isUnlocked ? 'is-unlocked' : (pct === 0 ? 'is-new' : '')}" style="--c1:${col[0]};--c2:${col[1]}" onclick="showAchievementRewardDetails('${ach.id}')">
             <div class="ach-badge"><span>${ach.icon}</span>${isUnlocked ? '<i class="ach-check">✓</i>' : ''}</div>
             <div class="ach-main">
                 <div class="ach-top"><b>${title}</b><em>${isUnlocked ? 'Получено' : pct + '%'}</em></div>
@@ -225,7 +238,7 @@ function renderAchievements() {
 }
 function updateAchievementsBadge() { const unlocked = userData.achievements?.length || 0; const badge = document.getElementById('achievementsBadge'); if (badge) badge.textContent = unlocked; }
 
-function showAchievementStory(id) {
+function showAchievementRewardDetails(id) {
     const ach = ALL_ACHIEVEMENTS_FULL.find(a => a.id === id); if (!ach) return;
     const isUnlocked = (userData.achievements || []).includes(id);
     const card = ACHIEVEMENT_CARDS[id];
@@ -239,6 +252,23 @@ function showAchievementStory(id) {
 
 function checkAllAchievements() {
     const unlocked = (userData.achievements ||= []); let changed = false;
+    // В старых профилях достижение могло сохраниться раньше его карточки.
+    // Довосстанавливаем только карточку, не вызывая повторно выдачу наград.
+    if (unlocked.length) {
+        const earned = new Set(unlocked);
+        const owned = collectionOwnedCardIds();
+        for (const ach of ALL_ACHIEVEMENTS_FULL) {
+            const card = ACHIEVEMENT_CARDS[ach.id];
+            if (card && earned.has(ach.id) && !owned.has(card.id)) {
+                if (!Array.isArray(userData.unlockedCards)) userData.unlockedCards = [];
+                userData.unlockedCards.push(card.id);
+                owned.add(card.id);
+                changed = true;
+            }
+        }
+        if (changed && typeof updateCollectionBadge === 'function') updateCollectionBadge();
+    }
+
     ALL_ACHIEVEMENTS_FULL.forEach(a => { 
         if (!unlocked.includes(a.id) && a.check()) { 
             userData.achievements.push(a.id); 

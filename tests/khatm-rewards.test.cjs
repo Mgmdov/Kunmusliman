@@ -219,3 +219,63 @@ test('guest notices distinguish a real reading star from login-only daily-task r
   ctx.completeDailyTask('read_quran');
   assert.deepEqual(rewards,['read_quran']);
 });
+
+function achievementApp(overrides = {}) {
+  const { ctx, userData, stars } = app();
+  const elements = new Map(), renders = [], earnedXP = [], opened = [];
+  Object.assign(userData, {achievements:[], unlockedCards:[], ...overrides});
+  ctx.SURA_NAMES_RU = Array.from({length:114}, (_,i)=>'Сура '+(i+1));
+  ctx.PROPHETS_DATA = [];
+  ctx.BATTLE_DATA = [{id:'test-battle'}];
+  ctx.ALL_CARDS = [];
+  ctx.addXP = n => earnedXP.push(n);
+  ctx.saveUserData = () => renders.push('save');
+  ctx.renderCollection = () => renders.push('collection');
+  ctx.showCardStory = (...args) => opened.push(args);
+  for (const id of ['storyIcon','storyTitle','storyText','storyModal','openAchievementCardBtn','achievementsList']) elements.set(id,{style:{}});
+  ctx.document.getElementById = id => elements.get(id) || null;
+  ctx.document.querySelectorAll = () => [];
+  const source = fs.readFileSync(path.join(__dirname, '../js/modules/stars.js'), 'utf8');
+  vm.runInContext(source,ctx);
+  ctx.setTimeout = cb => cb();
+  return {ctx,userData,stars,earnedXP,renders,elements,opened};
+}
+
+test('collection goals count chest, Friday and secret cards without counting duplicates', () => {
+  const {ctx,userData} = achievementApp({
+    unlockedCards: Array.from({length:47}, (_,i)=>'card'+i),
+    jumaCards:[{id:'friday'},{id:'card0'}],
+    chestCards:{chest:{count:4},card1:{count:3}},
+    easterEggs:{secret:true, locked:false}
+  });
+  assert.equal(vm.runInContext("ALL_ACHIEVEMENTS_FULL.find(a=>a.id==='collection50').current()",ctx),50);
+  assert.equal(vm.runInContext("ALL_ACHIEVEMENTS_FULL.find(a=>a.id==='collection50').check()",ctx),true);
+  userData.unlockedCards=[]; userData.jumaCards=[]; userData.easterEggs={};
+  assert.equal(vm.runInContext("ALL_ACHIEVEMENTS_FULL.find(a=>a.id==='firstCard').check()",ctx),true);
+});
+
+test('legacy flag restores its card only, and does not award XP or stars again', () => {
+  const {ctx,userData,stars,earnedXP,renders} = achievementApp({achievements:['firstPage','firstCard']});
+  ctx.checkAllAchievements();
+  assert.ok(userData.unlockedCards.includes('ach_firstPage'));
+  assert.ok(userData.unlockedCards.includes('ach_firstCard'));
+  assert.equal(renders.filter(x=>x==='save').length,1);
+  ctx.checkAllAchievements();
+  assert.equal(userData.unlockedCards.filter(x=>x==='ach_firstPage').length,1);
+  assert.equal(renders.filter(x=>x==='save').length,1);
+  assert.deepEqual(stars,[]); assert.deepEqual(earnedXP,[]);
+});
+
+test('achievement row opens its own details and shows a working card button', () => {
+  const {ctx,elements,opened} = achievementApp({achievements:['juz1']});
+  ctx.showAchievementStory=()=>{throw Error('Legacy renderer called');};
+  ctx.renderAchievements();
+  const row=elements.get('achievementsList').innerHTML;
+  const action=row.match(/onclick="([^"]*\('juz1'\))"/)?.[1];
+  assert.ok(action);
+  vm.runInContext(action,ctx);
+  assert.match(elements.get('storyText').innerHTML,/Достижение получено/);
+  assert.match(elements.get('storyText').innerHTML,/Открыть карточку/);
+  elements.get('openAchievementCardBtn').onclick();
+  assert.equal(opened[0][0],'ach_juz1');
+});
