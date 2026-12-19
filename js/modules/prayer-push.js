@@ -1,7 +1,7 @@
 (function(){
  'use strict';
- // The current public diagnostic does not expose this route. Keep hidden until the isolated backend is released.
- const API='https://kunmusliman-clock-diagnostic.vercel.app/api/prayer-subscription';
+ // Isolated pilot: the server accepts only the approved Firebase account.
+ const API='https://kunmusliman-prayer-owner-pilot.vercel.app/api/prayer-subscription';
  const KEY='__kun_prayer_push_v2', CACHE='kun-prayer-consent-v1';
  const scope=new URL('../../',document.currentScript.src).href;
  const consent=new URL('__kun_prayer_opt_in__',scope).href;
