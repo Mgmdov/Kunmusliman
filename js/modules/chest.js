@@ -210,18 +210,24 @@ function showChestOpening(card, chestType, isDuplicate = false, ownedCount = 1) 
     mythic:    { bg: 'radial-gradient(ellipse at center, #2a1048 0%, #0a0218 70%, #000 100%)', accent: '#c060ff', label: 'МИФИЧЕСКАЯ' }
   })[rarity];
 
-  // Этап 1: показать сундук, потом крышка открывается, потом карта
+  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+  const cardMarkup = renderChestCardLarge(card);
+
+  // The animation displays the previously awarded card; it does not draw or award again.
   overlay.innerHTML = `
     <div class="chest-opening-bg" style="background:${cfg.bg};"></div>
-    ${rarity === 'legendary' ? generateWaterParticles() : ''}
-    ${rarity === 'mythic' ? generateMythicStars() : ''}
+    ${!reduceMotion && rarity === 'legendary' ? generateWaterParticles() : ''}
+    ${!reduceMotion && rarity === 'mythic' ? generateMythicStars() : ''}
 
     <div class="chest-opening-content">
       <div class="chest-opening-stage chest-stage-shaking" id="chestOpeningStage">
-        <div class="chest-shake-wrapper">
-          <div class="chest-svg-large">${renderChestSVG(chestType.id)}</div>
-        </div>
-        <div class="chest-opening-hint">Открываем…</div>
+        ${reduceMotion ? '' : `
+          <div class="chest-shake-wrapper">
+            <div class="chest-svg-large">${renderChestSVG(chestType.id, true)}</div>
+          </div>
+          <div class="chest-flight-card" aria-hidden="true">${cardMarkup}</div>
+          <div class="chest-opening-hint">Открываем…</div>
+        `}
       </div>
     </div>
   `;
@@ -229,27 +235,20 @@ function showChestOpening(card, chestType, isDuplicate = false, ownedCount = 1) 
   document.body.appendChild(overlay);
   requestAnimationFrame(() => overlay.classList.add('active'));
 
-  // Сначала крышка сундука открывается, затем появляется выпавшая карта.
-  setTimeout(() => {
-    const stage = document.getElementById('chestOpeningStage');
+  // Local to this overlay: a stale timer must never reveal into another opening.
+  const currentStage = () => overlay.isConnected && !overlay.classList.contains('closing')
+    ? overlay.querySelector('#chestOpeningStage') : null;
+  const reveal = () => {
+    const stage = currentStage();
     if (!stage) return;
-    stage.classList.remove('chest-stage-shaking');
-    stage.classList.add('chest-stage-opening');
-    const chest = stage.querySelector('.chest-shake-wrapper');
-    if (chest) chest.classList.add('chest-opening-lid');
-  }, 1050);
-
-  setTimeout(() => {
-    const stage = document.getElementById('chestOpeningStage');
-    if (!stage) return;
-    stage.classList.remove('chest-stage-opening');
+    stage.classList.remove('chest-stage-shaking', 'chest-stage-opening', 'chest-stage-flight');
     stage.classList.add('chest-stage-revealed');
     stage.innerHTML = `
       <div class="chest-rarity-label" style="color:${cfg.accent};">${cfg.label}</div>
       <div class="chest-rarity-chance" style="color:${cfg.accent};">${chestOddsLabel(chestType, rarity)}</div>
 
       <div class="chest-card-wrapper">
-        ${renderChestCardLarge(card)}
+        ${cardMarkup}
       </div>
 
       <div class="chest-card-name" style="color:${cfg.accent};">${card.name}</div>
@@ -262,8 +261,64 @@ function showChestOpening(card, chestType, isDuplicate = false, ownedCount = 1) 
         <button class="chest-btn-primary" onclick="closeChestOpening();setTimeout(()=>window.openChestRoll(),300);">К сундукам</button>
       </div>
     `;
-  }, 1900);
+  };
+  if (reduceMotion) {
+    overlay.classList.add('chest-reduced-motion');
+    reveal();
+    return;
+  }
+  runChestOpeningMotion(currentStage, reveal);
 }
+
+function runChestOpeningMotion(currentStage, reveal) {
+  setTimeout(() => {
+    const stage = currentStage();
+    if (!stage) return;
+    stage.classList.remove('chest-stage-shaking');
+    const base = stage.querySelector('.cp-lid-base');
+    const lid = stage.querySelector('.cp-lid-layer');
+    if (base?.complete && base.naturalWidth && lid?.complete && lid.naturalWidth) {
+      stage.classList.add('chest-photo-layered');
+    }
+    stage.classList.add('chest-stage-opening');
+    stage.querySelector('.chest-shake-wrapper')?.classList.add('chest-opening-lid');
+  }, 650);
+  setTimeout(() => currentStage()?.classList.add('chest-stage-flight'), 1110);
+  setTimeout(reveal, 2020);
+}
+
+// Visual-only bridge for the Treasure Vault. Rewards have already been saved by its caller.
+window.animateTreasureChestReveal = function(type, rewards, onReveal) {
+  if (!['gold', 'emerald', 'sapphire'].includes(type) ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true) {
+    onReveal();
+    return;
+  }
+  const overlay = document.createElement('div');
+  overlay.className = 'chest-opening chest-vault-opening';
+  const card = rewards?.[0]?.card;
+  const cardMarkup = card ? renderChestCardLarge(card) : '';
+  overlay.innerHTML = `
+    <div class="chest-opening-bg" style="background:radial-gradient(ellipse at center,#211c36 0%,#090812 68%)"></div>
+    <div class="chest-opening-content">
+      <div class="chest-opening-stage chest-stage-shaking">
+        <div class="chest-shake-wrapper">
+          <div class="chest-svg-large">${renderChestSVG(type, true, true)}</div>
+        </div>
+        ${cardMarkup ? `<div class="chest-flight-card" aria-hidden="true">${cardMarkup}</div>` : ''}
+        <div class="chest-opening-hint">Открываем…</div>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+  requestAnimationFrame(() => { if (overlay.isConnected) overlay.classList.add('active'); });
+  runChestOpeningMotion(
+    () => overlay.isConnected ? overlay.querySelector('.chest-opening-stage') : null,
+    () => {
+      overlay.remove();
+      onReveal();
+    }
+  );
+};
 
 function chestOddsLabel(chestType, rarity) {
   const chance = Number((chestType.chances || {})[rarity] || 0);
@@ -503,9 +558,17 @@ console.log('📦 Модуль сундука загружен (4 типа)');
 
 
 // v53: сундуки на настоящих иллюстрациях + световая анимация открытия
-function renderChestSVG(type) {
-  const t = ['wooden', 'silver', 'gold', 'emerald'].indexOf(type) >= 0 ? type : 'wooden';
+function renderChestSVG(type, animatedLid = false, vault = false) {
+  const valid = vault ? ['gold', 'emerald', 'sapphire'] : ['wooden', 'silver', 'gold', 'emerald'];
+  const t = valid.includes(type) ? type : valid[0];
+  const art = 'images/chests/' + (vault ? '' : 'star-') + t + '.jpg';
+  const layerId = (vault ? 'vault-' : '') + t;
   let sparks = '';
   for (let i = 0; i < 14; i++) sparks += '<i style="--a:' + (i * 26 - 170) + 'deg;--d:' + (70 + (i * 37 % 90)) + 'px;--t:' + ((i % 5) * 0.06).toFixed(2) + 's"></i>';
-  return '<div class="chest-photo chest-photo-' + t + '"><img src="images/chests/star-' + t + '.jpg" alt="" draggable="false"><span class="cp-rays"></span><span class="cp-flash"></span><span class="cp-sparks">' + sparks + '</span></div>';
+  const layers = animatedLid
+    ? '<img class="cp-lid-base" src="images/chests/animation/' + layerId + '-opened.webp" alt="" draggable="false">' +
+      '<img class="cp-lid-layer" src="images/chests/animation/' + layerId + '-lid.webp" alt="" draggable="false">'
+    : '';
+  return '<div class="chest-photo chest-photo-' + t + '"><img class="cp-original" src="' + art + '" alt="" draggable="false">' +
+    layers + '<span class="cp-rays"></span><span class="cp-flash"></span><span class="cp-sparks">' + sparks + '</span></div>';
 }

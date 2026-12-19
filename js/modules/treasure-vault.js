@@ -32,7 +32,12 @@
     if(typeof window.awardStars==='function')window.awardStars(stars,'Награда: '+c.name,key);
     if(c.units&&typeof window.addArmyUnits==='function')window.addArmyUnits(c.units);
     if(c.spins){try{localStorage.setItem('fath_bonus_spins',String((parseInt(localStorage.getItem('fath_bonus_spins')||'0',10)||0)+c.spins));}catch(e){}}
-    save();render();showReward(c,{stars:stars,cards:cards});
+    save();render();
+    var res={stars:stars,cards:cards},shown=false;
+    var reveal=function(){if(!shown){shown=true;showReward(c,res);}};
+    if(typeof window.animateTreasureChestReveal==='function'){
+      try{window.animateTreasureChestReveal(c.id,cards,reveal);}catch(e){reveal();}
+    }else{reveal();}
   }
   function fmtW(w){var t=0,k;for(k in w)t+=w[k];return Object.keys(w).map(function(r){return {r:r,p:Math.round(w[r]*100/t)};});}
   function previewHtml(c){
