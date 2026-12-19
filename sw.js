@@ -1,5 +1,5 @@
 /* Kunmusliman v39: Quran card rewards, companion stories and live worship counters. */
-const CACHE_NAME = 'kunmusliman-v69-settings-assets2';
+const CACHE_NAME = 'kunmusliman-v69-admin-gift-receipt';
 const APP_SHELL = [
   './',
   './index.html',
@@ -150,7 +150,7 @@ self.addEventListener('install', event => {
       './js/modules/azan.js',
       './js/modules/v47-features.js',
       './js/modules/prayer-push.js',
-      './js/app.js',
+      './js/app.js?v=gift-receipt',
       './js/modules/army.js',
       './js/modules/azkar.js',
       './js/modules/battles-data.js',

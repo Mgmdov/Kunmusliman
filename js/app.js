@@ -334,7 +334,7 @@ const TOTAL_PAGES = 604;
     function saveProfileBackup(profile) {
         if (window.kunDeletingAccount) return;
         try {
-            const {email: _email, adminGiftStarsApplied: _ac, adminGiftSyncAt: _as, ...progressWithoutEmail} = userData;
+            const {email: _email, adminGiftSyncAt: _as, ...progressWithoutEmail} = userData;
             localStorage.setItem(profileBackupKey(profile), JSON.stringify(progressWithoutEmail));
         } catch (e) {}
     }
@@ -625,12 +625,13 @@ const TOTAL_PAGES = 604;
         const paid = avatarReceipts(profile);
         return Object.keys(receipts).reduce((sum, id) => sum + (paid[id] ? 0 : AVATAR_PRICES[id] || 0), 0);
     }
-    function giftStarsSeen(profile) {
+    function giftStarsSeen(profile, fallback = 0) {
         const amount = profile?.adminGiftStarsApplied;
-        return Number.isSafeInteger(amount) && amount >= 0 ? amount : 0;
+        return Number.isSafeInteger(amount) && amount >= 0 ? amount : fallback;
     }
-    function adjustedStarBalance(profile, receipts, credited) {
-        return Math.max(0,starBalance(profile) - pendingAvatarDebit(profile,receipts) + Math.max(0,credited-giftStarsSeen(profile)));
+    function adjustedStarBalance(profile, receipts, credited, missingReceipt = 0) {
+        return Math.max(0,starBalance(profile) - pendingAvatarDebit(profile,receipts) +
+            Math.max(0,credited-giftStarsSeen(profile,missingReceipt)));
     }
     function applyAdminGiftWallet(profile, wallet) {
         const amount = wallet?.stars, previous = giftStarsSeen(profile);
@@ -658,7 +659,9 @@ const TOTAL_PAGES = 604;
         const receipts = {...known, ...remoteReceipts};
         if (Object.keys(receipts).length) target.avatarPurchases = receipts;
         const credited = Math.max(giftStarsSeen(target),giftStarsSeen(remote));
-        const localNet = adjustedStarBalance({...target,avatarPurchases:known},receipts,credited);
+        // Legacy local backups omitted the receipt even when their balance
+        // already included the gift. Do not credit settled cloud gifts again.
+        const localNet = adjustedStarBalance({...target,avatarPurchases:known},receipts,credited,giftStarsSeen(remote));
         const remoteNet = adjustedStarBalance(remote,receipts,credited);
         if(credited) target.adminGiftStarsApplied=credited;
         target.stars ||= {};
@@ -727,7 +730,7 @@ const TOTAL_PAGES = 604;
             userData[key] = Math.max(local[key]||0, cloud[key]||0);
         }
         userData.stars ||= {};
-        const mergedWallet = {stars:{totalStars:starBalance(local)}, avatarPurchases:avatarReceipts(local),adminGiftStarsApplied:giftStarsSeen(local)};
+        const mergedWallet = {stars:{totalStars:starBalance(local)}, avatarPurchases:avatarReceipts(local),adminGiftStarsApplied:local.adminGiftStarsApplied};
         syncAvatarWallet(mergedWallet, cloud, true);
         userData.stars.totalStars = mergedWallet.stars.totalStars;
         if(giftStarsSeen(mergedWallet)) userData.adminGiftStarsApplied=giftStarsSeen(mergedWallet);
@@ -839,7 +842,7 @@ const TOTAL_PAGES = 604;
                     const receipts = avatarReceipts(cloud);
                     const timestamp = firebase.firestore.FieldValue.serverTimestamp();
                     const credited=Math.max(giftStarsSeen(userData),giftStarsSeen(cloud));
-                    const stars={...progress.stars,totalStars:adjustedStarBalance(userData,receipts,credited)};
+                    const stars={...progress.stars,totalStars:adjustedStarBalance(userData,receipts,credited,giftStarsSeen(cloud))};
                     const unlockedCards=[...new Set([cloud.unlockedCards,progress.unlockedCards].filter(Array.isArray).flat())];
                     // set(merge) recursively retains absent task keys; delete those
                     // from the previous day without replacing unrelated profile maps.
@@ -1102,9 +1105,19 @@ const TOTAL_PAGES = 604;
         saveLocalBackup();
     };
     // Экспорт Firebase для мультиплеер-модулей
-    window.kunApplyAdminGiftWallet = function(uid,wallet){
-        if(!currentUser||currentUser.isAnonymous||currentUser.uid!==uid||window.kunDeletingAccount||
-           !window.__kunEntryReady||window.__kunEntryUid!==uid) return false;
+    window.kunApplyAdminGiftWallet = async function(uid,wallet){
+        const canApply = () => currentUser && !currentUser.isAnonymous && currentUser.uid === uid &&
+            !window.kunDeletingAccount && window.__kunEntryReady && window.__kunEntryUid === uid;
+        if(!canApply())return false;
+        // First positive gift requires a known receipt. A legacy offline
+        // backup alone cannot prove that the server gift is still unclaimed.
+        if (Number.isSafeInteger(wallet?.stars) && wallet.stars > 0 && giftStarsSeen(userData, null) === null) {
+            try {
+                const doc = await db.collection('users').doc(uid).get({source:'server'});
+                if (!canApply() || !doc.exists) return false;
+                syncAvatarWallet(userData, doc.data(), true);
+            } catch (_) { return false; }
+        }
         if(!applyAdminGiftWallet(userData,wallet))return false;
         window.saveData();
         if(typeof updateCollectionBadge==='function') updateCollectionBadge();
