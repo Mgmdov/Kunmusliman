@@ -71,6 +71,7 @@ window.CHEST_CARDS = [
 {id:'ch64',arabic:'الْحَوْض',name:'Хавд',title:'Водоём Судного дня',rarity:'mythic',story:'Огромный бассейн, длина — месяц пути. Вода из Каусара. Верблюдица Пророка стоит у края. Некоторых ангелы будут отгонять: «Ты не знаешь, что они внесли после тебя».'},
 {id:'ch65',arabic:'الْمَقَام الْمَحْمُود',name:'Макам Махмуд',title:'Великое Заступничество',rarity:'mythic',story:'В Судный день все пророки откажутся заступаться. Мухаммад ﷺ падёт ниц под Троном. Аллах внушит слова хвалы, ещё не открытые. Знамя Хамда в его руке.'}
 ];
+if (window.kunVerifiedCard) window.CHEST_CARDS = window.CHEST_CARDS.map(window.kunVerifiedCard);
 // ===== 4 ТИПА СУНДУКОВ =====
 window.CHEST_TYPES = {
   wooden:{id:'wooden',name:'Деревянный',nameArabic:'صُنْدُوق',cost:50,color:'#8B5A2B',accentColor:'#f4d03f',description:'Шанс на любую карту',chances:{common:70,rare:25,epic:5,legendary:0,mythic:0}},

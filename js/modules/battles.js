@@ -110,8 +110,9 @@ window.openBattleHistoryFromArmy=function(campaignId){const battleId=CAMPAIGN_TO
 document.addEventListener('army:battle-unlocked',refreshBattleTabs);
 
 function renderBattleContent(battleId) {
-    const battle = BATTLE_CONTENT[battleId];
-    if (!battle) return;
+    const raw = BATTLE_CONTENT[battleId];
+    if (!raw) return;
+    const battle = window.kunVerifiedCard?.({id:"battle_"+battleId, ...raw}) || raw;
     
     const container = document.getElementById('battleContentContainer');
     const unlocked = isCampaignBattleUnlocked(battleId);
@@ -131,9 +132,10 @@ function renderBattleContent(battleId) {
     container.innerHTML = `
         ${image ? `<div class="battle-art" style="background-image:linear-gradient(0deg,rgba(7,12,10,.88),rgba(7,12,10,.08)),url('${image}')"></div>` : `<div class="battle-art battle-art-fallback has-scene">${window.armySceneFor ? window.armySceneFor(battleId) : battle.emoji}</div>`}
         <div class="battle-detail-heading"><span class="battle-detail-emoji">${battle.emoji}</span><div><h3>${battle.name}</h3><p>${battle.year}</p></div></div>
-        <div class="battle-story">${battle.story}</div>
+        <div class="battle-story">${battle.sources ? (window.kunEscapeCardFact?.(battle.story) || battle.story) : battle.story}</div>
+        ${window.kunCardSourcesHTML?.(battle) || ''}
         <div class="battle-result"><small>ИТОГ СОБЫТИЯ</small><strong>${battle.result}</strong></div>
-        <blockquote class="battle-ayah"><span>📖</span><div>${battle.ayah}</div></blockquote>
+        ${!battle.sources && battle.ayah ? `<blockquote class="battle-ayah"><span>📖</span><div>${battle.ayah}</div></blockquote>` : ''}
     `;
     
     const statusEl = document.getElementById('battleReadStatus');

@@ -196,6 +196,7 @@ window.openChestOfType = function(typeId) {
 
 // ========== АНИМАЦИЯ ОТКРЫТИЯ ==========
 function showChestOpening(card, chestType, isDuplicate = false, ownedCount = 1) {
+  card = window.kunVerifiedCard?.(card) || card;
   const rarity = card.rarity;
 
   const overlay = document.createElement('div');
@@ -253,7 +254,8 @@ function showChestOpening(card, chestType, isDuplicate = false, ownedCount = 1) 
 
       <div class="chest-card-name" style="color:${cfg.accent};">${card.name}</div>
       <div class="chest-card-title">${card.title || ''}</div>
-      <div class="chest-card-story">${card.story || ''}</div>
+      <div class="chest-card-story">${escapeChestText(card.story || '')}</div>
+      ${window.kunCardSourcesHTML?.(card) || ''}
       ${isDuplicate ? `<div class="chest-duplicate-note">Дубликат · теперь у вас ${ownedCount} коп. этой карточки</div>` : '<div class="chest-new-note">Новая карточка добавлена в коллекцию</div>'}
 
       <div class="chest-card-actions">
@@ -490,10 +492,12 @@ function rarityLabel(r) {
 
 // Показать карту в коллекции при нажатии
 window.showChestCardDetail = function(cardId) {
-  const card = (window.CHEST_CARDS || []).find(c => c.id === cardId)
+  let card = (window.CHEST_CARDS || []).find(c => c.id === cardId)
     || (typeof getAllCollectionCards === 'function' ? getAllCollectionCards() : (window.ALL_COLLECTION_CARDS || [])).find(c => c.id === cardId);
   if (!card) return;
-  const juma = window.JUMA_STORIES && window.JUMA_STORIES[card.id] ? window.JUMA_STORIES[card.id] : null;
+  card = window.kunVerifiedCard?.(card) || card;
+  const baseJuma = window.JUMA_STORIES?.[card.id];
+  const juma = baseJuma ? (window.kunVerifiedCard?.({id: card.id, ...baseJuma}) || baseJuma) : null;
   const story = juma?.story || card.story || 'История для этой карточки пока не добавлена.';
   const detailTitle = juma?.title || card.title || card.titleMeaning || '';
   const ayah = juma?.ayah || card.ayah || '';
@@ -520,6 +524,7 @@ window.showChestCardDetail = function(cardId) {
       <div class="chest-card-name" style="color:${cfg.accent};">${escapeChestText(card.name || 'Карточка')}</div>
       <div class="chest-card-title">${escapeChestText(detailTitle)}</div>
       <div class="chest-card-story">${escapeChestText(story)}</div>
+      ${window.kunCardSourcesHTML?.(juma || card) || ''}
       ${ayah ? `<div class="collection-card-source">${escapeChestText(ayah)}</div>` : ''}
       ${hadith ? `<div class="collection-card-source">${escapeChestText(hadith)}</div>` : ''}
       <div class="chest-card-actions"><button class="chest-btn-secondary" onclick="closeChestOpening()">Закрыть</button></div>

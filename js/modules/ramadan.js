@@ -145,7 +145,7 @@
         { id: 'ramWeek', title: '🕯️ Неделя Рамадана', desc: 'Держать 7 дней Рамадана', icon: '🕯️', xp: 250, t: 7, star: 70, rarity: 'rare' },
         { id: 'ramHalf', title: '🌓 Половина месяца', desc: 'Держать 15 дней Рамадана', icon: '🌓', xp: 600, t: 15, star: 150, rarity: 'epic' },
         { id: 'ramStreak', title: '🔗 Без пропусков', desc: '10 дней Рамадана подряд', icon: '🔗', xp: 500, t: 10, star: 120, rarity: 'epic', cur: function () { var r = R(), i = info(); return r && i ? streakFrom(r, i.len) : 0; } },
-        { id: 'ramQadr', title: '✨ Ночь Предопределения', desc: 'Держать пост 27-го дня Рамадана', icon: '✨', xp: 400, t: 1, star: 100, rarity: 'legendary', cur: function () { var r = R(); return r && r.days[27] ? 1 : 0; } },
+        { id: 'ramQadr', title: '✨ 27-й день Рамадана', desc: 'Отметить пост 27-го дня Рамадана', icon: '✨', xp: 400, t: 1, star: 100, rarity: 'legendary', cur: function () { var r = R(); return r && r.days[27] ? 1 : 0; } },
         { id: 'ramYears', title: '🏅 Верный месяцу', desc: 'Держать 60 дней Рамадана за всё время', icon: '🏅', xp: 1500, t: 60, star: 400, rarity: 'legendary', cur: totalFastedEver }
       ];
       defs.forEach(function (d) {

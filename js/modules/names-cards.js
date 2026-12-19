@@ -11,7 +11,7 @@ window.NAMES_ARABIC = {
 // Рендер золотой карточки имени в коллекции
 window.renderNamesCard = function(card, isOwned) {
   var arabic = window.NAMES_ARABIC[card.id] || '';
-  var isMilestone = card.id.match(/name\d{2,}/);
+  var isMilestone = /^name(?:10|15|20|25|30|40|50|60|70|75|80|90|99)$/.test(card.id);
   var isMythic = card.rarity === 'mythic';
   var lockClass = isOwned ? '' : 'names-card-locked';
   var milestoneClass = (isOwned && isMilestone) ? 'names-card-milestone' : '';
@@ -19,7 +19,7 @@ window.renderNamesCard = function(card, isOwned) {
 
   return '<div class="names-card-mini ' + lockClass + ' ' + milestoneClass + ' ' + mythicClass + '"' +
     ' onclick="' + (isOwned ? "window.showNamesCardDetail('" + card.id + "')" : '') + '">' +
-    '<div class="names-card-badge">ИМЯ АЛЛАХА</div>' +
+    '<div class="names-card-badge">' + (isMilestone ? 'ДОСТИЖЕНИЕ' : 'ИМЯ АЛЛАХА') + '</div>' +
     '<div class="names-card-arabic">' + arabic + '</div>' +
     '<div class="names-card-bottom">' +
       '<div class="names-card-name">' + card.name + '</div>' +
@@ -33,6 +33,7 @@ window.showNamesCardDetail = function(cardId) {
   var allCards = typeof getAllCollectionCards === 'function' ? getAllCollectionCards() : [];
   var card = allCards.find(function(c) { return c.id === cardId; });
   if (!card) return;
+  card = window.kunVerifiedCard?.(card) || card;
 
   var arabic = window.NAMES_ARABIC[cardId] || '';
   var overlay = document.createElement('div');
@@ -45,6 +46,7 @@ window.showNamesCardDetail = function(cardId) {
       '<div class="names-detail-name">' + card.name + '</div>' +
       '<div class="names-detail-meaning">' + (card.title || '') + '</div>' +
       '<div class="names-detail-story">' + (card.story || '') + '</div>' +
+      (window.kunCardSourcesHTML?.(card) || '') +
       '<button class="names-detail-btn" onclick="document.getElementById(\'namesDetailOverlay\').classList.add(\'closing\');setTimeout(function(){document.getElementById(\'namesDetailOverlay\').remove();},300);">Закрыть</button>' +
     '</div>';
   document.body.appendChild(overlay);

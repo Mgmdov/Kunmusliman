@@ -20,6 +20,7 @@ window.EASTER_EGG_CARDS = [
 ];
 
 
+if (window.kunVerifiedCard) window.EASTER_EGG_CARDS = window.EASTER_EGG_CARDS.map(window.kunVerifiedCard);
 // Секретные карты также входят в общий каталог коллекции.
 if (typeof ALL_CARDS !== 'undefined') {
   window.EASTER_EGG_CARDS.forEach(function(egg){
@@ -107,6 +108,7 @@ window.checkEasterEggs = function() {
 };
 
 function showEasterEggPopup(egg) {
+  egg = window.kunVerifiedCard?.(egg) || egg;
   var rarityColor = {
     rare: '#5a8acf', epic: '#a878d8', legendary: '#88dcff', mythic: '#c060ff'
   };
@@ -121,6 +123,7 @@ function showEasterEggPopup(egg) {
       '<div style="font-size:20px;font-weight:700;color:#fff;margin-bottom:4px;">' + egg.name + '</div>' +
       '<div style="font-size:13px;color:' + color + ';margin-bottom:16px;">' + egg.title + '</div>' +
       '<div style="font-size:13px;color:rgba(255,255,255,.8);line-height:1.6;margin-bottom:24px;">' + egg.story + '</div>' +
+      (window.kunCardSourcesHTML?.(egg) || '') +
       '<button onclick="this.parentElement.parentElement.remove()" style="background:linear-gradient(180deg,' + color + ',' + color + '80);color:#fff;border:none;padding:12px 36px;border-radius:24px;font-size:14px;font-weight:600;cursor:pointer;">Забрать</button>' +
     '</div>';
   document.body.appendChild(overlay);

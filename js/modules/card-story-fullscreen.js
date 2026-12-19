@@ -19,12 +19,14 @@
     // Пытаемся найти полные данные карты
     var allCards = typeof getAllCollectionCards === 'function' ? getAllCollectionCards() : [];
     var card = allCards.find(function(c) { return c.id === id; });
+    card = window.kunVerifiedCard?.(card || {id:id}) || card;
     
     var type = (card && card.type) || 'default';
     var rarity = (card && card.rarity) || 'common';
     var title = (card && card.title) || '';
     var ayah = (card && card.ayah) || '';
-    var cardStory = story || (card && card.story) || '';
+    var cardStory = (card && card.sources && card.story) || story || (card && card.story) || '';
+    var esc = window.kunEscapeCardFact || function (value) { return String(value || ''); };
     var cardName = name || (card && card.name) || '';
     var cardEmoji = emoji || (card && card.emoji) || '';
 
@@ -35,7 +37,7 @@
     }
 
     // Если это 99 Имён — используем золотой обработчик
-    if (type === 'name' && typeof window.showNamesCardDetail === 'function') {
+    if ((type === 'name' || type === 'names') && typeof window.showNamesCardDetail === 'function') {
       window.showNamesCardDetail(id);
       return;
     }
@@ -56,7 +58,8 @@
         (cardEmoji ? '<div style="font-size:64px;margin-bottom:12px;animation:cardPopIn 1s cubic-bezier(0.34,1.56,0.64,1);">' + cardEmoji + '</div>' : '') +
         '<div style="font-size:24px;font-weight:700;color:' + (isDarkBg ? '#fff' : '#333') + ';margin-bottom:4px;animation:fadeSlideDown 0.6s ease-out 0.8s backwards;">' + cardName + '</div>' +
         (title ? '<div style="font-size:14px;color:' + cfg.accent + ';margin-bottom:20px;animation:fadeSlideDown 0.6s ease-out 0.9s backwards;">' + title + '</div>' : '<div style="margin-bottom:20px;"></div>') +
-        '<div style="font-size:14px;color:' + (isDarkBg ? 'rgba(255,255,255,0.85)' : '#555') + ';max-width:320px;line-height:1.7;margin-bottom:16px;animation:fadeSlideDown 0.6s ease-out 1.1s backwards;">' + cardStory + '</div>' +
+        '<div style="font-size:14px;color:' + (isDarkBg ? 'rgba(255,255,255,0.85)' : '#555') + ';max-width:320px;line-height:1.7;margin-bottom:16px;animation:fadeSlideDown 0.6s ease-out 1.1s backwards;">' + esc(cardStory) + '</div>' +
+        (window.kunCardSourcesHTML?.(card) || '') +
         (ayah ? '<div style="font-family:Amiri,serif;font-size:14px;color:' + cfg.accent + ';font-style:italic;max-width:300px;margin-bottom:24px;animation:fadeSlideDown 0.6s ease-out 1.3s backwards;">' + ayah + '</div>' : '') +
         '<button onclick="var o=document.getElementById(\'cardStoryOverlay\');if(o){o.style.opacity=0;setTimeout(function(){o.remove();},300);}" style="background:' + cfg.accent + ';color:' + (isDarkBg ? '#fff' : '#000') + ';border:none;padding:14px 40px;border-radius:28px;font-size:15px;font-weight:600;cursor:pointer;animation:fadeSlideDown 0.6s ease-out 1.5s backwards;">Закрыть</button>' +
       '</div>';

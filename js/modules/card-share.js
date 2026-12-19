@@ -8,6 +8,7 @@ window.shareCard=function(cardId){
   var allCards=(window.CHEST_CARDS||[]).concat(window.JUMA_CARDS||[]).concat(window.EASTER_EGG_CARDS||[]);
   var card=allCards.find(function(c){return c.id===cardId;});
   if(!card){alert('Карта не найдена');return;}
+  card=window.kunVerifiedCard?.(card)||card;
 
   var canvas=document.createElement('canvas');
   canvas.width=600;canvas.height=800;

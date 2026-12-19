@@ -288,7 +288,7 @@ function initializeAllCollectionCards() {
 
     const uniqueCards = [...new Map(allCards.filter(c => c && c.id).map(c => [c.id, c])).values()];
     console.log('📦 Собрано всего карточек:', uniqueCards.length);
-    return uniqueCards;
+    return typeof window.kunVerifiedCard === "function" ? uniqueCards.map(window.kunVerifiedCard) : uniqueCards;
 }
 
 // Инициализируем ОДИН раз

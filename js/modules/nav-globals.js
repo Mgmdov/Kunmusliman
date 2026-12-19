@@ -324,8 +324,15 @@ window.closeAuthModal = () => { document.getElementById('authModal').style.displ
 window.openAuthModal = () => { const g=document.getElementById('kunEntryGate'); if(g)g.style.display='none'; document.getElementById('authModal').style.display = 'flex'; };
 window.showCardStory = function(id, name, emoji, story) { 
     document.getElementById('storyIcon').innerHTML = emoji; 
-    document.getElementById('storyTitle').textContent = name; 
-    document.getElementById('storyText').innerHTML = story; 
+    const card = window.kunVerifiedCard?.({id, name, story});
+    document.getElementById('storyTitle').textContent = card?.name || name;
+    const body = document.getElementById('storyText');
+    if (card?.sources) {
+        body.textContent = card.story || '';
+        body.insertAdjacentHTML('beforeend', window.kunCardSourcesHTML?.(card) || '');
+    } else {
+        body.innerHTML = story;
+    }
     document.getElementById('storyModal').style.display = 'flex'; 
 };
 window.showAchievementStory = function(id) { 

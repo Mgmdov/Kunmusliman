@@ -1,9 +1,13 @@
 /* Истории сподвижников: чтение с отдельным подтверждением и одноразовой выдачей карточки. */
 (function(){
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  function reviewed(p) {
+    const card = window.kunVerifiedCard?.({id:'s'+p.id, story:p.story, title:p.titleMeaning, arabic:p.arabicTitle});
+    return card ? {...p, story:card.story, titleMeaning:card.title, arabicTitle:card.arabic, sources:card.sources} : p;
+  }
   function getRead(){ return new Set((userData && userData.readCompanionStories) || []); }
   window.openCompanionStories = function(){
-    const people = (typeof SAHABI_DATA !== 'undefined' ? SAHABI_DATA : []);
+    const people = (typeof SAHABI_DATA !== 'undefined' ? SAHABI_DATA : []).map(reviewed);
     const read = getRead();
     const overlay = document.getElementById('companionStoriesOverlay'); if(overlay) overlay.remove();
     const root = document.createElement('div'); root.id='companionStoriesOverlay';
@@ -13,12 +17,14 @@
     root.querySelectorAll('[data-companion]').forEach(btn=>btn.addEventListener('click',()=>openCompanionDetail(Number(btn.dataset.companion))));
   };
   function openCompanionDetail(id){
-    const p=(typeof SAHABI_DATA!=='undefined'?SAHABI_DATA:[]).find(x=>x.id===id); if(!p)return;
+    const raw=(typeof SAHABI_DATA!=='undefined'?SAHABI_DATA:[]).find(x=>x.id===id); if(!raw)return;
+    const p=reviewed(raw);
     const read=getRead(), already=read.has(String(id));
     const old=document.getElementById('companionStoryDetail'); if(old)old.remove();
     const modal=document.createElement('div'); modal.id='companionStoryDetail';
     modal.style.cssText='position:fixed;inset:0;z-index:10000001;background:rgba(2,7,8,.97);overflow-y:auto;padding:22px 16px 32px;box-sizing:border-box;color:#eee8d8;';
-    modal.innerHTML=`<div style="max-width:620px;margin:0 auto;"><button class="ios-button secondary" onclick="document.getElementById('companionStoryDetail')?.remove()">← К списку</button><div style="text-align:center;margin:26px 0 8px;color:#e3c16b;font-size:26px;">${esc(p.arabicTitle||'الصَّحَابَة')}</div><h2 style="text-align:center;color:#f0d27a;margin:0 0 6px;">${esc(p.fullName||p.name)}</h2><div style="text-align:center;color:#a9b5ad;margin-bottom:22px;">${esc(p.titleMeaning||p.title||'')}</div><article style="font-size:16px;line-height:1.85;background:#101b18;border:1px solid #34483d;border-radius:18px;padding:20px;">${esc(p.story||'История пока не добавлена.')}</article><p style="font-size:12px;color:#87938d;text-align:center;margin:16px 0;">Карточка выдаётся один раз после подтверждения прочтения.</p><button type="button" id="markCompanionRead" class="ios-button" style="width:100%;background:linear-gradient(135deg,#a77b24,#f0d47a);color:#1b1405;font-weight:700;" ${already?'disabled':''}>${already?'✓ История уже изучена · карточка получена':'Я прочитал историю — получить карточку'}</button></div>`;
+    modal.innerHTML=`<div style="max-width:620px;margin:0 auto;"><button class="ios-button secondary" onclick="document.getElementById('companionStoryDetail')?.remove()">← К списку</button><div style="text-align:center;margin:26px 0 8px;color:#e3c16b;font-size:26px;">${esc(p.arabicTitle||'الصَّحَابَة')}</div><h2 style="text-align:center;color:#f0d27a;margin:0 0 6px;">${esc(p.fullName||p.name)}</h2><div style="text-align:center;color:#a9b5ad;margin-bottom:22px;">${esc(p.titleMeaning||p.title||'')}</div><article style="font-size:16px;line-height:1.85;background:#101b18;border:1px solid #34483d;border-radius:18px;padding:20px;">${esc(p.story||'История пока не добавлена.')}
+${window.kunCardSourcesHTML?.(p) || ''}</article><p style="font-size:12px;color:#87938d;text-align:center;margin:16px 0;">Карточка выдаётся один раз после подтверждения прочтения.</p><button type="button" id="markCompanionRead" class="ios-button" style="width:100%;background:linear-gradient(135deg,#a77b24,#f0d47a);color:#1b1405;font-weight:700;" ${already?'disabled':''}>${already?'✓ История уже изучена · карточка получена':'Я прочитал историю — получить карточку'}</button></div>`;
     document.body.appendChild(modal);
     modal.querySelector('#markCompanionRead')?.addEventListener('click',()=>{
       if(already)return;

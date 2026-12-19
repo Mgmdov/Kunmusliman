@@ -107,8 +107,9 @@ window.renderJumaCard = function(card, isOwned) {
 
 // Fullscreen при нажатии на карточку Джума
 window.showJumaCardDetail = function(cardId) {
-  const jumaData = window.JUMA_STORIES[cardId];
-  if (!jumaData) return;
+  const original = window.JUMA_STORIES[cardId];
+  if (!original) return;
+  const jumaData = window.kunVerifiedCard?.({id: cardId, ...original}) || original;
 
   const overlay = document.createElement('div');
   overlay.className = 'juma-detail-overlay';
@@ -134,8 +135,9 @@ window.showJumaCardDetail = function(cardId) {
 
       <div class="juma-detail-story">${jumaData.story}</div>
 
-      <div class="juma-detail-ayah">${jumaData.ayah}</div>
-      <div class="juma-detail-hadith">${jumaData.hadith}</div>
+      ${jumaData.ayah ? '<div class="juma-detail-ayah">'+jumaData.ayah+'</div>' : ''}
+      ${jumaData.hadith ? '<div class="juma-detail-hadith">'+jumaData.hadith+'</div>' : ''}
+      ${window.kunCardSourcesHTML?.(jumaData) || ''}
 
       <div class="juma-detail-actions">
         <button class="juma-detail-btn" onclick="closeJumaDetail()">Закрыть</button>
