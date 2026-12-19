@@ -1,5 +1,5 @@
 /* Kunmusliman v39: Quran card rewards, companion stories and live worship counters. */
-const CACHE_NAME = 'kunmusliman-v67-admin-awards';
+const CACHE_NAME = 'kunmusliman-v68-chest-animation';
 const APP_SHELL = [
   './',
   './index.html',
@@ -112,6 +112,20 @@ const APP_SHELL = [
   './js/modules/weekly-tasks.js',
   './js/modules/welcome.js',
   './js/modules/zikr.js',
+  './images/chests/animation/wooden-lid.webp',
+  './images/chests/animation/wooden-opened.webp',
+  './images/chests/animation/silver-lid.webp',
+  './images/chests/animation/silver-opened.webp',
+  './images/chests/animation/gold-lid.webp',
+  './images/chests/animation/gold-opened.webp',
+  './images/chests/animation/emerald-lid.webp',
+  './images/chests/animation/emerald-opened.webp',
+  './images/chests/animation/vault-gold-lid.webp',
+  './images/chests/animation/vault-gold-opened.webp',
+  './images/chests/animation/vault-emerald-lid.webp',
+  './images/chests/animation/vault-emerald-opened.webp',
+  './images/chests/animation/vault-sapphire-lid.webp',
+  './images/chests/animation/vault-sapphire-opened.webp',
   './images/cards/badr-battle.png',
   './images/cards/khandaq.jpg',
   './images/cards/khaybar.png',
