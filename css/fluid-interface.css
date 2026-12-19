@@ -1,0 +1,100 @@
+/* One touch/design vocabulary across the existing screens; application logic stays in its own modules. */
+body {
+  --ku-fluid-panel:#10251f; --ku-fluid-solid:#0c1e19; --ku-fluid-fill:#204237;
+  --ku-fluid-border:#3b6253; --ku-fluid-text:#f2f7ed; --ku-fluid-sub:#bed2c8;
+  --ku-fluid-accent:#a4e7c2; --ku-fluid-shadow:#031a13a6; --ku-fluid-dock:#0d231ded;
+  --ku-fluid-snap:cubic-bezier(.22,.72,.28,1);
+}
+body.theme-light {
+  --ku-fluid-panel:#fffdf5; --ku-fluid-solid:#f3f3e9; --ku-fluid-fill:#deeee1;
+  --ku-fluid-border:#b4cabb; --ku-fluid-text:#1e3529; --ku-fluid-sub:#4b6657;
+  --ku-fluid-accent:#245d43; --ku-fluid-shadow:#1a3b2530; --ku-fluid-dock:#fffdf4f2;
+}
+body :is(.tab-item,.hub-action,.home-hub-grid .icon-item,.ios-button,.kun-settings-group>button,.overlay-back-btn,.collection-ownership-tab,.collection-chest-cta,.kun-qa-back,.kun-lang-btn,.kun-lang-back,.kun-entry-actions>button) {
+  touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+}
+body :is(.tab-item,.hub-action,.home-hub-grid .icon-item,.ios-button,.kun-qa-back,.kun-lang-btn,.kun-entry-actions>button):focus-visible {
+  outline:2px solid var(--ku-fluid-accent); outline-offset:-3px;
+}
+body :is(.tab-item,.hub-action,.home-hub-grid .icon-item,.collection-ownership-tab,.collection-chest-cta):not([disabled]):active {
+  background-color:var(--ku-fluid-fill)!important;
+  transition:none!important;
+}
+body :is(.zikr-btn,.salawat-btn,.zikr-reset,.tasbih-counter-card button):not([disabled]):active {
+  filter:brightness(.91); transition:none!important;
+}
+body .tab-bar {
+  border-radius:21px!important; border:1px solid var(--ku-fluid-border)!important;
+  background:var(--ku-fluid-dock)!important; box-shadow:0 10px 24px var(--ku-fluid-shadow)!important;
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+}
+body .tab-item .tab-label,body .tab-item .tab-icon {color:var(--ku-fluid-sub)!important}
+body .tab-item.active {background:var(--ku-fluid-fill)!important;border-radius:13px!important}
+body .tab-item.active .tab-label,body .tab-item.active .tab-icon {color:var(--ku-fluid-accent)!important}
+body .tab-item.active .tab-icon .ic {filter:none;transform:none}
+body .tab-item .tab-icon .ic {transition:none}
+body :is(.hub-action,.home-hub-grid .icon-item) {
+  border-radius:17px!important; border-color:var(--ku-fluid-border)!important;
+  background:var(--ku-fluid-panel)!important; color:var(--ku-fluid-text)!important;
+}
+body :is(.hub-action b,.home-hub-grid .icon-label) {color:var(--ku-fluid-text)!important}
+body .hub-action small {color:var(--ku-fluid-sub)!important}
+body :is(.hub-action-icon,.home-hub-grid .icon-circle) {
+  background:var(--ku-fluid-fill)!important;border-color:var(--ku-fluid-border)!important;
+}
+body .hub-action-icon .ic {color:var(--ku-fluid-accent)!important}
+body .hub-intro h2 {letter-spacing:-.025em}
+body .premium-theme-overlay .overlay-header {background:var(--ku-fluid-solid)!important;color:var(--ku-fluid-text)!important;border-bottom:1px solid var(--ku-fluid-border)}
+body #module-settings .kun-settings-page,body.theme-light #module-settings .kun-settings-page {
+  --pr-ink:var(--ku-fluid-text);--pr-quiet:var(--ku-fluid-sub);--pr-accent:var(--ku-fluid-accent);
+  --pr-line:var(--ku-fluid-border);--pr-panel:var(--ku-fluid-panel);--pr-wash:var(--ku-fluid-fill);--pr-ground:var(--ku-fluid-solid);
+}
+body #module-settings .kun-settings-group {border-radius:18px}
+body #module-settings .kun-profile-card {border-radius:25px;box-shadow:0 6px 21px var(--ku-fluid-shadow)}
+body #module-collection .collection-premium-head {border-color:var(--ku-fluid-border);border-radius:22px}
+body .kun-entry-actions>button {border-radius:15px;min-height:48px}
+body .kun-entry-actions>button:active {filter:brightness(.92);transition:none!important}
+body #qaOverlay,body #qaOverlay .kun-qa-header {background:var(--ku-fluid-solid)!important;color:var(--ku-fluid-text)!important}
+body #qaOverlay .kun-qa-back {color:var(--ku-fluid-accent)!important}
+body #qaOverlay .kun-qa-content details {background:var(--ku-fluid-panel)!important;border:1px solid var(--ku-fluid-border)!important;border-radius:16px!important}
+body #qaOverlay .kun-qa-content summary {color:var(--ku-fluid-text)!important;min-height:47px}
+body #qaOverlay .kun-qa-content details>div {color:var(--ku-fluid-sub)!important}
+[dir=rtl] #qaOverlay .kun-qa-back>span {transform:scaleX(-1)}
+html.kun-fluid-sheet-open,html.kun-fluid-sheet-open body {overflow:hidden!important;overscroll-behavior:none}
+html.kun-fluid-sheet-open body {position:fixed!important;inset-inline:0;top:var(--kun-fluid-page-y,0px);width:100%}
+body #kunLangPicker.kun-lang-ios.kun-fluid-language {
+  position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,520px);height:auto;max-height:100%;max-width:100%;
+  border:0;background:transparent;color:var(--ku-fluid-text);padding:0;overflow:visible;
+  --kun-lang-surface:var(--ku-fluid-panel);--kun-lang-label:var(--ku-fluid-text);--kun-lang-quiet:var(--ku-fluid-sub);
+  --kun-lang-accent:var(--ku-fluid-accent);--kun-lang-line:var(--ku-fluid-border);--kun-lang-icon:var(--ku-fluid-fill);
+  --kun-lang-hover:var(--ku-fluid-fill);
+}
+body #kunLangPicker.kun-lang-ios.kun-fluid-language:not([open]) {display:none}
+body #kunLangPicker.kun-fluid-language::backdrop {background:#06140eb3}
+body #kunLangPicker.kun-fluid-language .kun-lang-sheet {
+  width:100%;min-height:0;max-height:min(80dvh,700px);overflow-y:auto;overscroll-behavior:contain;
+  border:1px solid var(--ku-fluid-border);border-radius:25px 25px 0 0;background:var(--ku-fluid-panel);
+  padding:0 15px max(16px,env(safe-area-inset-bottom));box-shadow:0 -16px 42px var(--ku-fluid-shadow);
+  transform:translateY(var(--kun-sheet-y,0px));
+}
+body #kunLangPicker.kun-fluid-language .kun-fluid-grip {
+  display:grid;place-items:center;touch-action:none;height:28px;cursor:grab;
+  position:sticky;top:0;z-index:2;background:var(--ku-fluid-panel);
+}
+body #kunLangPicker .kun-fluid-grip i {width:37px;height:4px;border-radius:8px;background:var(--ku-fluid-sub);opacity:.69}
+body #kunLangPicker.kun-fluid-language .kun-lang-back {min-height:44px;margin-inline:0}
+body #kunLangPicker.kun-fluid-language .kun-lang-head {padding:2px 6px 12px}
+body #kunLangPicker.kun-fluid-language .kun-lang-globe {display:none}
+body #kunLangPicker.kun-fluid-language h2 {font-size:clamp(23px,6vw,30px)}
+body #kunLangPicker.kun-fluid-language .kun-lang-grid {border:1px solid var(--ku-fluid-border);border-radius:17px}
+body #kunLangPicker.kun-fluid-language .kun-lang-btn {min-height:44px!important;padding-block:4px}
+body #kunLangPicker.kun-fluid-language .kun-lang-btn.on {background:var(--ku-fluid-fill)}
+body #kunLangPicker.kun-fluid-language .kun-lang-note {margin:10px 5px 0}
+@media (prefers-reduced-motion:no-preference) {
+  body .module-screen.active {animation-duration:.16s!important;animation-timing-function:var(--ku-fluid-snap)!important}
+  body .home-screen:not(.hidden) {animation-duration:.14s!important;animation-timing-function:var(--ku-fluid-snap)!important}
+}
+@media (prefers-reduced-motion:reduce) {
+  body :is(.tab-item,.hub-action,.home-hub-grid .icon-item,.ios-button,.kun-lang-btn,.kun-entry-actions>button):active {transform:none!important;transition:none!important}
+  body .module-screen.active,body .home-screen:not(.hidden) {animation:none!important}
+}
