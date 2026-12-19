@@ -98,6 +98,8 @@ function regionalPrayerCity(place) {
   return null;
 }
 
+window.kunPrayerPushCity = () => prayerState?.place ? regionalPrayerCity(prayerState.place) : null;
+
 function regionalPrayerMonth(slug, year, month) {
   const key = slug + ':' + year + '-' + month;
   const cached = regionalPrayerMonths.get(key);

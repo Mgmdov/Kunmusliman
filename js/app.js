@@ -529,6 +529,7 @@ const TOTAL_PAGES = 604;
             return;
         }
         if (currentUser && !currentUser.isAnonymous) {
+            await window.kunPrayerPush?.beforeSignOut();
             try { await auth.signOut(); } catch (e) { console.warn('Не удалось переключить аккаунт в гостевой режим', e); }
             return;
         }

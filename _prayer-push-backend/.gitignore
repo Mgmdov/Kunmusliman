@@ -1,0 +1,4 @@
+/app/.well-known/workflow/
+/.next/
+/node_modules/
+/.env*
