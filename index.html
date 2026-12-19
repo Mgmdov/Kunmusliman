@@ -20,9 +20,9 @@
     <!-- Firebase SDKs -->
     <script>/* v58: фоновые таймеры короче минуты не работают, пока приложение свёрнуто (экономия батареи и CPU) */
 (function(){var si=window.setInterval;window.setInterval=function(f,d){var a=[].slice.call(arguments,2);if(typeof f!=='function'||d>=60000)return si.apply(window,arguments);return si.apply(window,[function(){if(document.hidden)return;f.apply(this,a);},d]);};})();</script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+    
+    
 
     <!-- Стили (вынесены в отдельные файлы) -->
     <link rel="stylesheet" href="css/main.css">
@@ -79,6 +79,12 @@
     <link rel="stylesheet" href="css/v46-ui.css?v=settings2">
     <link rel="stylesheet" href="css/neon-wheel.css">
     <link rel="stylesheet" href="css/ramadan.css">
+<meta name="robots" content="noindex,nofollow">
+<script src="js/modules/quran-preview-local.js"></script>
+<style>
+#kunReaderPreviewBanner{margin:12px auto;max-width:740px;padding:12px 15px;border:1px solid #ae9663;border-radius:14px;background:#1f352a;color:#fff4d8;text-align:center;font:14px/1.35 system-ui}
+#kunReaderPreviewBanner button{display:inline-block;margin:7px 0 0;padding:7px 14px;min-height:44px;background:#e2c784;border:0;border-radius:10px;color:#14251c;font:650 15px/1.2 system-ui}
+</style>
 </head>
 <body>
 <div id="kunEntryGate" class="kun-entry-gate" aria-modal="true" role="dialog" aria-labelledby="kunEntryTitle" style="display:none">
@@ -142,6 +148,7 @@
 
     <!-- ========== ГЛАВНЫЙ ЭКРАН ========== -->
     <div class="home-screen" id="homeScreen">
+ <aside id="kunReaderPreviewBanner">Тестовая копия. Прогресс и закладки сохраняются только здесь, в этом браузере.<br><button type="button" onclick="window.openQuranReader()">Открыть Коран</button></aside>
         <button class="premium-theme-toggle" id="premiumThemeToggle" type="button" aria-label="Переключить тему" onclick="window.togglePremiumTheme()"><i class="fas fa-moon"></i><span>Тема</span></button>
         
         <div class="premium-home-intro"><span class="premium-kicker">ВАШ ИСЛАМСКИЙ ПОМОЩНИК</span><span class="premium-live-dot"></span></div>
