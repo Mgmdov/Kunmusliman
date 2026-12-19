@@ -14,20 +14,50 @@ function updateLastSyncTime() {
 }
 
 function updateAccountInfo() {
-    const statusEl = document.getElementById('settingsStatus'), emailEl = document.getElementById('settingsEmail'), signOutBtn = document.getElementById('signOutBtnSettings'), loginBtn = document.getElementById('loginBtnSettings');
-    if (currentUser && !currentUser.isAnonymous) { 
-        if (statusEl) statusEl.textContent = 'Авторизован'; 
-        if (emailEl) emailEl.textContent = currentUser.email || '—'; 
-        if (signOutBtn) signOutBtn.style.display = 'block'; { const d = document.getElementById('deleteAccountBtn'); if (d) d.style.display = 'block'; } 
-        if (loginBtn) loginBtn.style.display = 'none'; 
-    } else { 
-        { const d = document.getElementById('deleteAccountBtn'); if (d) d.style.display = 'none'; }
-        if (statusEl) statusEl.textContent = 'Гость'; 
-        if (emailEl) emailEl.textContent = '—'; 
-        if (signOutBtn) signOutBtn.style.display = 'none'; 
-        if (loginBtn) loginBtn.style.display = 'block'; 
+    const byId = id => document.getElementById(id);
+    const u = currentUser, profile = userData || {};
+    const member = !!u && !u.isAnonymous;
+    const set = (id, value) => { const el = byId(id); if (el) el.textContent = value; };
+    const stats = value => String(Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : 0);
+    const uid = member ? u.uid : '';
+    set('settingsStatus', profile.nickname || (member ? u.displayName || 'Мусульманин' : 'Гость'));
+    set('settingsSessionLabel', member ? 'Вы вошли в аккаунт' : 'Гостевой режим');
+    set('settingsEmail', member ? u.email || '—' : '—');
+    set('settingsIdDisplay', uid ? (uid.length > 10 ? uid.slice(0, 4) + '…' + uid.slice(-4) : uid) : '—');
+    set('settingsStarsDisplay', stats(profile.stars?.totalStars));
+    set('settingsStreakDisplay', stats(profile.streakData?.streak));
+    set('settingsKhatmsDisplay', stats(profile.khatm?.completedKhatms));
+    const avatar = byId('settingsAvatarDisplay');
+    if (avatar && window.kunAvatarHTML) avatar.innerHTML = window.kunAvatarHTML(profile.avatar || '👤', 62);
+    const nick = byId('settingsNickInput');
+    if (nick && document.activeElement !== nick) nick.value = profile.nickname || '';
+    const copy = byId('settingsCopyId');
+    if (copy) copy.hidden = !uid;
+    for (const [id, visible] of [['signOutBtnSettings', member], ['deleteAccountBtn', member], ['loginBtnSettings', !member]]) {
+        const button = byId(id);
+        if (button) button.style.display = visible ? 'block' : 'none';
     }
 }
+
+async function copySettingsProfileId() {
+    const u = currentUser;
+    if (!u || u.isAnonymous || !u.uid) return;
+    try {
+        await navigator.clipboard.writeText(u.uid);
+        showNotification('ID скопирован');
+    } catch (_) {
+        if (currentUser?.uid === u.uid) prompt('Скопируйте полный ID профиля:', u.uid);
+    }
+}
+document.getElementById('settingsCopyId')?.addEventListener('click', copySettingsProfileId);
+document.getElementById('settingsEditNick')?.addEventListener('click', event => {
+    const editor = document.getElementById('settingsNickEditor');
+    if (!editor) return;
+    editor.hidden = !editor.hidden;
+    event.currentTarget.setAttribute('aria-expanded', String(!editor.hidden));
+    if (!editor.hidden) document.getElementById('settingsNickInput')?.focus();
+});
+window.addEventListener('kun:entry-ready', updateAccountInfo);
 
 function loadSettingsUI() { 
     const sel = document.getElementById('notificationInterval'); 

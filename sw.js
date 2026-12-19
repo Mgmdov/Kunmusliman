@@ -1,5 +1,5 @@
 /* Kunmusliman v39: Quran card rewards, companion stories and live worship counters. */
-const CACHE_NAME = 'kunmusliman-v69-entry-after-logout';
+const CACHE_NAME = 'kunmusliman-v69-settings-profile';
 const APP_SHELL = [
   './',
   './index.html',

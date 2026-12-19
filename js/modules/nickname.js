@@ -136,38 +136,9 @@ function showRegisterPrompt(){
 
 // Инжектим профиль в настройки
 function injectProfile(){
-  var status=document.getElementById('settingsStatus');
-  var email=document.getElementById('settingsEmail');
-  if(!status)return;
-  var u=window._currentUser,ud=window.userData||{};
-  // Восстанавливаем из localStorage если в userData нет
-  var nick=ud.nickname||localStorage.getItem(NICK_KEY)||'';
-  var avatar=ud.avatar||'👤';
-  // Применяем обратно если из localStorage
-  if(!ud.nickname&&nick)window.userData.nickname=nick;
-
-  if(u&&!u.isAnonymous){
-    status.textContent=nick||(u.displayName||'Мусульманин');
-    if(email)email.textContent=u.email||'';
-  }
-  // Обновляем все поля настроек B
-  var avatarEl=document.getElementById('settingsAvatarDisplay');
-  if(avatarEl)avatarEl.innerHTML=window.kunAvatarHTML(avatar,68);
-  var nickInput=document.getElementById('settingsNickInput');
-  if(nickInput&&!nickInput.value)nickInput.value=nick;
-  var idEl=document.getElementById('settingsIdDisplay');
-  if(idEl&&u)idEl.textContent='ID: '+u.uid.substring(0,8)+'...';
-  var starsEl=document.getElementById('settingsStarsDisplay');
-  if(starsEl)starsEl.textContent='★ '+((ud.stars||{}).totalStars||0);
-  var streakEl=document.getElementById('settingsStreakDisplay');
-  if(streakEl)streakEl.textContent='🔥 '+((ud.streakData||{}).streak||0);
-  var khatmsEl=document.getElementById('settingsKhatmsDisplay');
-  if(khatmsEl)khatmsEl.textContent='📖 '+((ud.khatm||{}).completedKhatms||0);
+  if(typeof updateAccountInfo==='function')updateAccountInfo();
   var hideCheck=document.getElementById('hideFromLeaderboardCheck');
-  if(hideCheck)hideCheck.checked=!!ud.hideFromLeaderboard;
-  var profileBlock=status.parentElement.parentElement;
-  if(!profileBlock)return;
-  // Не нужно больше инжектить HTML — всё уже в index.html
+  if(hideCheck)hideCheck.checked=!!window.userData?.hideFromLeaderboard;
 }
 setTimeout(injectProfile,3000);
 setTimeout(injectProfile,6000);
