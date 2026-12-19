@@ -1,0 +1,31 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const source=name=>fs.readFileSync(name,'utf8');
+test('public profile identifiers stay in data attributes and use event listeners',()=>{
+  const friends=source('js/modules/friends.js'), rank=source('js/modules/leaderboard.js');
+  assert.match(friends,/data-friend-action/);
+  assert.match(friends,/addEventListener\('click'/);
+  assert.doesNotMatch(friends,/onclick="window\._fr(?:Send|Acc|Dec)\(/);
+  assert.match(rank,/data-lb-profile/);
+  assert.match(rank,/dataset\.lbProfile/);
+  assert.doesNotMatch(rank,/onclick="window\._lbProfile\(/);
+});
+test('sign-in and recovery use fixed messages instead of raw provider errors',()=>{
+  const app=source('js/app.js');
+  const start=app.indexOf('    function emailAuthFeedback(');
+  const end=app.indexOf('    document.getElementById(\'loginBtn\')',start);
+  assert.ok(start>=0&&end>start);
+  const ctx=vm.createContext({});
+  vm.runInContext(app.slice(start,end),ctx);
+  const m=ctx.emailAuthFeedback;
+  const authError=code=>({code,message:'Internal provider message'});
+  const invalid=m('login',authError('auth/invalid-credential'));
+  assert.equal(invalid,m('login',authError('auth/user-not-found')));
+  assert.equal(invalid,m('login',authError('auth/wrong-password')));
+  assert.equal(m('reset',authError('auth/user-not-found')),m('reset',null));
+  assert.doesNotMatch(m('register',authError('auth/email-already-in-use')),/уже используется|Internal/);
+  assert.match(m('register',authError('auth/weak-password')),/надёжнее/);
+  assert.match(m('login',authError('auth/too-many-requests')),/позже/);
+});

@@ -7,7 +7,7 @@ const countHelper = fs.readFileSync(path.join(__dirname, '../js/modules/stars.js
 const source = fs.readFileSync(path.join(__dirname, '../js/modules/leaderboard.js'), 'utf8');
 
 function start() {
-  const tabs = [], queries = [], writes = [], profile = [];
+  const tabs = [], queries = [], writes = [], profile = [], handlers = {};
   const nodes = {
     lbTabs: { children: tabs, appendChild(el) { tabs.push(el); } },
     lbSearch: { addEventListener() {} }, lbSearchBtn: {}, lbContent: {}
@@ -23,7 +23,7 @@ function start() {
     jumaCards:[{id:'friday'},'shared'], easterEggs:{egg:true}};
   const ctx = {userData, document:{
     getElementById: name => nodes[name] ?? null,
-    createElement() { return { classList:{add(){},remove(){}} }; },
+    createElement() { return { classList:{add(){},remove(){}}, addEventListener(name,fn){handlers[name]=fn;}, contains(){return true;} }; },
     body:{appendChild(el){if(el.className==='lb-modal')profile.push(el);}}
   }, setTimeout(){}, clearTimeout(){}, _db:{collection:()=>collection}, _currentUser:{uid:'me'},
     kunPublicIdentityText:(value,fallback)=>value||fallback,
@@ -31,7 +31,7 @@ function start() {
   };
   ctx.window=ctx;
   vm.runInNewContext(countHelper + '\n' + source,ctx);
-  return {ctx,tabs,queries,writes,profile,userData};
+  return {ctx,tabs,queries,writes,profile,userData,handlers};
 }
 
 test('the public ranking opens on khatms and offers only three categories', () => {
@@ -63,4 +63,13 @@ test('public profile hides legacy metrics even if still present in storage', asy
   await Promise.resolve();
   assert.match(profile[0].innerHTML,/Хатмы.*Зикры.*Коллекция карточек/);
   assert.doesNotMatch(profile[0].innerHTML,/Ур\.|XP|Звёзды|Серия|Страницы/);
+});
+
+test('ranking profile button opens the selected synthetic peer',()=>{
+  const {ctx,handlers}=start();
+  const opened=[];
+  ctx._lbProfile=id=>opened.push(id);
+  ctx.openLeaderboard();
+  handlers.click({target:{closest:()=>({dataset:{lbProfile:'sample-member'}})}});
+  assert.deepEqual(opened,['sample-member']);
 });

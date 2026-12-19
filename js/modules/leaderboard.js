@@ -43,6 +43,10 @@ window.openLeaderboard=function(){
   +'<div class="lb-search"><input id="lbSearch" type="text" placeholder="'+T('Поиск по нику')+'" autocomplete="off"><button id="lbSearchBtn" aria-label="search">🔍</button></div>'
   +'<div class="lb-tabs" id="lbTabs"></div><div id="lbContent"></div></div>';
   document.body.appendChild(o);
+  o.addEventListener('click',function(e){
+    var target=e.target.closest?.('[data-lb-profile]');
+    if(target&&o.contains(target)&&target.dataset.lbProfile)window._lbProfile(target.dataset.lbProfile);
+  });
   var te=document.getElementById('lbTabs');
   TABS.forEach(function(t){var b=document.createElement('button');b.className='lb-tab'+(t.k===curTab?' on':'');b.innerHTML='<i>'+t.i+'</i>'+T(t.l);b.onclick=function(){curTab=t.k;[].forEach.call(te.children,function(x){x.classList.remove('on');});b.classList.add('on');var s=document.getElementById('lbSearch');if(s)s.value='';loadLB(t.k);};te.appendChild(b);});
   var si=document.getElementById('lbSearch');
@@ -82,12 +86,12 @@ function renderLB(c,items,field,isSearch){
     start=3;
     var order=[1,0,2],cl=['s','g','b'];
     h+='<div class="lb-podium">';
-    order.forEach(function(idx){var p=items[idx];h+='<div class="lb-pod '+cl[order.indexOf(idx)]+(p.id===uid?' me':'')+'" onclick="window._lbProfile(\''+esc(p.id)+'\')">'+(idx===0?'<div class="lb-crown">👑</div>':'')+avatarHTML(p.avatar,'big')+'<div class="lb-pn">'+esc(publicText(p.name))+'</div><div class="lb-pv">'+fmt(p[field])+'</div><div class="lb-step"><b>'+(idx+1)+'</b></div></div>';});
+    order.forEach(function(idx){var p=items[idx];h+='<div class="lb-pod '+cl[order.indexOf(idx)]+(p.id===uid?' me':'')+'" data-lb-profile="'+esc(p.id)+'">'+(idx===0?'<div class="lb-crown">👑</div>':'')+avatarHTML(p.avatar,'big')+'<div class="lb-pn">'+esc(publicText(p.name))+'</div><div class="lb-pv">'+fmt(p[field])+'</div><div class="lb-step"><b>'+(idx+1)+'</b></div></div>';});
     h+='</div>';
   }
   h+='<div class="lb-list">';
   for(var i=start;i<items.length;i++){var it=items[i],me=it.id===uid;
-    h+='<div class="lb-row'+(me?' me':'')+'" onclick="window._lbProfile(\''+esc(it.id)+'\')"><span class="lb-rk">'+(isSearch?'•':(i+1))+'</span>'+avatarHTML(it.avatar)+'<span class="lb-nm">'+esc(publicText(it.name))+'</span><span class="lb-vl">'+fmt(it[field])+'</span></div>';}
+    h+='<div class="lb-row'+(me?' me':'')+'" data-lb-profile="'+esc(it.id)+'"><span class="lb-rk">'+(isSearch?'•':(i+1))+'</span>'+avatarHTML(it.avatar)+'<span class="lb-nm">'+esc(publicText(it.name))+'</span><span class="lb-vl">'+fmt(it[field])+'</span></div>';}
   h+='</div>';
   if(!isSearch&&uid&&!items.some(function(x){return x.id===uid;})){
     var ud=window.userData||{};

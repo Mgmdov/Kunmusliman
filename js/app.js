@@ -981,6 +981,21 @@ const TOTAL_PAGES = 604;
     }
 
     // ========== ОБРАБОТЧИКИ АВТОРИЗАЦИИ ==========
+    function emailAuthFeedback(action, error) {
+        const code = error?.code;
+        const resetNotice = 'Если к этой почте привязан аккаунт, придёт письмо для сброса пароля.';
+        if (action === 'reset' && (!error || code === 'auth/user-not-found')) return resetNotice;
+        if (code === 'auth/too-many-requests') return 'Слишком много попыток. Попробуйте позже.';
+        if (code === 'auth/network-request-failed') return 'Нет связи. Проверьте интернет и попробуйте ещё раз.';
+        if (code === 'auth/invalid-email') return 'Проверьте адрес почты.';
+        if (action === 'login') return 'Не удалось войти. Проверьте почту и пароль.';
+        if (action === 'register' && (code === 'auth/weak-password' || code === 'auth/password-does-not-meet-requirements')) {
+            return 'Выберите пароль надёжнее. Проверьте требования к паролю.';
+        }
+        if (action === 'register') return 'Не удалось создать аккаунт. Попробуйте войти или восстановить пароль.';
+        return 'Не удалось выполнить запрос. Попробуйте позже.';
+    }
+
     document.getElementById('loginBtn')?.addEventListener('click', async () => {
         const email = document.getElementById('loginEmail').value;
         const password = document.getElementById('loginPassword').value;
@@ -995,7 +1010,7 @@ const TOTAL_PAGES = 604;
             await loadUserData();
             signalEntryReady(); 
         } catch (e) { 
-            errorEl.textContent = 'Ошибка: ' + (e.message.includes('invalid-credential') ? 'Неверный email или пароль' : e.message);
+            errorEl.textContent = emailAuthFeedback('login', e);
         }
     });
     
@@ -1018,7 +1033,7 @@ const TOTAL_PAGES = 604;
             updateAllUI();
             signalEntryReady(); 
         } catch (e) { 
-            errorEl.textContent = 'Ошибка: ' + (e.message.includes('email-already-in-use') ? 'Email уже используется' : e.message);
+            errorEl.textContent = emailAuthFeedback('register', e);
         }
     });
     
@@ -1040,12 +1055,17 @@ const TOTAL_PAGES = 604;
         const email = document.getElementById('resetEmail').value;
         const errorEl = document.getElementById('authError');
         if (!email) { errorEl.textContent = 'Введите email'; return; } 
-        try { 
-            await auth.sendPasswordResetEmail(email); 
-            alert('Письмо отправлено на ' + email); 
-            document.getElementById('loginForm').style.display = 'block'; 
-            document.getElementById('forgotPasswordForm').style.display = 'none'; 
-        } catch (e) { errorEl.textContent = 'Ошибка: ' + e.message; } 
+        try {
+            await auth.sendPasswordResetEmail(email);
+        } catch (e) {
+            if (e?.code !== 'auth/user-not-found') {
+                errorEl.textContent = emailAuthFeedback('reset', e);
+                return;
+            }
+        }
+        errorEl.textContent = emailAuthFeedback('reset', null);
+        document.getElementById('loginForm').style.display = 'block';
+        document.getElementById('forgotPasswordForm').style.display = 'none'; 
     });
     
     document.getElementById('loginTabBtn')?.addEventListener('click', () => { 
