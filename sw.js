@@ -1,5 +1,5 @@
 /* Kunmusliman v39: Quran card rewards, companion stories and live worship counters. */
-const CACHE_NAME = 'kunmusliman-v72-admin-policy';
+const CACHE_NAME = 'kunmusliman-v73-fluid-interface';
 const APP_SHELL = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const APP_SHELL = [
   './icon-512.png',
   './css/achievements-v19.css',
   './css/animations.css',
+  './css/fluid-interface.css?v=fluid1',
   './css/army-campaign.css',
   './css/cards.css',
   './css/chest-wheel.css?v=card-facts1',
@@ -36,7 +37,8 @@ const APP_SHELL = [
   './js/modules/v47-features.js',
   './js/modules/prayer-push.js',
   './js/modules/i18n-data.js',
-  './js/modules/i18n.js',
+  './js/modules/fluid-interface.js?v=fluid1',
+  './js/modules/i18n.js?v=fluid1',
   './images/splash-art.svg',
   './images/splash-mosque.jpg',
   './images/chests/star-wooden.jpg',
@@ -146,6 +148,9 @@ self.addEventListener('install', event => {
     // Страницы, награды и расчёт намаза должны обновляться одновременно.
     const coreFiles = [
       './index.html',
+      './css/fluid-interface.css?v=fluid1',
+      './js/modules/fluid-interface.js?v=fluid1',
+      './js/modules/i18n.js?v=fluid1',
       './css/v46-ui.css?v=settings2',
       './js/modules/prayer.js',
       './js/modules/azan.js',
@@ -168,7 +173,7 @@ self.addEventListener('install', event => {
       './js/modules/legal.js',
       './js/modules/names.js',
       './js/modules/nav-globals.js?v=card-facts1',
-      './js/modules/qa.js?v=settings2',
+      './js/modules/qa.js?v=fluid1',
       './js/modules/quiz.js',
       './js/modules/quran-reader.js',
       './js/modules/ramadan.js?v=card-facts1',
