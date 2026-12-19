@@ -1,5 +1,5 @@
 /* Kunmusliman v39: Quran card rewards, companion stories and live worship counters. */
-const CACHE_NAME = 'kunmusliman-v68-chest-animation';
+const CACHE_NAME = 'kunmusliman-v69-prayer-pilot';
 const APP_SHELL = [
   './',
   './index.html',
@@ -34,6 +34,7 @@ const APP_SHELL = [
   './js/modules/anti-farm.js',
   './js/modules/backup.js',
   './js/modules/v47-features.js',
+  './js/modules/prayer-push.js',
   './js/modules/i18n-data.js',
   './js/modules/i18n.js',
   './images/splash-art.svg',
@@ -147,6 +148,7 @@ self.addEventListener('install', event => {
       './js/modules/prayer.js',
       './js/modules/azan.js',
       './js/modules/v47-features.js',
+      './js/modules/prayer-push.js',
       './js/app.js',
       './js/modules/army.js',
       './js/modules/azkar.js',
@@ -186,7 +188,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key !== CACHE_NAME && key !== 'kunmusliman-cdn-v1').map(key => caches.delete(key)));
+    await Promise.all(keys.filter(key => key !== CACHE_NAME && key !== 'kunmusliman-cdn-v1' && key !== PRAYER_CACHE).map(key => caches.delete(key)));
     await self.clients.claim();
   })());
 });
@@ -238,5 +240,39 @@ self.addEventListener('fetch', event => {
     } catch (_) {
       return cached || Response.error();
     }
+  })());
+});
+
+// Browser-side opt-in and revision check rejects old queued messages after any update.
+const PRAYER_CACHE='kun-prayer-consent-v1';
+async function showPrayerPush(m) {
+  if(m?.kind!=='kun-prayer-reminder-v1'||typeof m.i!=='string'||!/^[0-9a-f]{40}$/.test(m.i)||
+     typeof m.k!=='string'||! /^(Fajr|Dhuhr|Asr|Maghrib|Isha):\d{4}-\d{2}-\d{2}$/.test(m.k)||
+     typeof m.title!=='string'||typeof m.body!=='string'||!Number.isSafeInteger(m.r)||
+     !Number.isSafeInteger(m.until)||m.until<=Date.now()||m.until>Date.now()+120000)return;
+  try{
+    const c=await caches.open(PRAYER_CACHE);
+    const res=await c.match(new URL('__kun_prayer_opt_in__',self.registration.scope).href);
+    const sent=await res?.json();
+    if(sent?.i!==m.i||sent.r!==m.r||!(sent.until>Date.now()))return;
+    await self.registration.showNotification(m.title.slice(0,90),{
+      body:m.body.slice(0,180),icon:new URL('apple-touch-icon.png',self.registration.scope).href,
+      tag:'kun-prayer-'+m.k,data:{kind:'kun-prayer-reminder-v1'}
+    });
+  }catch{}
+}
+self.addEventListener('push',event=>{
+  let m;try{m=event.data?.json();}catch{}
+  if(m?.kind==='kun-prayer-reminder-v1')event.waitUntil(showPrayerPush(m));
+});
+self.addEventListener('notificationclick',event=>{
+  if(event.notification.data?.kind!=='kun-prayer-reminder-v1')return;
+  event.notification.close();
+  event.waitUntil((async()=>{
+    const target=self.registration.scope;
+    for(const c of await self.clients.matchAll({type:'window',includeUncontrolled:true})){
+      if(c.url.startsWith(target))return c.focus();
+    }
+    await self.clients.openWindow(target);
   })());
 });

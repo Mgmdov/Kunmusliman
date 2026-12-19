@@ -162,6 +162,7 @@ document.getElementById('loginBtnSettings')?.addEventListener('click', () => ope
 document.getElementById('signOutBtnSettings')?.addEventListener('click', async () => { 
     if (!currentUser || currentUser.isAnonymous) { showNotification('👤 Вы не вошли'); return; } 
     if (confirm('Выйти?')) { 
+        await window.kunPrayerPush?.beforeSignOut();
         await saveUserData(); 
         localStorage.setItem('kunmusliman_entry_choice_v1', 'guest');
         await auth.signOut(); 

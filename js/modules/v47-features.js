@@ -150,7 +150,7 @@
     } catch (e) { return false; }
   }
   function tick() {
-    var c = ncfg(); if (!c.on) return;
+    var c = ncfg(); if (!c.on || window.kunPrayerPush?.enabled()) return;
     var now = Date.now(), fired = lsGet('kun_notif_fired', {});
     Object.keys(fired).forEach(function (k) {
       if (!(fired[k] > now - 864e5)) delete fired[k];
@@ -167,10 +167,11 @@
   window.openNotifSettings = function () {
     var c = ncfg(), perm = ('Notification' in window) ? Notification.permission : 'unsupported';
     var el = sheet('v47NotifSheet', 'Уведомления',
-      '<div class="v47-group"><label class="v47-row"><span>Напоминания о намазе<small id="nStat"></small></span><input type="checkbox" id="nOn" ' + (c.on ? 'checked' : '') + '></label>' +
+      '<div class="v47-group"><label class="v47-row"><span>На открытом экране<small id="nStat"></small></span><input type="checkbox" id="nOn" ' + (c.on ? 'checked' : '') + '></label>' +
       '<div class="v47-row"><span>За сколько напомнить</span><select id="nLead">' + [0, 5, 10, 15, 30].map(function (m) { return '<option value="' + m + '"' + (m === c.lead ? ' selected' : '') + '>' + (m ? 'за ' + m + ' мин' : 'в момент намаза') + '</option>'; }).join('') + '</select></div>' +
       '<button type="button" class="v47-btn" id="nTest">Отправить пробное уведомление</button></div>' +
-      '<p class="v47-note">Уведомления приходят, пока приложение установлено на экран «Домой» и открыто или свёрнуто в фоне. Полностью закрытое приложение браузер на iPhone будит не всегда — это ограничение iOS.</p>');
+      '<div class="v47-group" id="kpRow" hidden><button type="button" class="v47-btn" id="kpToggle">Включить фоновые напоминания</button><small id="kpStatus" role="status"></small><p>Проба на твоём устройстве. После включения действует семь дней, звук системный.</p></div>' +
+      '<p class="v47-note">На iPhone для фоновых напоминаний открой веб-приложение с экрана «Домой».</p>');
     var stat = function () { $('nStat').textContent = perm === 'unsupported' ? 'Не поддерживается этим браузером' : perm === 'denied' ? 'Запрещено в настройках iOS' : perm === 'granted' ? 'Разрешено' : 'Нужно разрешение'; };
     stat();
     $('nOn').addEventListener('change', function () {
@@ -180,7 +181,14 @@
         Notification.requestPermission().then(function (p) { perm = p; stat(); if (p !== 'granted') { self.checked = false; on = false; } save(); });
       } else save();
     });
-    $('nLead').addEventListener('change', function () { lsSet(N_KEY, Object.assign(ncfg(), { lead: +this.value })); });
+    window.kunPrayerPush?.bind(el, function () { return +$('nLead').value; });
+    $('nLead').addEventListener('change', async function () {
+      var before = ncfg().lead, desired = +this.value; this.disabled = true;
+      try {
+        if (window.kunPrayerPush && !await window.kunPrayerPush.change(desired)) { this.value = before; return; }
+        lsSet(N_KEY, Object.assign(ncfg(), { lead: desired }));
+      } finally { this.disabled = false; }
+    });
     $('nTest').addEventListener('click', function () {
       var go = function () { if (!notify('Kunmusliman', 'Уведомления работают ✓') && typeof showNotification === 'function') showNotification('Сначала разрешите уведомления'); };
       if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(function (p) { perm = p; stat(); go(); }); else go();
