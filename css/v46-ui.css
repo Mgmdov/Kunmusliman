@@ -683,7 +683,6 @@ body.theme-dark #kunLangPicker.kun-lang-ios{background:#101012;color:#f5f5f7;--k
 /* Settings profile — uses the existing application theme and keeps the original actions. */
 #module-settings .kun-settings-page{--pr-ink:#f5edda;--pr-quiet:#afbeb1;--pr-accent:#e9c986;--pr-line:#3b4e43;--pr-panel:#182b23;--pr-wash:#224136;--pr-ground:#101b17;padding:16px;background:var(--pr-ground)!important;color:var(--pr-ink)!important;border:0}
 body.theme-light #module-settings .kun-settings-page{--pr-ink:#262d25;--pr-quiet:#526456;--pr-accent:#415b45;--pr-line:#d8d2c2;--pr-panel:#fcfaf1;--pr-wash:#f5efdf;--pr-ground:#f3f0e7}
-#module-settings .kun-settings-title{margin:0 0 16px;font-size:clamp(29px,8vw,36px);line-height:1.13;color:var(--pr-ink)!important;text-align:start;letter-spacing:-.03em}
 #module-settings .kun-profile-card{padding:16px;border:1px solid var(--pr-line);border-radius:22px;background:linear-gradient(145deg,var(--pr-wash),var(--pr-panel));margin-bottom:20px;min-width:0}
 #module-settings .kun-profile-head{display:grid;grid-template-columns:62px minmax(0,1fr) 44px;gap:11px;align-items:center;margin-bottom:12px}
 #module-settings .kun-profile-avatar{height:62px;width:62px;display:grid;place-items:center;overflow:hidden;padding:0;border:1px solid #bc9b5b;border-radius:17px;background:linear-gradient(145deg,#305f4c,#102d23);color:#e8c987;font-size:28px;cursor:pointer}
@@ -693,7 +692,7 @@ body.theme-light #module-settings .kun-settings-page{--pr-ink:#262d25;--pr-quiet
 #module-settings .kun-profile-muted{font-size:12px;line-height:1.25;color:var(--pr-quiet)!important}
 #module-settings .kun-profile-action{min-height:44px;min-width:44px;padding:8px;border:1px solid var(--pr-line);border-radius:11px;color:var(--pr-accent)!important;background:var(--pr-panel);cursor:pointer;font-weight:600;font-size:12px;line-height:1.1}
 #module-settings .kun-profile-action[hidden],#module-settings .kun-profile-editor[hidden]{display:none!important}
-#module-settings .kun-profile-action svg,#module-settings .kun-profile-detail>svg{width:20px;height:20px;vertical-align:middle}
+#module-settings .kun-profile-action svg,#module-settings .kun-profile-detail>svg{display:block;width:20px;height:20px;max-width:20px;max-height:20px;margin:auto}
 #module-settings .kun-profile-detail{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:9px;min-height:60px;border-top:1px solid var(--pr-line);padding:6px 0}
 #module-settings .kun-profile-detail>svg{color:var(--pr-accent)}
 #module-settings #settingsEmail,#module-settings #settingsIdDisplay{font-size:14px;color:var(--pr-ink)!important;overflow-wrap:anywhere}
@@ -715,3 +714,18 @@ body.theme-light #module-settings .kun-settings-page{--pr-ink:#262d25;--pr-quiet
 #module-settings .kun-settings-group>button span:last-child{color:var(--pr-quiet)!important}
 #module-settings .kun-settings-account>button{width:100%;font-size:14px!important}
 #module-settings .kun-settings-page button:focus-visible{outline:2px solid var(--pr-accent);outline-offset:-2px}
+
+/* FAQ scrolls independently; close controls remain outside its scrollable pane. */
+html.kun-qa-open,html.kun-qa-open body{overflow:hidden!important;overscroll-behavior:none}
+html.kun-qa-open body{position:fixed!important;inset-inline:0;top:var(--kun-qa-top,0px);width:100%}
+#qaOverlay{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;box-sizing:border-box;margin:0;padding:0;border:0;background:var(--app-bg,#f2f2f7);color:var(--set-text,#1c1c1e);overflow:hidden}
+#qaOverlay[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+#qaOverlay::backdrop{background:var(--app-bg,#101416)}
+#qaOverlay .kun-qa-header{z-index:1;display:grid;grid-template-columns:minmax(73px,1fr) auto minmax(73px,1fr);align-items:center;gap:4px;padding:max(7px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 7px max(12px,env(safe-area-inset-left));border-bottom:1px solid rgba(125,125,125,.26);background:var(--app-bg,#f2f2f7)}
+#qaOverlay .kun-qa-header h2{margin:0;font-size:clamp(14px,4.2vw,18px);line-height:1.2;text-align:center;color:inherit}
+#qaOverlay .kun-qa-back{justify-self:start;display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 6px;border:0;background:transparent;color:#0861c5;font:600 14px/1.1 system-ui,sans-serif;cursor:pointer}
+#qaOverlay .kun-qa-back span{font-size:28px;line-height:1;color:inherit!important}
+#qaOverlay .kun-qa-scroll{min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#qaOverlay .kun-qa-content{max-width:600px;margin-inline:auto;padding:16px 16px max(26px,env(safe-area-inset-bottom))}
+body:not(.theme-light) #qaOverlay,body:not(.theme-light) #qaOverlay .kun-qa-header{background:#101618;color:#f5edda}
+body:not(.theme-light) #qaOverlay .kun-qa-back{color:#8fbdff}

@@ -310,7 +310,7 @@ document.addEventListener('touchstart', e => {
 document.addEventListener('touchend', e => {
     if (!e.changedTouches || !e.changedTouches[0]) return;
     if (document.getElementById('homeScreen').classList.contains('hidden') === false) return;
-    if (document.querySelector('.modal[style*="display: flex"], .fullscreen-overlay, #qrOverlay, #fathWheelOverlay, #chestSelectorOverlay, #chestOpeningOverlay')) return;
+    if (document.querySelector('.modal[style*="display: flex"], .fullscreen-overlay, #qaOverlay[open], #qrOverlay, #fathWheelOverlay, #chestSelectorOverlay, #chestOpeningOverlay')) return;
     if (touchTarget && touchTarget.closest('input, textarea, select, button, a, [data-no-swipe], .module-tabs, .collection-tabs, .horizontal-scroll')) return;
     const dx = e.changedTouches[0].clientX - touchStartX;
     const dy = Math.abs(e.changedTouches[0].clientY - touchStartY);

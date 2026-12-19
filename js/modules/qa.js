@@ -1,9 +1,11 @@
 // ========== ВОПРОСЫ И ОТВЕТЫ ==========
 
 window.openQA = function() {
-  var overlay = document.createElement('div');
+  if (document.getElementById('qaOverlay')) return;
+  var previousFocus = document.activeElement;
+  var overlay = document.createElement('dialog');
   overlay.id = 'qaOverlay';
-  overlay.style.cssText = 'position:fixed;inset:0;z-index:999997;background:var(--app-bg,#F2F2F7);overflow-y:auto;-webkit-overflow-scrolling:touch;animation:fadeIn 0.3s;';
+  overlay.setAttribute('aria-labelledby', 'kunQaTitle');
 
   var qa = [
     { q: 'Как получить звёзды?', a: 'Звёзды начисляются за: ежедневные задания (7★ каждое), серию входов, 5 правильных ответов в викторине (50★), достижения за коллекцию сундука. Также звёзды можно выиграть на колесе Фатх.' },
@@ -21,12 +23,10 @@ window.openQA = function() {
     { q: 'Что означают карточки 99 Имён?', a: 'Золотые карточки с арабской каллиграфией. Получаются за изучение Имён Аллаха. Мильстоуны: 10, 20, 30, 40, 50, 60, 70, 75, 80, 90, 99 имён. Карточка «99 Имён» — мифическая.' }
   ];
 
-  var html = '<div style="padding:16px 16px 80px;max-width:600px;margin:0 auto;">' +
-    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">' +
-      '<button onclick="document.getElementById(\'qaOverlay\').remove()" style="background:none;border:none;color:#007AFF;font-size:15px;cursor:pointer;">← Назад</button>' +
-      '<h2 style="margin:0;font-size:18px;">Вопросы и ответы</h2>' +
-      '<div style="width:50px;"></div>' +
-    '</div>';
+  var html = '<header class="kun-qa-header">' +
+    '<button type="button" class="kun-qa-back" autofocus><span aria-hidden="true">‹</span> Назад</button>' +
+    '<h2 id="kunQaTitle">Вопросы и ответы</h2>' +
+    '</header><div class="kun-qa-scroll"><div class="kun-qa-content">';
 
   qa.forEach(function(item, i) {
     html += '<div style="margin-bottom:12px;">' +
@@ -39,9 +39,49 @@ window.openQA = function() {
     '</div>';
   });
 
-  html += '</div>';
+  html += '</div></div>';
   overlay.innerHTML = html;
+  var root = document.documentElement;
+  var pageX = window.scrollX || 0, pageY = window.scrollY || 0;
+  var lock = function () {
+    root.style.setProperty('--kun-qa-top', -pageY + 'px');
+    root.classList.add('kun-qa-open');
+  };
+  var unlock = function () {
+    root.classList.remove('kun-qa-open');
+    root.style.removeProperty('--kun-qa-top');
+    window.scrollTo({left:pageX,top:pageY,behavior:'instant'});
+  };
+  var close = function () { if (overlay.open) overlay.close(); };
+  overlay.querySelector('.kun-qa-back').addEventListener('click', close);
+  overlay.addEventListener('cancel', function (e) { e.preventDefault(); close(); });
+  overlay.addEventListener('close', function () {
+    overlay.remove();
+    unlock();
+    previousFocus?.focus?.({preventScroll:true});
+  }, {once:true});
+
+  var start = null;
+  overlay.addEventListener('touchstart', function (e) {
+    var p = e.touches.length === 1 && e.touches[0];
+    start = p && !e.target.closest?.('button,a,input') ? {x:p.clientX,y:p.clientY} : null;
+  }, {passive:true});
+  overlay.addEventListener('touchcancel', function () { start = null; }, {passive:true});
+  overlay.addEventListener('touchend', function (e) {
+    var from = start, p = e.changedTouches[0]; start = null;
+    if (!from || !p) return;
+    var dx = p.clientX - from.x, dy = Math.abs(p.clientY - from.y);
+    if (dx >= 75 && dx > 1.5 * dy) { e.stopPropagation(); close(); }
+  }, {passive:true});
   document.body.appendChild(overlay);
+  try {
+    lock();
+    overlay.showModal();
+  } catch (error) {
+    overlay.remove();
+    unlock();
+    throw error;
+  }
 };
 
 console.log('❓ Q&A загружен');

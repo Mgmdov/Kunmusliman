@@ -1,5 +1,5 @@
 /* Kunmusliman v39: Quran card rewards, companion stories and live worship counters. */
-const CACHE_NAME = 'kunmusliman-v69-settings-profile';
+const CACHE_NAME = 'kunmusliman-v69-settings-assets2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -145,6 +145,7 @@ self.addEventListener('install', event => {
     // Страницы, награды и расчёт намаза должны обновляться одновременно.
     const coreFiles = [
       './index.html',
+      './css/v46-ui.css?v=settings2',
       './js/modules/prayer.js',
       './js/modules/azan.js',
       './js/modules/v47-features.js',
@@ -158,19 +159,19 @@ self.addEventListener('install', event => {
       './js/modules/daily-tasks.js',
       './js/modules/easter-eggs.js',
       './js/modules/group-khatm.js',
-      './js/modules/nickname.js',
+      './js/modules/nickname.js?v=settings2',
       './js/modules/leaderboard.js',
       './js/modules/friends.js',
       './js/modules/juma.js',
       './js/modules/khatm.js',
       './js/modules/legal.js',
       './js/modules/names.js',
-      './js/modules/nav-globals.js',
-      './js/modules/qa.js',
+      './js/modules/nav-globals.js?v=settings2',
+      './js/modules/qa.js?v=settings2',
       './js/modules/quiz.js',
       './js/modules/quran-reader.js',
       './js/modules/ramadan.js',
-      './js/modules/settings.js',
+      './js/modules/settings.js?v=settings2',
       './js/modules/stars.js',
       './js/modules/tasbih-counter.js',
       './js/modules/tasbih.js',
