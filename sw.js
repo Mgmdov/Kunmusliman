@@ -1,5 +1,5 @@
 /* Kunmusliman v39: Quran card rewards, companion stories and live worship counters. */
-const CACHE_NAME = 'kunmusliman-v69-admin-gift-receipt';
+const CACHE_NAME = 'kunmusliman-v69-quran-reader2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -145,6 +145,7 @@ self.addEventListener('install', event => {
     // Страницы, награды и расчёт намаза должны обновляться одновременно.
     const coreFiles = [
       './index.html',
+      './css/quran-reader.css?v=reader2',
       './css/v46-ui.css?v=settings2',
       './js/modules/prayer.js',
       './js/modules/azan.js',
@@ -169,7 +170,7 @@ self.addEventListener('install', event => {
       './js/modules/nav-globals.js?v=settings2',
       './js/modules/qa.js?v=settings2',
       './js/modules/quiz.js',
-      './js/modules/quran-reader.js',
+      './js/modules/quran-reader.js?v=reader2',
       './js/modules/ramadan.js',
       './js/modules/settings.js?v=settings2',
       './js/modules/stars.js',
