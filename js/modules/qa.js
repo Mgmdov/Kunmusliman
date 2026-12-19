@@ -70,7 +70,8 @@ window.openQA = function() {
   overlay.addEventListener('touchend', function (e) {
     var from = start, p = e.changedTouches[0]; start = null;
     if (!from || !p) return;
-    var dx = p.clientX - from.x, dy = Math.abs(p.clientY - from.y);
+    var dir = document.documentElement.dir === 'rtl' ? -1 : 1;
+    var dx = (p.clientX - from.x) * dir, dy = Math.abs(p.clientY - from.y);
     if (dx >= 75 && dx > 1.5 * dy) { e.stopPropagation(); close(); }
   }, {passive:true});
   document.body.appendChild(overlay);
