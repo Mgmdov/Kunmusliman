@@ -9,14 +9,17 @@ service cloud.firestore {
     function publicSummaryFields() {
       return ['name','avatar','xp','stars','khatms','streak','level','cards','zikr','pages','hidden','ts'];
     }
+    function validCount(value) {
+      return value is int && value >= 0 && value <= 9007199254740991;
+    }
     function safePublicSummary() {
       let d = request.resource.data;
       return !d.keys().hasAny(['email']) &&
         noEmailText(d.get('name','')) && noEmailText(d.get('avatar','')) &&
         d.get('xp',0) is number && d.get('stars',0) is number &&
-        d.get('khatms',0) is number && d.get('streak',0) is number &&
-        d.get('level',1) is number && d.get('cards',0) is number &&
-        d.get('zikr',0) is number && d.get('pages',0) is number &&
+        validCount(d.get('khatms',0)) && d.get('streak',0) is number &&
+        d.get('level',1) is number && validCount(d.get('cards',0)) &&
+        validCount(d.get('zikr',0)) && d.get('pages',0) is number &&
         d.get('hidden',false) is bool &&
         (!d.keys().hasAny(['ts']) || d.ts is timestamp);
     }
@@ -207,7 +210,7 @@ service cloud.firestore {
     }
     function awardLogData(id, g) {
       return validGrantId(id) && g.keys().hasOnly(['uid','actor','kind','amount','cardId','reason','createdAt']) &&
-        validAdminUid(g.uid) && g.actor == request.auth.uid &&
+        validAdminUid(g.uid) && g.actor == request.auth.uid && g.uid != request.auth.uid &&
         noEmailText(g.reason) && g.reason.size() >= 1 && g.reason.size() <= 160 &&
         g.createdAt == request.time &&
         exists(/databases/$(database)/documents/admin_directory/$(g.uid)) &&

@@ -49,6 +49,7 @@
   async function grant(request){
     const a=await requireAdmin();
     const {uid,kind,amount,cardId,requestId}=request||{};
+    if(uid===a.uid)throw Error('self-grant-forbidden');
     const reason=String(request?.reason||'').trim();
     if(!uidPattern.test(uid||'')||!/^[a-f0-9]{32}$/.test(requestId||'')||!reason||reason.length>160||reason.normalize('NFKC').includes('@'))
       throw Error('invalid-grant');

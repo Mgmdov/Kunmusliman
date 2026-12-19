@@ -1,5 +1,5 @@
 /* Kunmusliman v39: Quran card rewards, companion stories and live worship counters. */
-const CACHE_NAME = 'kunmusliman-v71-safe-profile-ui';
+const CACHE_NAME = 'kunmusliman-v72-admin-policy';
 const APP_SHELL = [
   './',
   './index.html',
@@ -85,8 +85,8 @@ const APP_SHELL = [
   './js/modules/names-cards.js?v=card-facts1',
   './js/modules/names.js',
   './js/modules/nav-globals.js?v=card-facts1',
-  './js/modules/admin-awards.js',
-  './js/modules/admin-panel.js',
+  './js/modules/admin-awards.js?v=admin-policy1',
+  './js/modules/admin-panel.js?v=admin-policy1',
   './js/modules/nickname.js',
   './js/modules/pillars.js',
   './js/modules/prayer.js',

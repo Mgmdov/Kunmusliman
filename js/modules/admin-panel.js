@@ -132,7 +132,7 @@
         await api().grant(pending);if(!active())return;
         reset();field('recipient').value='';msg('Награда выдана.');await history();
       }catch(e){
-        if(active())msg(e?.message==='card-already-gifted'?'Эту карточку уже выдавали этому профилю.':'Не удалось подтвердить выдачу. Повтор той же операции не начислит награду дважды.');
+        if(active())msg(e?.message==='self-grant-forbidden'?'Нельзя выдать награду собственному профилю.':e?.message==='card-already-gifted'?'Эту карточку уже выдавали этому профилю.':'Не удалось подтвердить выдачу. Повтор той же операции не начислит награду дважды.');
       }finally{if(active()){busy=false;disabled.forEach(el=>{el.disabled=false;});}}
     };
     panel.showModal();history();

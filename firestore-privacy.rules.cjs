@@ -152,3 +152,26 @@ test('admin lookup and immutable reward ledger: unauthorized accounts never get 
   await assertFails(deleteDoc(logs(a)));
   await assertSucceeds(getDocs(query(collection(a,'admin_reward_log'),require('firebase/firestore').limit(30))));
 });
+
+test('public counters accept ordinary integer progress and reject invalid quantities',async()=>{
+  const uid='counter-policy-sample', db=env.authenticatedContext(uid,{firebase:{sign_in_provider:'password'}}).firestore();
+  const row=doc(db,'leaderboard/'+uid);
+  await assertSucceeds(setDoc(row,{name:'Участник',khatms:0,zikr:25,cards:3,ts:serverTimestamp()}));
+  await assertFails(setDoc(row,{zikr:-1},{merge:true}));
+  await assertFails(setDoc(row,{cards:2.5},{merge:true}));
+  await assertSucceeds(setDoc(row,{cards:4},{merge:true}));
+});
+
+test('administrator grants require a different recipient',async()=>{
+  const uid='TestOnlyAdminSelf123456789';
+  const self=env.authenticatedContext(uid,{firebase:{sign_in_provider:'password'}}).firestore();
+  await env.withSecurityRulesDisabled(async c=>{
+    await setDoc(doc(c.firestore(),'admin_roles/'+uid),{enabled:true});
+    await setDoc(doc(c.firestore(),'admin_directory/'+uid),{name:'Демо',hash:''});
+    await setDoc(doc(c.firestore(),'users/'+uid),{nickname:'Демо',stars:{totalStars:90}});
+  });
+  const rid='fedcba9876543210fedcba9876543210', b=writeBatch(self);
+  b.set(doc(self,'admin_reward_log/'+rid),{uid,actor:uid,kind:'stars',amount:100,reason:'Проверка политики',createdAt:serverTimestamp()});
+  b.set(doc(self,'admin_reward_wallets/'+uid),{stars:100,cards:{},lastGrant:rid});
+  await assertFails(b.commit());
+});
