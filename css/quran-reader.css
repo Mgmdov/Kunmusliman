@@ -129,7 +129,7 @@ body.qr-open{overflow:hidden!important;position:fixed!important;width:100%!impor
 @media (max-width:360px){.qr-seg button{padding:7px 6px;font-size:11px}.qr-top{gap:5px}}
 
 /* Quiet reader layout. Theme belongs to the reader, independent of app theme. */
-#qrOverlay{--qr-bg:#f4efe4;--qr-paper:#f4efe4;--qr-ink:#202720;--qr-muted:#53635b;--qr-ac:#25674e;--qr-line:#d8d0bc;--qr-tint:#ebe6d9;--qr-focus:#d7e8d8;color:var(--qr-ink)}
+#qrOverlay{--qr-bg:#f4efe4;--qr-paper:#f4efe4;--qr-ink:#202720;--qr-muted:#53635b;--qr-ac:#25674e;--qr-line:#d8d0bc;--qr-tint:#ebe6d9;--qr-focus:#d7e8d8;color:var(--qr-ink);color-scheme:only light}
 #qrOverlay[data-reader-theme=light]{--qr-bg:#fafaf7;--qr-paper:#fff;--qr-ink:#222a23;--qr-muted:#506059;--qr-ac:#25674e;--qr-line:#dce4dc;--qr-tint:#eff4ed;--qr-focus:#d9ecdd}
 #qrOverlay[data-reader-theme=dark]{--qr-bg:#151917;--qr-paper:#1a231d;--qr-ink:#f4f3e8;--qr-muted:#b8c5bb;--qr-ac:#a9d8bd;--qr-line:#3c4b40;--qr-tint:#27352c;--qr-focus:#3b5f46;color-scheme:dark}
 #qrOverlay .qr-bg,#qrOverlay .qr-app{background:var(--qr-bg)}
@@ -189,3 +189,7 @@ body.qr-open{overflow:hidden!important;position:fixed!important;width:100%!impor
 #qrOverlay[data-reader-theme=dark] .qr-tj-g{color:#edb777!important}
 #qrOverlay[data-reader-theme=dark] .qr-tj-c,#qrOverlay[data-reader-theme=dark] .qr-tj-w,#qrOverlay[data-reader-theme=dark] .qr-tj-i{color:#9ed8b2!important}
 body.qr-open #xpPopup{display:none!important}
+
+/* Keep the reading palette independent of the app and device theme. */
+#qrOverlay .qr-sheet-dim{background:rgba(0,0,0,.16)}
+#qrOverlay :is(.qr-ar,.qr-flow,.qr-flow .qr-ay,.qr-sheet-ar,.qr-bism,.qr-tj,.qr-end){-webkit-text-fill-color:currentColor}
