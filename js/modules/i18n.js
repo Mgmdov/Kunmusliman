@@ -133,16 +133,37 @@
   window.setKunLang = setLang;
   window.openKunLang = function (first) {
     var old = document.getElementById('kunLangPicker'); if (old) old.remove();
-    var el = document.createElement('div'); el.id = 'kunLangPicker'; el.className = 'kun-lang'; el.setAttribute('data-no-i18n', '1');
-    el.innerHTML = '<div style="font-size:44px">🌙</div><h2>Kunmusliman</h2><p>Выберите язык · Choose language · اختر اللغة</p><div class="kun-lang-grid">' +
-      LANGS.map(function (l) { return '<button type="button" class="kun-lang-btn' + (l.c === lang ? ' on' : '') + '" data-c="' + l.c + '"><span class="fl">' + l.f + '</span><span>' + l.n + '</span></button>'; }).join('') + '</div>' +
-      '<p style="margin-top:18px;font-size:11px;max-width:320px">' + (lang === 'ru' ? 'Содержимое азкаров, историй и викторин пока на русском' : tr('Содержимое азкаров, историй и викторин пока на русском')) + '</p>';
+    var previousFocus = document.activeElement;
+    var el = document.createElement('div'); el.id = 'kunLangPicker'; el.className = 'kun-lang kun-lang-ios';
+    el.setAttribute('data-no-i18n', '1');
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'kunLangTitle');
+    var globe = '<svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="16" cy="16" r="13"/><ellipse cx="16" cy="16" rx="6" ry="13"/><path d="M3 16h26M5.5 9.5h21M5.5 22.5h21"/></svg>';
+    var check = '<svg class="kun-lang-check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>';
+    el.innerHTML = '<div class="kun-lang-sheet">' +
+      (first ? '' : '<button type="button" class="kun-lang-back"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 4-8 8 8 8"/></svg><span></span></button>') +
+      '<header class="kun-lang-head"><div class="kun-lang-globe">' + globe + '</div><h2 id="kunLangTitle"></h2></header><div class="kun-lang-grid">' +
+      LANGS.map(function (l) { var on = l.c === lang; return '<button type="button" class="kun-lang-btn' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-c="' + l.c + '"><span class="fl" aria-hidden="true">' + l.f + '</span><span class="kun-lang-name" lang="' + l.c + '" dir="auto">' + l.n + '</span>' + check + '</button>'; }).join('') + '</div>' +
+      '<p class="kun-lang-note"></p></div>';
+    var back = el.querySelector('.kun-lang-back span');
+    if (back) back.textContent = tr('Назад');
+    var title = el.querySelector('#kunLangTitle');
+    if (title) title.textContent = tr('Выберите язык');
+    var note = el.querySelector('.kun-lang-note');
+    if (note) note.textContent = tr('Содержимое азкаров, историй и викторин пока на русском');
+    function dismiss() {
+      el.remove();
+      if (!first && previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
+    }
     el.addEventListener('click', function (e) {
+      if (!first && e.target.closest('.kun-lang-back')) { dismiss(); return; }
       var b = e.target.closest('.kun-lang-btn'); if (!b) return;
       setLang(b.dataset.c); try { localStorage.setItem(KEY + '_chosen', '1'); } catch (x) {}
-      el.remove(); if (first) window.dispatchEvent(new Event('kun:lang-chosen'));
+      dismiss(); if (first) window.dispatchEvent(new Event('kun:lang-chosen'));
     });
+    el.addEventListener('keydown', function(e) { if (!first && e.key === 'Escape') dismiss(); });
     document.body.appendChild(el);
+    var initial = el.querySelector('.kun-lang-back, .kun-lang-btn.on');
+    if (initial) initial.focus({preventScroll:true});
   };
   function init() {
     var saved = null, chosen = false;

@@ -657,3 +657,25 @@ body.glass-on.glass-clear .tab-item.active{background:rgba(var(--g-hi),.1)!impor
 @media(max-height:700px){#kunEntryGate .kun-entry-layout{padding-top:17dvh}.kun-entry-brand{padding-bottom:17dvh}}
 /* Override global dark-theme span colors on the light Google button. */
 #kunEntryGate .kun-google-button span,#kunModalGoogle span{color:#202522!important}
+
+/* Language picker: iOS-style inset settings list, without changing the catalog. */
+#kunLangPicker.kun-lang-ios{display:block;direction:inherit;overscroll-behavior:contain;color-scheme:light dark;background:#f2f2f7;color:#141418;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));--kun-lang-surface:#fff;--kun-lang-label:#17171b;--kun-lang-quiet:#606067;--kun-lang-accent:#0861c5;--kun-lang-line:#d8d8dd;--kun-lang-icon:#e5efff;--kun-lang-hover:#eef4fc}
+body.theme-dark #kunLangPicker.kun-lang-ios{background:#101012;color:#f5f5f7;--kun-lang-surface:#1c1c1e;--kun-lang-label:#f5f5f7;--kun-lang-quiet:#b1b1b8;--kun-lang-accent:#75b5ff;--kun-lang-line:#39393d;--kun-lang-icon:#263751;--kun-lang-hover:#26354a}
+#kunLangPicker .kun-lang-sheet{width:min(100%,460px);min-height:100%;margin-inline:auto;padding-block:0 12px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#kunLangPicker .kun-lang-back{display:inline-flex;align-items:center;gap:3px;min-height:44px;margin-inline-start:-6px;padding:4px 8px;border:0;background:transparent;font:500 17px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:pointer}
+#kunLangPicker .kun-lang-back,#kunLangPicker .kun-lang-back span{color:var(--kun-lang-accent)!important}
+#kunLangPicker .kun-lang-back svg{width:20px;height:20px}
+[dir=rtl] #kunLangPicker .kun-lang-back svg{transform:scaleX(-1)}
+#kunLangPicker .kun-lang-head{text-align:start;padding-block:clamp(10px,4dvh,34px) 20px}
+#kunLangPicker .kun-lang-globe{display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:var(--kun-lang-icon);color:var(--kun-lang-accent);margin-bottom:13px}
+#kunLangPicker h2{color:var(--kun-lang-label)!important;font:700 clamp(29px,8vw,40px)/1.08 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.03em;text-align:start;margin:0}
+#kunLangPicker .kun-lang-grid{display:flex;flex-direction:column;gap:0;max-width:none;width:100%;border-radius:16px;overflow:hidden;background:var(--kun-lang-surface)}
+#kunLangPicker .kun-lang-btn{position:relative;display:grid;grid-template-columns:31px minmax(0,1fr) 22px;align-items:center;gap:10px;width:100%;min-height:51px;box-sizing:border-box;padding:8px 15px;border:0;border-radius:0;background:var(--kun-lang-surface);box-shadow:none;backdrop-filter:none;transform:none;font:500 17px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;white-space:normal;text-align:start}
+#kunLangPicker .kun-lang-btn+.kun-lang-btn::before{content:"";position:absolute;inset-block-start:0;inset-inline:56px 0;border-block-start:1px solid var(--kun-lang-line)}
+#kunLangPicker .kun-lang-name{justify-self:start;color:var(--kun-lang-label)!important}
+#kunLangPicker .kun-lang-check{width:22px;height:22px;color:var(--kun-lang-accent);visibility:hidden}
+#kunLangPicker .kun-lang-btn.on .kun-lang-check{visibility:visible}
+#kunLangPicker .kun-lang-btn:active{background:var(--kun-lang-hover)}
+#kunLangPicker button:focus-visible{outline:2px solid var(--kun-lang-accent);outline-offset:-3px}
+#kunLangPicker .kun-lang-note{color:var(--kun-lang-quiet)!important;opacity:1;font-size:13px;line-height:1.45;text-align:start;margin:12px 14px 0}
+@media(min-height:760px){#kunLangPicker .kun-lang-btn{min-height:55px}}
