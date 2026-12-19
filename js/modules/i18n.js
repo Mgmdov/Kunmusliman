@@ -132,14 +132,16 @@
   setInterval(function () { if (lang !== 'ru' && !document.hidden) rescan(); }, 4000);
   window.setKunLang = setLang;
   window.openKunLang = function (first) {
-    var old = document.getElementById('kunLangPicker'); if (old) old.remove();
+    var old = document.getElementById('kunLangPicker'); if (old) { if (old.kunCloseImmediately) old.kunCloseImmediately(); else old.remove(); }
     var previousFocus = document.activeElement;
-    var el = document.createElement('div'); el.id = 'kunLangPicker'; el.className = 'kun-lang kun-lang-ios';
+    var useSheet = !first && typeof window.kunFluid?.bindSheet === 'function' && typeof window.HTMLDialogElement === 'function';
+    var el = document.createElement(useSheet ? 'dialog' : 'div'); el.id = 'kunLangPicker'; el.className = 'kun-lang kun-lang-ios' + (useSheet ? ' kun-fluid-language' : '');
     el.setAttribute('data-no-i18n', '1');
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'kunLangTitle');
     var globe = '<svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="16" cy="16" r="13"/><ellipse cx="16" cy="16" rx="6" ry="13"/><path d="M3 16h26M5.5 9.5h21M5.5 22.5h21"/></svg>';
     var check = '<svg class="kun-lang-check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>';
     el.innerHTML = '<div class="kun-lang-sheet">' +
+      (useSheet ? '<div class="kun-fluid-grip" aria-hidden="true"><i></i></div>' : '') +
       (first ? '' : '<button type="button" class="kun-lang-back"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 4-8 8 8 8"/></svg><span></span></button>') +
       '<header class="kun-lang-head"><div class="kun-lang-globe">' + globe + '</div><h2 id="kunLangTitle"></h2></header><div class="kun-lang-grid">' +
       LANGS.map(function (l) { var on = l.c === lang; return '<button type="button" class="kun-lang-btn' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-c="' + l.c + '"><span class="fl" aria-hidden="true">' + l.f + '</span><span class="kun-lang-name" lang="' + l.c + '" dir="auto">' + l.n + '</span>' + check + '</button>'; }).join('') + '</div>' +
@@ -150,18 +152,44 @@
     if (title) title.textContent = tr('Выберите язык');
     var note = el.querySelector('.kun-lang-note');
     if (note) note.textContent = tr('Содержимое азкаров, историй и викторин пока на русском');
-    function dismiss() {
+    var controller = null, releasePage = null;
+    function finish() {
+      controller?.dispose();
       el.remove();
-      if (!first && previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
+      if (releasePage) { releasePage(); releasePage = null; }
+      if (!first && previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus({preventScroll:true});
     }
+    function dismiss() { if (controller && el.open) controller.dismiss(); else finish(); }
     el.addEventListener('click', function (e) {
-      if (!first && e.target.closest('.kun-lang-back')) { dismiss(); return; }
+      if (!first && (e.target.closest('.kun-lang-back') || (useSheet && e.target === el))) { dismiss(); return; }
       var b = e.target.closest('.kun-lang-btn'); if (!b) return;
       setLang(b.dataset.c); try { localStorage.setItem(KEY + '_chosen', '1'); } catch (x) {}
       dismiss(); if (first) window.dispatchEvent(new Event('kun:lang-chosen'));
     });
     el.addEventListener('keydown', function(e) { if (!first && e.key === 'Escape') dismiss(); });
     document.body.appendChild(el);
+    if (useSheet) {
+      var root = document.documentElement, pageX = window.scrollX || 0, pageY = window.scrollY || 0;
+      root.style.setProperty('--kun-fluid-page-y', -pageY + 'px');
+      root.classList.add('kun-fluid-sheet-open');
+      releasePage = function () {
+        root.classList.remove('kun-fluid-sheet-open');
+        root.style.removeProperty('--kun-fluid-page-y');
+        window.scrollTo({left:pageX, top:pageY, behavior:'instant'});
+      };
+      el.kunCloseImmediately = function () { if (el.open) el.close(); finish(); };
+      el.addEventListener('close', function () { if (el.isConnected) finish(); }, {once:true});
+      el.addEventListener('cancel', function (e) { e.preventDefault(); dismiss(); });
+      try {
+        el.showModal();
+        controller = window.kunFluid.bindSheet(el.querySelector('.kun-lang-sheet'), el.querySelector('.kun-fluid-grip'), function () { if (el.open) el.close(); });
+        controller.open();
+      } catch (_) {
+        releasePage?.(); releasePage = null;
+        el.classList.remove('kun-fluid-language');
+        if (!el.open) el.setAttribute('open','');
+      }
+    }
     var initial = el.querySelector('.kun-lang-back, .kun-lang-btn.on');
     if (initial) initial.focus({preventScroll:true});
   };
