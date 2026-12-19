@@ -159,18 +159,47 @@ document.getElementById('requestNotificationPermission')?.addEventListener('clic
 document.getElementById('saveSettingsBtn')?.addEventListener('click', saveAllSettings);
 document.getElementById('loginBtnSettings')?.addEventListener('click', () => openAuthModal());
 
-document.getElementById('signOutBtnSettings')?.addEventListener('click', async () => { 
-    if (!currentUser || currentUser.isAnonymous) { showNotification('👤 Вы не вошли'); return; } 
-    if (confirm('Выйти?')) { 
+document.getElementById('signOutBtnSettings')?.addEventListener('click', async (event) => {
+    if (!currentUser || currentUser.isAnonymous) { showNotification('👤 Вы не вошли'); return; }
+    const button = event.currentTarget;
+    if (button.disabled || !confirm('Выйти?')) return;
+
+    button.disabled = true;
+    const previousChoice = localStorage.getItem(ENTRY_CHOICE_KEY);
+    try {
         await window.kunPrayerPush?.beforeSignOut();
-        await saveUserData(); 
-        localStorage.setItem('kunmusliman_entry_choice_v1', 'guest');
-        await auth.signOut(); 
-        currentUser = null; 
-        updateAccountInfo(); 
-        showNotification('👋 Вы вышли'); 
-        updateAllUI(); 
-    } 
+        await saveUserData();
+        // Clear the choice before Firebase's observer can start an anonymous session.
+        localStorage.removeItem(ENTRY_CHOICE_KEY);
+        await auth.signOut();
+    } catch (error) {
+        if (previousChoice === null) localStorage.removeItem(ENTRY_CHOICE_KEY);
+        else localStorage.setItem(ENTRY_CHOICE_KEY, previousChoice);
+        console.warn('Не удалось выйти из аккаунта', error);
+        showNotification('Не удалось выйти из аккаунта. Попробуйте ещё раз.');
+        return;
+    } finally {
+        button.disabled = false;
+    }
+
+    currentUser = null;
+    selectProfile(null);
+    const guestButton = document.getElementById('kunEntryGuest');
+    if (guestButton) {
+        guestButton.disabled = false;
+        guestButton.textContent = 'Продолжить как гость';
+    }
+    for (const id of ['loginEmail', 'loginPassword', 'regEmail', 'regPassword', 'regConfirmPassword', 'resetEmail']) {
+        const field = document.getElementById(id);
+        if (field) field.value = '';
+    }
+    const entryStatus = document.getElementById('kunEntryStatus');
+    if (entryStatus) entryStatus.textContent = '';
+    closeAuthModal();
+    updateAccountInfo();
+    goHome();
+    updateAllUI();
+    showEntryGate();
 });
 
 // Резервная копия v22: сохраняем данные пользователя и безопасные ключи приложения.
