@@ -538,6 +538,58 @@ const TOTAL_PAGES = 604;
     document.getElementById('kunEntryEmail')?.addEventListener('click', openAuthModal);
     document.getElementById('kunEntryGuest')?.addEventListener('click', () => window.startKunGuestEntry());
 
+    // GOOGLE_ENTRY_START
+    let googleEntryPending = false;
+    function googleEntryError(code) {
+        switch (code) {
+        case 'auth/popup-closed-by-user': return 'Окно Google закрыто. Можно попробовать снова или войти по почте.';
+        case 'auth/popup-blocked': return 'Браузер заблокировал окно Google. Откройте сайт в Safari или войдите по почте.';
+        case 'auth/account-exists-with-different-credential':
+        case 'auth/credential-already-in-use':
+            return 'Для этого адреса уже есть аккаунт. Войдите прежним способом, чтобы открыть свой прогресс.';
+        case 'auth/network-request-failed': return 'Нет связи с Google. Проверьте интернет и попробуйте снова.';
+        default: return 'Не удалось войти через Google. Попробуйте позже или войдите по почте.';
+        }
+    }
+    async function startGoogleEntry(buttonId, statusId) {
+        if (googleEntryPending || window.kunDeletingAccount) return;
+        const status = document.getElementById(statusId);
+        const buttons = [buttonId, 'kunEntryGoogle', 'kunModalGoogle', 'kunEntryGuest', 'kunEntryEmail', 'loginBtn', 'registerBtn']
+            .filter((id,i,all) => all.indexOf(id) === i)
+            .map(id => document.getElementById(id)).filter(Boolean);
+        const oldStates = buttons.map(button => button.disabled);
+        let stage = 'google';
+        googleEntryPending = true;
+        status.textContent = '';
+        buttons.forEach(button => { button.disabled = true; });
+        try {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            provider.setCustomParameters({prompt:'select_account'});
+            const result = await auth.signInWithPopup(provider);
+            if (!result.user || result.user.isAnonymous) throw new Error('Missing Google session');
+            stage = 'profile';
+            currentUser = result.user;
+            selectProfile(currentUser);
+            await loadUserData({requireServer:true});
+            if (auth.currentUser?.uid !== result.user.uid || currentUser?.uid !== result.user.uid) {
+                throw new Error('Profile changed');
+            }
+            localStorage.setItem(ENTRY_CHOICE_KEY, 'google');
+            closeAuthModal();
+            signalEntryReady();
+        } catch (error) {
+            status.textContent = stage === 'profile'
+                ? 'Не удалось загрузить профиль. Проверьте интернет и снова нажмите «Продолжить с Google».'
+                : googleEntryError(error?.code);
+        } finally {
+            googleEntryPending = false;
+            buttons.forEach((button,i) => { button.disabled = oldStates[i]; });
+        }
+    }
+    // GOOGLE_ENTRY_END
+    document.getElementById('kunEntryGoogle')?.addEventListener('click', () => startGoogleEntry('kunEntryGoogle','kunEntryStatus'));
+    document.getElementById('kunModalGoogle')?.addEventListener('click', () => startGoogleEntry('kunModalGoogle','authError'));
+
     async function signInAnonymously() {
         localStorage.setItem(ENTRY_CHOICE_KEY, 'guest');
         try {
@@ -705,14 +757,33 @@ const TOTAL_PAGES = 604;
         }
         ensureFullDataStructure();
     }
-    async function loadUserData() {
+    async function loadUserData({requireServer = false} = {}) {
         if (!currentUser) { if (loadLocalBackup()) updateAllUI(); return; }
         const uid = currentUser.uid;
         try {
-            const doc = await db.collection('users').doc(uid).get();
+            const ref = db.collection('users').doc(uid);
+            const doc = requireServer ? await ref.get({source:'server'}) : await ref.get();
             if (currentUser?.uid !== uid) return;
-            if (doc.exists) {
-                mergeProgress(doc.data());
+            let progress = doc.exists ? doc.data() : null;
+            if (requireServer && !progress) {
+                ensureFullDataStructure();
+                const {email: _email, adminGiftStarsApplied: _ac, adminGiftSyncAt: _as, ...snapshot} = userData;
+                progress = await db.runTransaction(async tx => {
+                    const existing = await tx.get(ref);
+                    if (currentUser?.uid !== uid) throw new Error('Profile changed');
+                    if (existing.exists) return existing.data();
+                    tx.set(ref, {...snapshot, createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+                    return null;
+                });
+                if (currentUser?.uid !== uid) return;
+                if (!progress) {
+                    saveLocalBackup();
+                    updateAllUI();
+                    return;
+                }
+            }
+            if (progress) {
+                mergeProgress(progress);
                 saveLocalBackup(); 
                 showXPPopup(); 
                 updateAllUI();
@@ -725,7 +796,7 @@ const TOTAL_PAGES = 604;
                 await createNewUserInFirestore(); 
                 saveLocalBackup(); 
             }
-        } catch (e) { console.error(e); if (loadLocalBackup()) updateAllUI(); }
+        } catch (e) { if (requireServer) throw e; console.error(e); if (loadLocalBackup()) updateAllUI(); }
     }
     
     async function createNewUserInFirestore() {
@@ -998,7 +1069,8 @@ const TOTAL_PAGES = 604;
     window.onclick = (e) => { if (e.target === authModal) closeAuthModal(); };
     
     auth.onAuthStateChanged(async (u) => {
-        if (window.kunDeletingAccount) return;
+        if (window.kunDeletingAccount || (googleEntryPending && u && !u.isAnonymous)) return;
+        if (u && window.__kunEntryReady && window.__kunEntryUid === u.uid) return;
         currentUser = u;
         selectProfile(u);
         if (!u) {

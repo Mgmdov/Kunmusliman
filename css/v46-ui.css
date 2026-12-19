@@ -635,3 +635,25 @@ body.glass-on.glass-clear .tab-item.active{background:rgba(var(--g-hi),.1)!impor
   .chest-flight-card {display:none}
 }
 .chest-vault-opening {z-index:1000001}
+
+/* First entry screen: preserve the mosque artwork and keep choices thumb-reachable. */
+#kunEntryGate{background:linear-gradient(180deg,#06100e18 22%,#06100e06 51%,#06100eeb 96%),#06100e url('../images/bg/app-bg.jpg') center 53%/cover no-repeat;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow:auto;align-items:stretch}
+#kunEntryGate .kun-entry-layout{display:flex;flex-direction:column;justify-content:space-between;width:min(100%,520px);margin:auto;min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));box-sizing:border-box;padding:clamp(120px,24dvh,218px) 25px max(21px,3dvh);background:none;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;text-align:center}
+.kun-entry-brand{padding-bottom:clamp(88px,24dvh,210px);text-shadow:0 2px 5px #06120d,0 0 22px #000}
+#kunEntryGate .kun-entry-brand h2{color:#fff3d4;font-family:Georgia,serif;font-weight:600;font-size:clamp(32px,9vw,54px);margin:0 0 8px;line-height:1.04}
+#kunEntryGate .kun-entry-brand p{color:#f3d9a1;font-size:16px;margin:0}
+.kun-entry-actions{display:grid;gap:11px;width:100%;margin-top:auto}
+.kun-google-button{position:relative;display:flex;align-items:center;justify-content:center;width:100%;min-height:51px;box-sizing:border-box;padding:12px 38px;border:1px solid #e6e2d9;border-radius:15px;background:#faf9f5;color:#202522;font:600 16px/1.2 system-ui,sans-serif;cursor:pointer}
+.kun-google-mark{position:absolute;width:18px;height:18px;left:15px;top:50%;transform:translateY(-50%)}
+#kunEntryGate .kun-entry-primary,#kunEntryGate .kun-entry-secondary{min-height:50px;margin:0;font:650 16px/1.25 system-ui,sans-serif;cursor:pointer;width:100%}
+#kunEntryGate .kun-entry-primary{border-radius:15px;background:#dfbd74;color:#152019;border:1px solid #e4c987}
+#kunEntryGate .kun-entry-secondary{border:none;background:#07140e59;color:#fff4db;box-shadow:none}
+.kun-entry-legal,.kun-entry-legal a{color:#e2dbc8;font-size:12px}
+.kun-entry-legal a{display:inline-block;padding:6px 2px}
+.kun-google-status{margin:0;color:#ffe1ad;font-size:13px;border-radius:10px;background:#172521e8;text-align:center;padding:8px;line-height:1.4}
+.kun-google-status:empty{display:none}
+.kun-google-button:disabled{opacity:.64;cursor:wait}
+#kunEntryGate button:focus-visible,#kunEntryGate a:focus-visible,#kunModalGoogle:focus-visible{outline:2px solid #f6db9b;outline-offset:3px}
+@media(max-height:700px){#kunEntryGate .kun-entry-layout{padding-top:17dvh}.kun-entry-brand{padding-bottom:17dvh}}
+/* Override global dark-theme span colors on the light Google button. */
+#kunEntryGate .kun-google-button span,#kunModalGoogle span{color:#202522!important}
