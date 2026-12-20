@@ -376,7 +376,7 @@ const TOTAL_PAGES = 604;
     }
 
     // ========== ФУНКЦИИ XP И УРОВНЕЙ ==========
-    function addXP(amount) {
+    function addXP(amount, {quiet=false}={}) {
         userData.xp = (userData.xp || 0) + amount;
         let newLevel = 1;
         for (let i = XP_LEVELS.length - 1; i >= 0; i--) {
@@ -384,10 +384,11 @@ const TOTAL_PAGES = 604;
         }
         if (newLevel > (userData.level || 1)) {
             userData.level = newLevel;
-            showNotification(`🎉 Уровень ${newLevel} — ${LEVEL_NAMES[newLevel-1] || 'Мастер'}!`);
+            if (!quiet) showNotification(`🎉 Уровень ${newLevel} — ${LEVEL_NAMES[newLevel-1] || 'Мастер'}!`);
             PROPHETS_DATA.forEach(p => { if (newLevel >= p.unlockLevel && !(userData.unlockedProphets || []).includes(p.id)) unlockProphet(p.id); });
         }
-        showXPPopup(); saveUserData(); updateHomeWidgets();
+        if (!quiet) showXPPopup();
+        saveUserData(); updateHomeWidgets();
     }
 
     function showXPPopup() {

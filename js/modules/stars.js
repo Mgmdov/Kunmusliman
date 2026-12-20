@@ -269,23 +269,34 @@ function checkAllAchievements() {
         if (changed && typeof updateCollectionBadge === 'function') updateCollectionBadge();
     }
 
+    const sequential = typeof window.kunQueueReward === 'function';
+    const batch = {cards:[], stars:0, achievements:[]};
     ALL_ACHIEVEMENTS_FULL.forEach(a => { 
         if (!unlocked.includes(a.id) && a.check()) { 
             userData.achievements.push(a.id); 
-            if (a.xp > 0) addXP(a.xp);
+            if (a.xp > 0) addXP(a.xp,{quiet:sequential});
             const starReward = ACHIEVEMENT_STAR_REWARDS[a.id] || 45;
-            if (typeof window.awardStars === 'function') window.awardStars(starReward, 'Достижение: '+a.title, 'achievement:'+a.id);
-            showFirework(`🏆 ${a.title}!`);
-            showNotification(`🏆 ${a.title}! +${a.xp} XP · +${starReward} ★`);
-            // Карточка выдаётся один раз и открывается из окна достижения.
-            if (ACHIEVEMENT_CARDS[a.id]) {
-                if (typeof unlockCardIfNotHave === 'function') unlockCardIfNotHave(ACHIEVEMENT_CARDS[a.id].id);
-                showNotification(`🎴 Карточка «${ACHIEVEMENT_CARDS[a.id].name}» добавлена в коллекцию!`);
+            const earned = window.awardStars?.(starReward, 'Достижение: '+a.title, 'achievement:'+a.id,{quiet:sequential});
+            if (sequential) {
+                if (earned === true) batch.stars += starReward;
+                batch.achievements.push({id:a.id,name:a.title});
+            } else {
+                showFirework(`🏆 ${a.title}!`);
+                showNotification(`🏆 ${a.title}! +${a.xp} XP · +${starReward} ★`);
+            }
+            const card = ACHIEVEMENT_CARDS[a.id];
+            if (card) {
+                const alreadyOwned = collectionOwnedCardIds().has(card.id);
+                if (typeof unlockCardIfNotHave === 'function') unlockCardIfNotHave(card.id);
+                if (sequential) {
+                    if (!alreadyOwned && collectionOwnedCardIds().has(card.id)) batch.cards.push(card);
+                } else showNotification(`🎴 Карточка «${card.name}» добавлена в коллекцию!`);
             }
             
             changed = true; 
         } 
     });
+    if (sequential && batch.achievements.length) window.kunQueueReward(batch);
     if (changed) { 
         saveUserData(); 
         renderAchievements(); 

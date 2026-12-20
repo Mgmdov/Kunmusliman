@@ -1,0 +1,20 @@
+.kun-reward-stage {
+  box-sizing:border-box;position:fixed;z-index:100001;inset-inline:12px;
+  inset-block-end:calc(76px + env(safe-area-inset-bottom,0px));margin-inline:auto;
+  width:calc(100% - 24px);max-width:390px;min-height:80px;
+  display:flex;align-items:center;gap:12px;padding:12px 15px;
+  color:#fff1d2;background:linear-gradient(125deg,#2c251d,#14161b 65%);
+  border:1px solid #9a773d;border-radius:20px;box-shadow:0 12px 32px #0007;
+  pointer-events:none;animation:kun-reward-enter .32s cubic-bezier(.2,.8,.2,1) both;
+}
+.kun-reward-icon{display:grid;place-items:center;position:relative;flex:0 0 52px;width:52px;height:52px;border-radius:13px;border:1px solid #bc9754;overflow:hidden;color:#f5d894;background:#3a2a19;font-size:26px}
+.kun-reward-icon img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.kun-reward-stage[data-phase="cards"] .kun-reward-icon{animation:kun-reward-card .42s cubic-bezier(.2,.8,.2,1) both}
+.kun-reward-copy {display:grid;gap:4px;min-width:0;}
+.kun-reward-copy small{color:#e4c185;font-size:11px;letter-spacing:.065em;text-transform:uppercase}
+.kun-reward-copy strong{overflow-wrap:anywhere;line-height:1.13;font-size:16px}
+.kun-reward-stage[data-phase="stars"] strong{font-size:23px}
+body:has(.chest-opening,#chestSelectorOverlay,#cardStoryOverlay,.qr-toast) .kun-reward-stage{visibility:hidden}
+@keyframes kun-reward-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes kun-reward-card{from{opacity:0;transform:translateY(8px) scale(.93)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media (prefers-reduced-motion:reduce){.kun-reward-stage,.kun-reward-stage[data-phase="cards"] .kun-reward-icon{animation:none}}
