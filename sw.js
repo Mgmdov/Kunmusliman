@@ -1,5 +1,5 @@
 /* Kunmusliman v39: Quran card rewards, companion stories and live worship counters. */
-const CACHE_NAME = 'kunmusliman-v73-fluid-interface';
+const CACHE_NAME = 'kunmusliman-v73-collection-art-preview1';
 const APP_SHELL = [
   './',
   './index.html',
@@ -65,7 +65,9 @@ const APP_SHELL = [
   './js/modules/card-story-fullscreen.js?v=card-facts1',
   './js/modules/chest-cards-data.js?v=card-facts1',
   './js/modules/chest-collection.js',
-  './js/modules/chest.js?v=card-facts1',
+  './css/collection-illustrations.css?v=collection-art-preview1',
+  './js/modules/collection-illustrations.js?v=collection-art-preview1',
+  './js/modules/chest.js?v=collection-art-preview1',
   './js/modules/collection.js',
   './js/modules/group-khatm.js',
   './js/modules/army-scenes.js',

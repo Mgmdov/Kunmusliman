@@ -1,0 +1,34 @@
+/* Private candidate. The original drawing remains visible until the WebP has loaded. */
+.chest-card-art .collection-illustration{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
+  visibility:hidden;pointer-events:none;border:0;
+}
+.chest-card-art .collection-illustration.is-ready{visibility:visible}
+.chest-card-common{--collection-rim:#d6ad77;--collection-ground:#39261d;}
+.chest-card-rare{--collection-rim:#bfb5ec;--collection-ground:#202739;}
+.chest-card-epic{--collection-rim:#e2af85;--collection-ground:#29213f;}
+.chest-card-legendary{--collection-rim:#f4d396;--collection-ground:#0d2f55;}
+.chest-card-mythic{--collection-rim:#a9efdc;--collection-ground:#111c23;}
+.chest-card-prophet-seal{--collection-rim:#f4dc9f;--collection-ground:#34220c;}
+.chest-card:has(.collection-illustration.is-ready),#collectionGrid .chest-card-mini:has(.collection-illustration.is-ready){
+  background-image:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--collection-rim) 20%,transparent),transparent 58%),linear-gradient(145deg,var(--collection-ground),#0b0d12 90%);
+  border-color:var(--collection-rim);color:var(--collection-rim);
+}
+.chest-card:has(.collection-illustration.is-ready) .chest-card-frame,
+.chest-card-mini:has(.collection-illustration.is-ready) .chest-card-frame{
+  opacity:.75;border-color:var(--collection-rim);
+}
+.chest-card:has(.collection-illustration.is-ready) .chest-card-arabic,
+.chest-card-mini:has(.collection-illustration.is-ready) .chest-card-arabic{
+  text-shadow:0 1px 5px #000,0 2px 12px #000;
+}
+/* Keep the illustrated cards readable at phone widths in both app themes. */
+@media(max-width:480px){
+  #collectionGrid .chest-collection-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+}
+#collectionGrid .chest-card-mini:has(.collection-illustration.is-ready) .chest-card-card-name,
+.chest-card:has(.collection-illustration.is-ready) .chest-card-card-name{color:#fff3dc;}
+#collectionGrid .chest-card-mini:has(.collection-illustration.is-ready) .chest-card-rarity-badge,
+.chest-card:has(.collection-illustration.is-ready) .chest-card-rarity-badge{color:var(--collection-rim);}
+body:not(.theme-dark) #collectionGrid :is(.chest-collection-sort,.chest-collection-current-filter,.chest-stat-label){color:#5d4c38;}
+body:not(.theme-dark) #collectionGrid :is(.chest-stat-num,.chest-group-header){color:#694926!important;}
