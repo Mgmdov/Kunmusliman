@@ -208,13 +208,14 @@ window.completeDailyTask = function(taskId) {
 
   // Начисляем звёзды
   var starsObj = window.userData.stars || { totalStars: 0 };
-  if (typeof window.awardStars === 'function') window.awardStars(task.reward, 'Ежедневное задание: '+task.title, 'daily-task:'+taskId+':'+window.kunLocalDay()); else { starsObj.totalStars = parseInt(starsObj.totalStars || 0) + task.reward; window.userData.stars = starsObj; }
+  var quietReading = taskId === 'read_quran' && typeof window.kunQueueReward === 'function';
+  if (typeof window.awardStars === 'function') window.awardStars(task.reward, 'Ежедневное задание: '+task.title, 'daily-task:'+taskId+':'+window.kunLocalDay(),{quiet:quietReading}); else { starsObj.totalStars = parseInt(starsObj.totalStars || 0) + task.reward; window.userData.stars = starsObj; }
 
   if (typeof window.updateStarsDisplay === 'function') window.updateStarsDisplay();
   if (typeof window.saveData === 'function') window.saveData();
 
   // Уведомление
-  showTaskCompleteNotification(task);
+  if (!quietReading) showTaskCompleteNotification(task);
   document.dispatchEvent(new CustomEvent('kunmusliman:daily-task-completed', { detail: { taskId: taskId } }));
   return true;
 };
@@ -301,13 +302,16 @@ window.checkChestAchievements = function() {
       window.userData.chestAchievements[ach.id] = Date.now();
 
       var starsObj = window.userData.stars || { totalStars: 0 };
-      if (typeof window.awardStars === 'function') window.awardStars(ach.reward, 'Достижение: '+ach.title, 'chest-achievement:'+ach.id); else { starsObj.totalStars = parseInt(starsObj.totalStars || 0) + ach.reward; window.userData.stars = starsObj; }
+      const sequential = typeof window.kunQueueReward === 'function';
+      let earned = true;
+      if (typeof window.awardStars === 'function') earned=window.awardStars(ach.reward, 'Достижение: '+ach.title, 'chest-achievement:'+ach.id,{quiet:sequential}); else { starsObj.totalStars = parseInt(starsObj.totalStars || 0) + ach.reward; window.userData.stars = starsObj; }
 
       if (typeof window.updateStarsDisplay === 'function') window.updateStarsDisplay();
       if (typeof window.saveData === 'function') window.saveData();
 
       // Показываем popup
-      showAchievementPopup(ach);
+      if (sequential) window.kunQueueReward({stars:earned===true?ach.reward:0,achievements:[{id:ach.id,name:ach.title}]});
+      else showAchievementPopup(ach);
     }
   });
 };

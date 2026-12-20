@@ -9,7 +9,7 @@
     if(!u.starMilestones || typeof u.starMilestones!=='object') u.starMilestones={};
     return u;
   }
-  window.awardStars=function(amount, source, claimKey){
+  window.awardStars=function(amount, source, claimKey, {quiet=false}={}){
     const u=ensure(); if(!u) return false;
     const n=Math.max(0,Math.floor(Number(amount)||0)); if(!n) return false;
     if(claimKey){
@@ -25,7 +25,7 @@
     try{ if(typeof window.updateStarsDisplay==='function') window.updateStarsDisplay(); }catch(e){}
     try{ if(typeof window.saveUserData==='function') window.saveUserData(); else if(typeof window.saveData==='function') window.saveData(); }catch(e){}
     try{ if(typeof window.refreshStarBalances==='function') window.refreshStarBalances(); }catch(e){}
-    if(typeof window.showNotification==='function') window.showNotification('⭐ +'+n+' '+(n===1?'звезда':'звёзд')+' · '+(source||'награда'));
+    if(!quiet && typeof window.showNotification==='function') window.showNotification('⭐ +'+n+' '+(n===1?'звезда':'звёзд')+' · '+(source||'награда'));
     return true;
   };
   window.awardMilestoneStars=function(source,total,step,starsPerStep){

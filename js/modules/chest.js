@@ -192,6 +192,7 @@ window.openChestOfType = function(typeId) {
 
   // Показать анимацию открытия
   showChestOpening(card, type, isDuplicate, userChest[card.id].count);
+  if (typeof window.kunQueueReward==='function') window.checkAllAchievements?.();
 };
 
 // ========== АНИМАЦИЯ ОТКРЫТИЯ ==========
