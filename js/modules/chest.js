@@ -440,8 +440,15 @@ function renderChestCardArtwork(card, compact = false) {
   };
   const scene = motifs[motif] || motifs.desert;
   const ornaments = Array.from({length: 3 + variants}, (_,i) => `<circle cx="${18+i*31}" cy="${18+(i*17+variants*3)%42}" r="${1.5+(i%2)}" fill="${c}" opacity=".65"/>`).join('');
+  // Only vetted app-relative paths from a local export; fallback is the old vector art.
+  const path = Object.hasOwn(window.KUN_COLLECTION_ILLUSTRATIONS || {}, id)
+    ? window.KUN_COLLECTION_ILLUSTRATIONS[id] : '';
+  const src = typeof path === 'string' && /^(?:visible|hidden)\/[a-zA-Z0-9_-]+\.webp$/.test(path) ? path : '';
+  const illustrated = src
+    ? `<img class="collection-illustration" src="./images/collection-illustrations/${src}" width="418" height="418" ${compact ? 'loading="lazy"' : 'fetchpriority="high"'} alt="" decoding="async" draggable="false">`
+    : '';
   const safe = id.replace(/[^a-zA-Z0-9_-]/g,'');
-  return `<div class="chest-card-art ${compact ? 'chest-card-art-compact' : ''}" aria-hidden="true" data-art="${motif}" data-card="${safe}"><svg viewBox="0 0 220 150" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><linearGradient id="artSky-${safe}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${b}"/><stop offset="1" stop-color="#05070d"/></linearGradient></defs><rect width="220" height="150" fill="url(#artSky-${safe})"/>${scene}${ornaments}<g opacity=".22" fill="none" stroke="${c}" stroke-width="1"><circle cx="110" cy="75" r="58"/><path d="M110 7l9 9-9 9-9-9zM110 125l9 9-9 9-9-9z"/></g></svg></div>`;
+  return `<div class="chest-card-art ${compact ? 'chest-card-art-compact' : ''}" aria-hidden="true" data-art="${motif}" data-card="${safe}"><svg viewBox="0 0 220 150" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><linearGradient id="artSky-${safe}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${b}"/><stop offset="1" stop-color="#05070d"/></linearGradient></defs><rect width="220" height="150" fill="url(#artSky-${safe})"/>${scene}${ornaments}<g opacity=".22" fill="none" stroke="${c}" stroke-width="1"><circle cx="110" cy="75" r="58"/><path d="M110 7l9 9-9 9-9-9zM110 125l9 9-9 9-9-9z"/></g></svg>${illustrated}</div>`;
 }
 
 window.renderChestCardArtwork = renderChestCardArtwork;
