@@ -284,10 +284,10 @@ document.querySelectorAll('.tab-item').forEach(tab => tab.addEventListener('clic
 function getPrimaryTabForScreen(id) {
     if (!id || id === 'home') return 'home';
     if (['hub-quran','quran','khatm','coop-khatm'].includes(id)) return 'hub-quran';
-    if (id === 'azkar') return 'azkar';
-    if (id === 'collection') return 'collection';
+    if (['azkar','zikr','tasbih'].includes(id)) return 'azkar';
+    if (['collection','treasure-vault','hub-rewards'].includes(id)) return 'collection';
     if (id === 'settings') return 'settings';
-    return '';
+    return 'home';
 }
 
 function updateTabBarActive(id) {
