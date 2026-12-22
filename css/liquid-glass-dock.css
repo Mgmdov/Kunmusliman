@@ -1,0 +1,31 @@
+/* Existing sizes, colours and routes are unchanged. Only the opt-in material/motion is enhanced. */
+.kun-liquid-pill,.kun-liquid-canvas {display:none;pointer-events:none;position:absolute;left:0;top:0;max-width:none;box-sizing:border-box}
+body.glass-on .tab-bar,body.glass-on.glass-clear .tab-bar {
+ background:linear-gradient(180deg,color-mix(in srgb,var(--ku-fluid-dock),white 7%),var(--ku-fluid-dock))!important;
+ background:color-mix(in srgb,var(--ku-fluid-solid) calc(var(--g-k, .45) * 55% + 45%),transparent)!important;
+ -webkit-backdrop-filter:blur(var(--g-blur,18px)) saturate(135%)!important;
+ backdrop-filter:blur(var(--g-blur,18px)) saturate(135%)!important;
+}
+body.glass-on .tab-bar .tab-item {position:relative;z-index:2}
+body.glass-on .tab-bar[data-kun-glass-slide] .tab-item.active {background:transparent!important;box-shadow:none!important}
+body.glass-on .tab-bar[data-kun-glass-slide] .kun-liquid-pill {
+ display:block;z-index:1;border-radius:13px;
+ background:color-mix(in srgb,var(--ku-fluid-fill) 90%,transparent);
+ border:1px solid rgba(255,255,255,.25);
+ box-shadow:inset 0 1px 2px #ffffff38,0 3px 12px #00000020;
+ -webkit-backdrop-filter:blur(var(--g-blur,18px));backdrop-filter:blur(var(--g-blur,18px));
+}
+body.glass-on .tab-bar[data-kun-glass-slide] .kun-liquid-canvas {display:block;z-index:3}
+body.glass-on .tab-bar[data-kun-glass-slide][data-kun-glass-gpu] .kun-liquid-pill {opacity:0}
+body.glass-on :is(.home-hub-grid .icon-item,.hub-action,.ios-button,.tab-item):not([disabled]) {
+ transition:scale .32s cubic-bezier(.22,.85,.36,1.22),filter .24s ease;
+}
+body.glass-on :is(.home-hub-grid .icon-item,.hub-action,.ios-button,.tab-item):not([disabled]):active {
+ scale:.965;filter:brightness(1.09);
+}
+@media (prefers-reduced-motion:reduce) {
+ body.glass-on .tab-bar[data-kun-glass-slide] .tab-item.active {background:var(--ku-fluid-fill)!important}
+ body.glass-on .tab-bar .kun-liquid-pill,body.glass-on .tab-bar .kun-liquid-canvas {display:none!important}
+ body.glass-on :is(.home-hub-grid .icon-item,.hub-action,.ios-button,.tab-item):active {scale:1;filter:none;transition:none}
+}
+.kun-liquid-canvas {width:0;height:0;clip-path:inset(9px round 17px)}
