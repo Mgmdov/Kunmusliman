@@ -29,3 +29,22 @@ body.glass-on :is(.home-hub-grid .icon-item,.hub-action,.ios-button,.tab-item):n
  body.glass-on :is(.home-hub-grid .icon-item,.hub-action,.ios-button,.tab-item):active {scale:1;filter:none;transition:none}
 }
 .kun-liquid-canvas {width:0;height:0;clip-path:inset(9px round 17px)}
+/* One visual selection, even on touch browsers that retain :active. The
+   gesture owns only the dock; the rest of the screen still scrolls normally. */
+body.glass-on .tab-bar,body.glass-on .tab-bar .tab-item {touch-action:none;-webkit-touch-callout:none}
+body.glass-on .tab-bar .tab-item:not(.active),
+body.glass-on .tab-bar[data-kun-glass-slide] .tab-item {
+ background:transparent!important;box-shadow:none!important;
+}
+body.glass-on .tab-bar .tab-item:active {scale:1;filter:none;transform:none!important}
+body.glass-on .tab-bar[data-kun-glass-drag] .tab-item :is(.tab-label,.tab-icon) {color:var(--ku-fluid-sub)!important}
+body.glass-on .tab-bar[data-kun-glass-drag] .tab-item[data-kun-glass-preview] :is(.tab-label,.tab-icon) {color:var(--ku-fluid-accent)!important}
+body.glass-on .tab-bar[data-kun-glass-drag] .kun-liquid-canvas {display:none!important}
+body.glass-on .tab-bar[data-kun-glass-drag] .kun-liquid-pill {opacity:1}
+@media (pointer:coarse) {
+ body.glass-on .tab-bar .kun-liquid-canvas {display:none!important}
+ body.glass-on .tab-bar .kun-liquid-pill {opacity:1}
+}
+@media (prefers-reduced-motion:reduce) {
+ body.glass-on .tab-bar,body.glass-on .tab-bar .tab-item {touch-action:manipulation}
+}

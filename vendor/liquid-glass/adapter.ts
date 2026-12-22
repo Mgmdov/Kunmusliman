@@ -17,6 +17,51 @@ function install() {
  let frame=0, deadline=0, last=0, started=0, snapshotDirty=true, moving=false, prev:HTMLElement|null=null
  const sx={x:0,v:0}, sy={x:0,v:0}, sw={x:0,v:0}, sh={x:0,v:0}, swell={x:0,v:0}
  let goal={x:0,y:0,w:0,h:0}
+ let pointer:number|null=null, dragTarget:HTMLElement|null=null, ignoreClickUntil=0
+ let startX=0,startY=0,dragging=false
+ const coarse=matchMedia('(pointer: coarse)')
+ const tabs=()=>Array.from(nav!.querySelectorAll<HTMLElement>('.tab-item'))
+ function nearest(clientX:number){
+  return tabs().filter(el=>!el.hasAttribute('disabled')).reduce<HTMLElement|null>((best,el)=>{
+   const center=(x:HTMLElement)=>{const r=x.getBoundingClientRect();return r.left+r.width/2}
+   return !best||Math.abs(center(el)-clientX)<Math.abs(center(best)-clientX)?el:best
+  },null)
+ }
+ function resetDrag(){
+  const id=pointer;pointer=null;dragTarget=null;dragging=false;
+  delete nav!.dataset.kunGlassDrag;tabs().forEach(el=>delete el.dataset.kunGlassPreview)
+  if(id!==null&&nav!.hasPointerCapture(id))nav!.releasePointerCapture(id)
+ }
+ function updateDrag(e:PointerEvent){
+  const next=nearest(e.clientX);if(!next)return;
+  dragTarget=next;
+  tabs().forEach(el=>{if(el===next)el.dataset.kunGlassPreview='1';else delete el.dataset.kunGlassPreview})
+  nav!.dataset.kunGlassDrag=next.dataset.tab||'';
+  nav!.dataset.kunGlassSlide='1';delete nav!.dataset.kunGlassGpu;
+  const b=box(next),r=nav!.getBoundingClientRect(),first=box(tabs()[0]),lastBox=box(tabs().at(-1)!);
+  place({...b,x:Math.max(first.x,Math.min(lastBox.x,e.clientX-r.left-nav!.clientLeft))})
+ }
+ function endDrag(e:PointerEvent,commit:boolean){
+  if(e.pointerId!==pointer)return;
+  if(commit&&dragging)updateDrag(e)
+  const wasDragging=dragging;
+  const rect=nav!.getBoundingClientRect();
+  const next=commit&&e.clientY>=rect.top-24&&e.clientY<=rect.bottom+24&&e.clientX>=rect.left-24&&e.clientX<=rect.right+24?dragTarget:null;
+  e.preventDefault();ignoreClickUntil=performance.now()+500;
+  resetDrag();
+  if(wasDragging){clear();if(next&&next!==selected())next.click();sync(false)}
+  else if(next&&next!==selected())next.click();
+ }
+ nav.addEventListener('pointerdown',e=>{
+  if(!enabled()||!e.isPrimary||e.button!==0||pointer!==null||!((e.target as Element).closest('.tab-item')))return;
+  e.preventDefault();pointer=e.pointerId;startX=e.clientX;startY=e.clientY;dragTarget=nearest(e.clientX);nav!.setPointerCapture(e.pointerId)
+ },{passive:false});
+ nav.addEventListener('pointermove',e=>{if(e.pointerId===pointer){e.preventDefault();if(!dragging&&Math.hypot(e.clientX-startX,e.clientY-startY)>6){dragging=true;clear()}if(dragging)updateDrag(e)}},{passive:false});
+ nav.addEventListener('pointerup',e=>endDrag(e,true),{passive:false});
+ nav.addEventListener('pointercancel',e=>endDrag(e,false),{passive:false});
+ nav.addEventListener('lostpointercapture',e=>{if(e.pointerId===pointer){resetDrag();sync(false)}});
+ nav.addEventListener('click',e=>{if(e.isTrusted&&e.detail!==0&&performance.now()<ignoreClickUntil){e.preventDefault();e.stopImmediatePropagation()}},true);
+
  function selected(){return nav!.querySelector<HTMLElement>('.tab-item.active')}
  function enabled(){return document.body.classList.contains('glass-on')&&!media.matches&&!document.hidden}
  function box(el:HTMLElement){return {x:el.offsetLeft+el.offsetWidth/2,y:el.offsetTop+el.offsetHeight/2,w:el.offsetWidth,h:el.offsetHeight}}
@@ -29,7 +74,7 @@ function install() {
  function place(b:typeof goal){sx.x=b.x;sy.x=b.y;sw.x=b.w;sh.x=b.h;sx.v=sy.v=sw.v=sh.v=swell.v=0;swell.x=0;paint()}
  function gpu(){
   idlePending=false;
-  if(ready||!enabled()||moving) return;ready=true
+  if(ready||!enabled()||moving||coarse.matches||pointer!==null) return;ready=true
   try{
    const before=performance.now();engine=getGlassEngine();const ctx=canvas.getContext('2d')
    if(!engine||!ctx)return;
@@ -53,7 +98,7 @@ function install() {
   }catch{view=null;engine=null}
  }
  function prime(){
-  if(!enabled()||ready||idlePending||moving)return;idlePending=true;
+  if(!enabled()||ready||idlePending||moving||coarse.matches||pointer!==null)return;idlePending=true;
   if('requestIdleCallback' in window)window.requestIdleCallback(gpu);else window.setTimeout(gpu,250);
  }
  function step(t:number){
@@ -73,6 +118,7 @@ function install() {
   if(mx||my||mw||mh||a){frame=requestAnimationFrame(step)}else{clear();place(goal);prime()}
  }
  function sync(animate:boolean){
+  if(pointer!==null){if(enabled()){if(dragging)return}else resetDrag()}
   const next=selected(), old=prev
   prev=next
   if(!next){clear();return}
