@@ -8,7 +8,7 @@ test('the existing five destinations are preserved and the enhancement is cached
  const html=read('index.html'),sw=read('sw.js');
  const nav=html.match(/<nav class="tab-bar"[\s\S]*?<\/nav>/)[0];
  assert.deepEqual([...nav.matchAll(/data-tab="([^"]+)"/g)].map(x=>x[1]),['home','hub-quran','azkar','collection','settings']);
- for(const asset of ['css/liquid-glass-dock.css?v=lg1','js/modules/liquid-glass-dock.js?v=lg1']){
+ for(const asset of ['css/liquid-glass-dock.css?v=lg2','js/modules/liquid-glass-dock.js?v=lg2']){
   assert.ok(html.includes(asset),asset);assert.ok(sw.includes("'./"+asset+"'"),asset);
  }
 });
