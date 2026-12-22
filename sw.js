@@ -1,5 +1,5 @@
 /* Kunmusliman v39: Quran card rewards, companion stories and live worship counters. */
-const CACHE_NAME = 'kunmusliman-v73-reward-flow1';
+const CACHE_NAME = 'kunmusliman-v74-liquid-glass1';
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,6 +10,8 @@ const APP_SHELL = [
   './css/achievements-v19.css',
   './css/animations.css',
   './css/fluid-interface.css?v=fluid1',
+  './css/liquid-glass-dock.css?v=lg1',
+  './js/modules/liquid-glass-dock.js?v=lg1',
   './css/army-campaign.css',
   './css/cards.css',
   './css/chest-wheel.css?v=card-facts1',
@@ -153,6 +155,8 @@ self.addEventListener('install', event => {
     const coreFiles = [
       './index.html',
       './css/fluid-interface.css?v=fluid1',
+  './css/liquid-glass-dock.css?v=lg1',
+  './js/modules/liquid-glass-dock.js?v=lg1',
       './js/modules/fluid-interface.js?v=fluid1',
       './js/modules/i18n.js?v=fluid1',
       './css/v46-ui.css?v=settings2',
