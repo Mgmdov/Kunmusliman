@@ -98,3 +98,20 @@ body #kunLangPicker.kun-fluid-language .kun-lang-note {margin:10px 5px 0}
   body :is(.tab-item,.hub-action,.home-hub-grid .icon-item,.ios-button,.kun-lang-btn,.kun-entry-actions>button):active {transform:none!important;transition:none!important}
   body .module-screen.active,body .home-screen:not(.hidden) {animation:none!important}
 }
+
+/* The selected state is atomic. Never fade two tabs at once or retain a
+   touch-pressed tint. Screen content is visible from its very first frame. */
+body .tab-bar .tab-item {transition:none!important}
+body .tab-bar .tab-item:not(.active),
+body .tab-bar .tab-item:not(.active):active {background:transparent!important;box-shadow:none!important}
+body .tab-bar .tab-item:active {transform:none!important;filter:none!important;transition:none!important}
+body .tab-bar .tab-item :is(.tab-icon,.tab-label) {animation:none!important;transition:none!important}
+@keyframes kunQuickScreenEnter {
+  from {opacity:1;transform:translate3d(0,2px,0)}
+  to {opacity:1;transform:none}
+}
+@media (prefers-reduced-motion:no-preference) {
+  body .module-screen.active,
+  body .home-screen:not(.hidden) {animation:kunQuickScreenEnter .09s ease-out both!important;will-change:auto}
+  body .home-screen:not(.hidden) {transform:none!important}
+}

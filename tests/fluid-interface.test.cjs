@@ -5,8 +5,8 @@ const vm=require('node:vm');
 const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
 const worker=fs.readFileSync(require.resolve('../sw.js'),'utf8');
 test('the common theme and motion assets are loaded and cached under the same URLs',()=>{
- for (const asset of ['css/fluid-interface.css','js/modules/fluid-interface.js','js/modules/i18n.js']){
-  const ref=html.split('"').find(s=>s.startsWith(asset+'?v=fluid1'));
+ for (const [asset,version] of [['css/fluid-interface.css','fluid2'],['css/animations.css','nav2'],['js/modules/fluid-interface.js','fluid1'],['js/modules/i18n.js','fluid1']]){
+  const ref=html.split('"').find(s=>s.startsWith(asset+'?v='+version));
   assert.ok(ref,'expected versioned '+asset);
   assert.ok(worker.includes("'./"+ref+"'"),'expected cached '+ref);
  }
