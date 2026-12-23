@@ -6,24 +6,12 @@
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-  /* ================= Liquid Glass ================= */
-  var GLASS_KEY = 'kun_glass_v1';
-  function glass() {
-    var g = Object.assign({ on: true, blur: 18, t: 55 }, lsGet(GLASS_KEY, {}));
-    if (lsGet(GLASS_KEY, {}).t == null && lsGet(GLASS_KEY, {}).alpha != null) g.t = Math.max(0, Math.min(100, 100 - lsGet(GLASS_KEY, {}).alpha));
-    return g;
-  }
+  /* Legacy visual preference is retained in storage for backups; the
+     obsolete glass effect is no longer applied to the new design. */
   function applyGlass() {
-    var g = glass(), r = document.documentElement;
-    document.body.classList.toggle('glass-on', !!g.on);
-    r.style.setProperty('--g-blur', g.blur + 'px');
-    // t — прозрачность 0..100 (100 = полностью прозрачное стекло, виден только фон)
-    var k = 1 - g.t / 100;
-    r.style.setProperty('--g-alpha', (0.88 * k).toFixed(3));
-    r.style.setProperty('--g-k', k.toFixed(3));
-    r.style.setProperty('--g-edge', (0.06 + 0.2 * k).toFixed(3));
-    r.style.setProperty('--g-shadow', (0.04 + 0.2 * k).toFixed(3));
-    document.body.classList.toggle('glass-clear', g.t >= 85);
+    document.body.classList.remove('glass-on','glass-clear');
+    var r=document.documentElement;
+    ['--g-blur','--g-alpha','--g-k','--g-edge','--g-shadow'].forEach(function(key){r.style.removeProperty(key);});
   }
   window.applyGlass = applyGlass;
 
@@ -100,24 +88,16 @@
     document.body.appendChild(el); return el;
   }
   window.openGlassSettings = function () {
-    var g = glass(), c = wcfg();
     var el = sheet('v47GlassSheet', 'Оформление и виджеты',
-      '<div class="v47-group"><label class="v47-row"><span>Liquid Glass<small>Стеклянный эффект как в iOS</small></span><input type="checkbox" id="gOn" ' + (g.on ? 'checked' : '') + '></label>' +
-      '<div class="v47-row v47-slider"><span>Размытие <b id="gBlurV">' + g.blur + '</b></span><input type="range" id="gBlur" min="4" max="36" value="' + g.blur + '"></div>' +
-      '<div class="v47-row v47-slider"><span>Прозрачность <b id="gAlphaV">' + g.t + '%</b></span><input type="range" id="gAlpha" min="0" max="100" value="' + g.t + '"></div></div>' +
+      '<p class="v47-note">Настройте дополнительные виджеты. Следующий намаз всегда остаётся на главном экране сверху.</p>' +
       '<h3 class="v47-h">Виджеты на главном экране</h3><div class="v47-group">' +
-      '<label class="v47-row"><span>Скрыть все виджеты<small>Главный экран станет чистым</small></span><input type="checkbox" id="hAll" ' + (hcfg().all ? 'checked' : '') + '></label>' +
-      '<label class="v47-row"><span>Скрыть «Время намаза»</span><input type="checkbox" id="hPrayer" ' + (hcfg().prayer ? 'checked' : '') + '></label>' +
+      '<label class="v47-row"><span>Скрыть дополнительные виджеты<small>Следующий намаз остаётся сверху</small></span><input type="checkbox" id="hAll" ' + (hcfg().all ? 'checked' : '') + '></label>' +
+      '<label class="v47-row"><span>Скрыть расписание намазов<small>Следующий намаз остаётся сверху</small></span><input type="checkbox" id="hPrayer" ' + (hcfg().prayer ? 'checked' : '') + '></label>' +
       '<label class="v47-row"><span>Скрыть «Мой день»</span><input type="checkbox" id="hDay" ' + (hcfg().day ? 'checked' : '') + '></label>' +
       '<label class="v47-row"><span>Скрыть уровень и опыт</span><input type="checkbox" id="hXp" ' + (hcfg().xp ? 'checked' : '') + '></label>' +
-      '<label class="v47-row"><span>Скрыть «Следующий намаз»<small>Название и время до начала</small></span><input type="checkbox" id="hNext" ' + (hcfg().next ? 'checked' : '') + '></label>' +
+      '<label class="v47-row"><span>Скрыть обратный отсчёт<small>Название и время следующего намаза остаются сверху</small></span><input type="checkbox" id="hNext" ' + (hcfg().next ? 'checked' : '') + '></label>' +
       '<label class="v47-row"><span>Скрыть «Мою коллекцию»<small>Виджет с тремя карточками</small></span><input type="checkbox" id="hColl" ' + (hcfg().coll ? 'checked' : '') + '></label>' +
       '<button type="button" class="v47-btn" onclick="openCardWidgetPicker()">Выбрать 3 карточки для виджета</button></div>');
-    var upd = function () {
-      lsSet(GLASS_KEY, { on: $('gOn').checked, blur: +$('gBlur').value, t: +$('gAlpha').value });
-      $('gBlurV').textContent = $('gBlur').value; $('gAlphaV').textContent = $('gAlpha').value + '%'; applyGlass();
-    };
-    ['gOn', 'gBlur', 'gAlpha'].forEach(function (i) { $(i).addEventListener('input', upd); });
         var hu = function () { lsSet(H_KEY, Object.assign(lsGet(H_KEY, {}), { all: $('hAll').checked, prayer: $('hPrayer').checked, day: $('hDay').checked, xp: $('hXp').checked, next: $('hNext').checked, coll: $('hColl').checked })); applyHide(); };
     ['hAll', 'hPrayer', 'hDay', 'hXp', 'hNext', 'hColl'].forEach(function (i) { $(i).addEventListener('change', hu); });
   };
