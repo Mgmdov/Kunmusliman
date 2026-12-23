@@ -21,6 +21,7 @@
     var card = allCards.find(function(c) { return c.id === id; });
     card = window.kunVerifiedCard?.(card || {id:id}) || card;
     
+    if(card?.rarity==='mythic' && typeof window.showChestCardDetail==='function'){window.showChestCardDetail(id);return;}
     var type = (card && card.type) || 'default';
     var rarity = (card && card.rarity) || 'common';
     var title = (card && card.title) || '';

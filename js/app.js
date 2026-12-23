@@ -914,9 +914,11 @@ const TOTAL_PAGES = 604;
         if (cardId === 'p24' && !userData.muhammadSecretRitualClaimed) return;
         if (!userData.unlockedCards) userData.unlockedCards = [];
         if (!userData.unlockedCards.includes(cardId)) {
+            const wasOwnedVisual = typeof collectionOwnedCardIds==='function' && collectionOwnedCardIds().has(cardId);
             userData.unlockedCards.push(cardId);
             (userData.cardTimes = userData.cardTimes || {})[cardId] = Date.now();
             saveUserData();
+            if (!wasOwnedVisual) window.kunMythicGrant?.(cardId);
             if (typeof renderCollection === 'function') renderCollection();
             updateCollectionBadge();
         }

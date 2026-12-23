@@ -98,11 +98,13 @@ window.checkEasterEggs = function() {
     }
 
     if (unlocked) {
+      const ownedVisual=typeof collectionOwnedCardIds==='function'&&collectionOwnedCardIds().has(egg.id);
       window.userData.easterEggs[egg.id] = Date.now();
       if (typeof window.unlockCardIfNotHave === 'function') window.unlockCardIfNotHave(egg.id);
       if (typeof window.awardStars === 'function') window.awardStars(500, 'Секретная карта: '+egg.name, 'easter-egg:'+egg.id);
       if (typeof window.saveData === 'function') window.saveData(); else if (typeof window.saveUserData === 'function') window.saveUserData();
       showEasterEggPopup(egg);
+      if(!ownedVisual)window.kunMythicGrant?.(egg.id);
     }
   });
 };
@@ -115,6 +117,7 @@ function showEasterEggPopup(egg) {
   var color = rarityColor[egg.rarity] || '#f4d03f';
 
   var overlay = document.createElement('div');
+  overlay.className='kun-easter-reveal';
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:9999999;display:flex;align-items:center;justify-content:center;padding:20px;animation:fadeIn 0.3s;';
   overlay.innerHTML =
     '<div style="background:linear-gradient(180deg,#1a1020,#0a0410);border:2px solid ' + color + ';border-radius:20px;padding:28px 24px;max-width:320px;text-align:center;box-shadow:0 0 40px ' + color + '40;">' +

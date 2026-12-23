@@ -33,6 +33,7 @@
     if(c.units&&typeof window.addArmyUnits==='function')window.addArmyUnits(c.units);
     if(c.spins){try{localStorage.setItem('fath_bonus_spins',String((parseInt(localStorage.getItem('fath_bonus_spins')||'0',10)||0)+c.spins));}catch(e){}}
     save();render();
+    cards.forEach(function(x){window.kunMythicGrant?.(x.card.id);});
     var res={stars:stars,cards:cards},shown=false;
     var reveal=function(){if(!shown){shown=true;showReward(c,res);}};
     if(typeof window.animateTreasureChestReveal==='function'){

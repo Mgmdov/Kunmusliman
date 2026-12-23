@@ -204,7 +204,7 @@ function renderNamesOfAllah() {
         if (countEl) countEl.textContent = `${count} / 99`;
         if (progressEl) progressEl.style.width = `${(count / 99) * 100}%`;
         updateHomeWidgets();
-        checkNamesCards();
+        checkNamesCards(true);
         if (count === 99) window.checkEasterEggs?.();
         if (typeof checkAllAchievements === 'function') checkAllAchievements();
         if (typeof renderAchievements === 'function') renderAchievements();
@@ -216,7 +216,8 @@ function renderNamesOfAllah() {
     });
 })();
 
-function checkNamesCards() {
+function checkNamesCards(revealNew=false) {
+    const newMythic=[];
     const learned = userData.namesLearned?.length || 0;
     if (!userData.unlockedCards) userData.unlockedCards = [];
     
@@ -226,13 +227,16 @@ function checkNamesCards() {
         if (learned >= m) {
             const cardId = `name${m}`;
             if (!userData.unlockedCards.includes(cardId)) {
+                const ownedBefore = typeof collectionOwnedCardIds==='function'&&collectionOwnedCardIds().has(cardId);
                 userData.unlockedCards.push(cardId);
+                if(revealNew && m===99 && !ownedBefore)newMythic.push(cardId);
                 showNotification(`🎴 Карточка «${m} Имён» добавлена в коллекцию!`);
             }
         }
     });
     
     saveUserData();
+    newMythic.forEach(id=>window.kunMythicGrant?.(id));
     if (typeof updateCollectionBadge === 'function') updateCollectionBadge();
     if (typeof renderCollection === 'function') renderCollection();
 }

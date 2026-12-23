@@ -174,6 +174,7 @@ window.openChestOfType = function(typeId) {
   // Сохранить в коллекцию
   const userChest = window.getUserChestCards();
   const isDuplicate = !!userChest[card.id];
+  const soundGesture = window.kunMythicRecentGesture?.() === true;
   if (!userChest[card.id]) {
     userChest[card.id] = { firstOpened: Date.now(), count: 1 };
   } else {
@@ -191,12 +192,12 @@ window.openChestOfType = function(typeId) {
   });
 
   // Показать анимацию открытия
-  showChestOpening(card, type, isDuplicate, userChest[card.id].count);
+  showChestOpening(card, type, isDuplicate, userChest[card.id].count, {receipt:true,sound:soundGesture});
   if (typeof window.kunQueueReward==='function') window.checkAllAchievements?.();
 };
 
 // ========== АНИМАЦИЯ ОТКРЫТИЯ ==========
-function showChestOpening(card, chestType, isDuplicate = false, ownedCount = 1) {
+function showChestOpening(card, chestType, isDuplicate = false, ownedCount = 1, visualOptions = {}) {
   card = window.kunVerifiedCard?.(card) || card;
   const rarity = card.rarity;
 
@@ -264,6 +265,7 @@ function showChestOpening(card, chestType, isDuplicate = false, ownedCount = 1) 
         <button class="chest-btn-primary" onclick="closeChestOpening();setTimeout(()=>window.openChestRoll(),300);">К сундукам</button>
       </div>
     `;
+    if (visualOptions.receipt && rarity==='mythic') { window.kunMythicConsume?.(card.id); window.kunMythicMount?.(overlay,card,{sound:visualOptions.sound}); }
   };
   if (reduceMotion) {
     overlay.classList.add('chest-reduced-motion');
@@ -331,6 +333,7 @@ function chestOddsLabel(chestType, rarity) {
 window.closeChestOpening = function() {
   const overlay = document.getElementById('chestOpeningOverlay');
   if (overlay) {
+    window.kunMythicStop?.(overlay);
     overlay.classList.add('closing');
     setTimeout(() => overlay.remove(), 300);
   }
@@ -499,7 +502,8 @@ function rarityLabel(r) {
 }
 
 // Показать карту в коллекции при нажатии
-window.showChestCardDetail = function(cardId) {
+window.showChestCardDetail = function(cardId, visualOptions = {}) {
+  if (typeof collectionOwnedCardIds!=='function' || !collectionOwnedCardIds().has(cardId)) { window.showChestCardLocked?.(); return; }
   let card = (window.CHEST_CARDS || []).find(c => c.id === cardId)
     || (typeof getAllCollectionCards === 'function' ? getAllCollectionCards() : (window.ALL_COLLECTION_CARDS || [])).find(c => c.id === cardId);
   if (!card) return;
@@ -519,7 +523,7 @@ window.showChestCardDetail = function(cardId) {
     mythic:{bg:'radial-gradient(ellipse at center,#2a1048 0%,#0a0218 70%,#000 100%)',accent:'#c060ff',label:'МИФИЧЕСКАЯ'}
   }[rarity]);
   const visual = {...card, rarity, title:detailTitle, arabic:collectionCardArabic(card)};
-  const old = document.getElementById('chestOpeningOverlay'); if (old) old.remove();
+  const old = document.getElementById('chestOpeningOverlay'); if (old) { window.kunMythicStop?.(old); old.remove(); }
   const overlay = document.createElement('div');
   overlay.id = 'chestOpeningOverlay'; overlay.className = `chest-opening rarity-${rarity}`;
   overlay.innerHTML = `
@@ -539,6 +543,7 @@ window.showChestCardDetail = function(cardId) {
     </div></div>`;
   document.body.appendChild(overlay);
   requestAnimationFrame(() => overlay.classList.add('active'));
+  if (rarity==='mythic') { window.kunMythicConsume?.(card.id); window.kunMythicMount?.(overlay,card,{sound:!visualOptions.reward && window.kunMythicRecentGesture?.()===true}); }
 };
 
 window.showChestCardLocked = function() {
