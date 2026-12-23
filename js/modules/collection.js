@@ -93,7 +93,7 @@ function updateCollectionBadge() { const badge = document.getElementById('collec
 document.getElementById('module-collection')?.addEventListener('click', function(e) {
     const ownershipTab = e.target.closest('.collection-ownership-tab');
     const collectionTab = e.target.closest('.collection-tab');
-    if (ownershipTab) { e.preventDefault(); e.stopPropagation(); document.querySelectorAll('.collection-ownership-tab').forEach(el => el.classList.toggle('active', el === ownershipTab)); window._collectionLimit=48; renderCollection(); return; }
+    if (ownershipTab) { e.preventDefault(); e.stopPropagation(); document.querySelectorAll('.collection-ownership-tab').forEach(el => {el.classList.toggle('active', el === ownershipTab);el.setAttribute('aria-pressed',String(el === ownershipTab));}); window._collectionLimit=48; renderCollection(); return; }
     if (collectionTab && collectionTab.dataset.collection !== 'chest') { e.preventDefault(); e.stopPropagation(); document.querySelectorAll('.collection-tab').forEach(el => el.classList.toggle('active', el === collectionTab)); window._collectionLimit=48; renderCollection(); }
 });
 document.getElementById('premiumCollectionSort')?.addEventListener('change', renderCollection);
@@ -104,9 +104,10 @@ document.getElementById('refreshCollectionBtn')?.addEventListener('click', funct
 });
 setTimeout(() => {
     const ownershipTabs = [...document.querySelectorAll('.collection-ownership-tab')];
-    if (ownershipTabs.length && !ownershipTabs.some(t => t.classList.contains('active') && t.dataset.ownership === 'open')) {
+    if (ownershipTabs.length && !ownershipTabs.some(t => t.classList.contains('active'))) {
         ownershipTabs.forEach(t => t.classList.toggle('active', t.dataset.ownership === 'open'));
     }
+    ownershipTabs.forEach(t=>t.setAttribute('aria-pressed',String(t.classList.contains('active'))));
     // Восстанавливаем карточки имён по уже сохранённому прогрессу, не выдавая новые суровые карты автоматически.
     if (typeof checkNamesCards === 'function') checkNamesCards();
     renderCollection();

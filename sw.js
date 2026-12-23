@@ -1,9 +1,9 @@
 /* Kunmusliman v39: Quran card rewards, companion stories and live worship counters. */
-const CACHE_NAME = 'kunmusliman-v77-emerald2';
+const CACHE_NAME = 'kunmusliman-v78-navigation';
 const APP_SHELL = [
   './css/emerald-art.css?v=emerald2',
-  './css/emerald-mountains.css?v=emerald2',
-  './js/modules/emerald-mountains.js?v=emerald2',
+  './css/emerald-mountains.css?v=nav78',
+  './js/modules/emerald-mountains.js?v=nav78',
   './images/emerald/heroes-1.webp',
   './images/emerald/heroes-2.webp',
   './images/emerald/heroes-3.webp',
@@ -81,8 +81,8 @@ const APP_SHELL = [
   './js/modules/chest-collection.js',
   './css/collection-illustrations.css?v=collection-art-preview1',
   './js/modules/collection-illustrations.js?v=collection-art-preview1',
-  './js/modules/chest.js?v=reward-flow1',
-  './js/modules/collection.js',
+  './js/modules/chest.js?v=nav78',
+  './js/modules/collection.js?v=nav78',
   './js/modules/group-khatm.js',
   './js/modules/army-scenes.js',
   './js/modules/companion-stories.js?v=card-facts1',
@@ -102,7 +102,7 @@ const APP_SHELL = [
   './js/modules/leaderboard.js?v=safe-ui1',
   './js/modules/names-cards.js?v=card-facts1',
   './js/modules/names.js',
-  './js/modules/nav-globals.js?v=emerald1',
+  './js/modules/nav-globals.js?v=nav78',
   './js/modules/admin-awards.js?v=admin-policy1',
   './js/modules/admin-panel.js?v=admin-policy1',
   './js/modules/nickname.js',
@@ -118,7 +118,7 @@ const APP_SHELL = [
   './js/modules/settings-overlays.js',
   './js/modules/settings.js',
   './js/modules/stars.js?v=reward-flow1',
-  './js/modules/swipe-back.js',
+  './js/modules/swipe-back.js?v=nav78',
   './js/modules/tasbih-counter.js',
   './js/modules/tasbih.js',
   './js/modules/tauba.js',
@@ -163,9 +163,9 @@ self.addEventListener('install', event => {
     const cache = await caches.open(CACHE_NAME);
     // Страницы, награды и расчёт намаза должны обновляться одновременно.
     const coreFiles = [
-      './css/emerald-mountains.css?v=emerald2',
+      './css/emerald-mountains.css?v=nav78',
       './css/emerald-art.css?v=emerald2',
-      './js/modules/emerald-mountains.js?v=emerald2',
+      './js/modules/emerald-mountains.js?v=nav78',
       './index.html',
       './css/fluid-interface.css?v=fluid2',
       './js/modules/fluid-interface.js?v=fluid1',
@@ -180,7 +180,7 @@ self.addEventListener('install', event => {
       './js/modules/azkar.js',
       './js/modules/battles-data.js',
       './js/modules/battles.js?v=card-facts1',
-      './js/modules/collection.js',
+      './js/modules/collection.js?v=nav78',
       './js/modules/daily-tasks.js?v=reward-flow1',
       './js/modules/easter-eggs.js?v=card-facts1',
       './js/modules/group-khatm.js',
@@ -191,7 +191,7 @@ self.addEventListener('install', event => {
       './js/modules/khatm.js?v=reward-flow1',
       './js/modules/legal.js',
       './js/modules/names.js',
-      './js/modules/nav-globals.js?v=emerald1',
+      './js/modules/nav-globals.js?v=nav78',
       './js/modules/qa.js?v=fluid1',
       './js/modules/quiz.js',
       './js/modules/quran-reader.js',

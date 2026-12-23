@@ -1,74 +1,51 @@
-// ========== СВАЙПЫ НАЗАД ВО ВСЕХ ОВЕРЛЕЯХ ==========
-(function(){
-var THRESHOLD = 80;
-var EDGE_ZONE = 30; // только от левого края
-var startX = 0, startY = 0, isTracking = false, currentOverlay = null;
-
-document.addEventListener('touchstart', function(e) {
-  if (!e.touches || !e.touches[0]) return;
-  var t = e.touches[0];
-  // Проверяем — только от левого края (0-30px)
-  if (t.clientX > EDGE_ZONE) return;
-  // Ищем оверлей сверху
-  var overlay = e.target.closest('.fullscreen-overlay');
-  if (!overlay) return;
-  startX = t.clientX;
-  startY = t.clientY;
-  isTracking = true;
-  currentOverlay = overlay;
-}, {passive: true});
-
-document.addEventListener('touchmove', function(e) {
-  if (!isTracking || !currentOverlay) return;
-  if (!e.touches || !e.touches[0]) return;
-  var t = e.touches[0];
-  var dx = t.clientX - startX;
-  var dy = Math.abs(t.clientY - startY);
-  if (dx < 0) return;
-  // Если вертикальное движение больше — это скролл, отменяем
-  if (dy > Math.abs(dx)) {
-    isTracking = false;
-    currentOverlay.style.transform = '';
-    return;
+// Edge navigation. Invoke the same safe Back actions as a tap; never remove a modal directly.
+(function () {
+  'use strict';
+  const EDGE = 30, DISTANCE = 78, DOMINANCE = 1.5;
+  const EXEMPT = 'input,textarea,select,button,a,[contenteditable],[data-no-swipe],.module-tabs,.collection-tabs,.collection-ownership-tabs,.horizontal-scroll,#qrOverlay,#quranTextContainer,#desertMap,.desert-map-card,.chest-opening,#chestOpeningOverlay,#fathWheelOverlay,#cardStoryOverlay';
+  const BACK = {chestSelectorOverlay:'.overlay-back-btn',settingsThemesOverlay:'.overlay-back-btn',settingsDataOverlay:'.overlay-back-btn',groupKhatmOverlay:'#gkBack',coopOverlay:'.overlay-back-btn',friendsOverlay:'.overlay-back-btn',lbOverlay:'.overlay-back-btn',v47GlassSheet:'[data-close]',v47NotifSheet:'[data-close]',v47PickSheet:'[data-close]',emPrayerSettings:'.em-prayer-settings-back',kunLegal:'.legal-back',kunLangPicker:'.kun-lang-back',avOv:'#avCancel'};
+  const OVERLAYS = Object.keys(BACK).map(id=>'#'+id).join(',');
+  const BLOCK = '.chest-opening,#chestOpeningOverlay,#fathWheelOverlay,#qrOverlay,#cardStoryOverlay,#qaOverlay[open],dialog[open],.fullscreen-overlay,.modal,.chest-selector-overlay,[aria-modal="true"],'+OVERLAYS;
+  const visible = el => !!(el && el.isConnected && !el.hidden && !el.classList.contains('closing') && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).display !== 'none');
+  let gesture = null;
+  function actionFor(target, forward) {
+    if (!target || target.closest(EXEMPT)) return null;
+    const layer = target.closest(OVERLAYS);
+    // Q&A and Quran reader have their own touch handlers. Unknown dialogs never navigate underneath.
+    if (layer) {
+      if (forward || !visible(layer) || document.querySelector('.chest-opening:not(.closing)')) return null;
+      const button = layer.querySelector(BACK[layer.id]);
+      if (!button || button.disabled) return null;
+      return {element:layer,run:()=>{if(visible(layer)&&button.isConnected&&!button.disabled)button.click();}};
+    }
+    if ([...document.querySelectorAll(BLOCK)].some(visible)) return null;
+    const screen = document.querySelector('.module-screen.active');
+    if (!screen || !target.closest('.module-screen.active,#navBar')) return null;
+    return {element:screen,run:()=>{if(screen.classList.contains('active')){if(forward){if(typeof goForward==='function')goForward();}else if(typeof goBack==='function')goBack();}}};
   }
-  // Визуально двигаем оверлей
-  currentOverlay.style.transform = 'translateX(' + Math.min(dx, 200) + 'px)';
-  currentOverlay.style.opacity = String(Math.max(0.3, 1 - dx / 400));
-}, {passive: true});
-
-document.addEventListener('touchend', function(e) {
-  if (!isTracking || !currentOverlay) return;
-  var t = (e.changedTouches && e.changedTouches[0]);
-  if (!t) {
-    currentOverlay.style.transform = '';
-    currentOverlay.style.opacity = '';
-    isTracking = false;
-    currentOverlay = null;
-    return;
-  }
-  var dx = t.clientX - startX;
-  if (dx > THRESHOLD) {
-    // Закрываем оверлей
-    currentOverlay.style.transition = 'transform 0.2s, opacity 0.2s';
-    currentOverlay.style.transform = 'translateX(100%)';
-    currentOverlay.style.opacity = '0';
-    setTimeout(function() {
-      if (currentOverlay && currentOverlay.parentNode) currentOverlay.remove();
-    }, 200);
-  } else {
-    // Возвращаем
-    currentOverlay.style.transition = 'transform 0.2s, opacity 0.2s';
-    currentOverlay.style.transform = '';
-    currentOverlay.style.opacity = '';
-    setTimeout(function() {
-      if (currentOverlay) {
-        currentOverlay.style.transition = '';
-      }
-    }, 200);
-  }
-  isTracking = false;
-  currentOverlay = null;
-}, {passive: true});
-
-console.log('👆 Свайпы назад загружены');
+  document.addEventListener('touchstart', e => {
+    gesture = null;
+    if(e.touches.length!==1)return;
+    const p=e.touches[0],forward=p.clientX>=innerWidth-EDGE;
+    if(p.clientX>EDGE&&!forward)return;
+    const action=actionFor(e.target,forward);if(!action)return;
+    gesture={id:p.identifier,x:p.clientX,y:p.clientY,forward,action,target:e.target};
+  },{passive:true,capture:true});
+  document.addEventListener('touchmove', e=>{
+    const g=gesture;if(!g)return;
+    if(e.touches.length!==1){gesture=null;return;}
+    const p=e.touches[0],dx=(p.clientX-g.x)*(g.forward?-1:1),dy=Math.abs(p.clientY-g.y);
+    if(p.identifier!==g.id||dx<-12||(dy>18&&dy>Math.abs(dx))){gesture=null;return;}
+    // Preserve native vertical scrolling; suppress only a committed horizontal edge drag.
+    if(dx>20&&dx>dy*DOMINANCE&&e.cancelable)e.preventDefault();
+  },{passive:false,capture:true});
+  document.addEventListener('touchcancel',()=>{gesture=null;},{passive:true,capture:true});
+  document.addEventListener('touchend', e=>{
+    const g=gesture;gesture=null;if(!g||e.touches.length)return;
+    const p=[...e.changedTouches].find(t=>t.identifier===g.id);if(!p)return;
+    const dx=(p.clientX-g.x)*(g.forward?-1:1),dy=Math.abs(p.clientY-g.y);
+    if(dx<DISTANCE||dx<dy*DOMINANCE)return;
+    const current=actionFor(g.target,g.forward);if(!current||current.element!==g.action.element)return;
+    if(e.cancelable)e.preventDefault();e.stopPropagation();current.run();
+  },{passive:false,capture:true});
 })();

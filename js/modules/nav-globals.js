@@ -299,25 +299,7 @@ function updateTabBarActive(id) {
 
 document.querySelectorAll('.icon-item[data-module]').forEach(i => i.addEventListener('click', () => openModule(i.dataset.module)));
 
-// Полноценная история переходов: свайп вправо — назад, влево — вперёд.
-let touchStartX = 0, touchStartY = 0, touchTarget = null;
-document.addEventListener('touchstart', e => {
-    if (!e.touches || !e.touches[0]) return;
-    touchStartX = e.touches[0].clientX;
-    touchStartY = e.touches[0].clientY;
-    touchTarget = e.target;
-}, { passive: true });
-document.addEventListener('touchend', e => {
-    if (!e.changedTouches || !e.changedTouches[0]) return;
-    if (document.getElementById('homeScreen').classList.contains('hidden') === false) return;
-    if (document.querySelector('.modal[style*="display: flex"], .fullscreen-overlay, #qaOverlay[open], #qrOverlay, #fathWheelOverlay, #chestSelectorOverlay, #chestOpeningOverlay')) return;
-    if (touchTarget && touchTarget.closest('input, textarea, select, button, a, [data-no-swipe], .module-tabs, .collection-tabs, .horizontal-scroll')) return;
-    const dx = e.changedTouches[0].clientX - touchStartX;
-    const dy = Math.abs(e.changedTouches[0].clientY - touchStartY);
-    if (Math.abs(dx) < 75 || Math.abs(dx) < dy * 1.25) return;
-    if (dx > 0) goBack();
-    else goForward();
-}, { passive: true });
+// Edge swipe navigation lives in swipe-back.js; use goBack/goForward above.
 
 window.closeStoryModal = () => document.getElementById('storyModal').style.display = 'none';
 window.closeAuthModal = () => { document.getElementById('authModal').style.display = 'none'; document.getElementById('authError').textContent = ''; document.getElementById('loginForm').style.display='block'; document.getElementById('registerForm').style.display='none'; document.getElementById('forgotPasswordForm').style.display='none'; if (!localStorage.getItem('kunmusliman_entry_choice_v1')) { const g=document.getElementById('kunEntryGate'); if(g)g.style.display='flex'; document.body.style.overflow='hidden'; } else { if(document.getElementById('kunOnboarding')?.style.display!=='flex') document.body.style.overflow=''; if(window.__kunEntryReady && document.getElementById('kunOnboarding')?.style.display!=='flex')window.dispatchEvent(new Event('kun:entry-ready')); } };
