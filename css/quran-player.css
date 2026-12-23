@@ -1,0 +1,45 @@
+/* v81 — компактный плеер в стиле Кун Муслиман */
+#qrMini.qr-mini{
+ --qp-bg:#fcf7ed;--qp-fg:#073d33;--qp-soft:#d9e8d9;--qp-muted:#547064;--qp-line:#d8cdb8;--qp-accent:#075941;--qp-on:#fff8e6;--qp-shadow:0 6px 24px #34250f23;
+ display:flex;flex-direction:column;align-items:stretch;gap:4px;
+ box-sizing:border-box;left:10px;right:10px;bottom:calc(86px + env(safe-area-inset-bottom,0px));
+ padding:8px 10px 8px;border:1px solid var(--qp-line);border-radius:20px;
+ background:var(--qp-bg);color:var(--qp-fg);box-shadow:var(--qp-shadow);
+ -webkit-backdrop-filter:none;backdrop-filter:none;font-family:inherit;
+}
+body.theme-dark #qrMini.qr-mini{
+ --qp-bg:#142a23;--qp-fg:#fff7e7;--qp-soft:#223e32;--qp-muted:#b2c7ba;--qp-line:#385448;--qp-accent:#e4bd70;--qp-on:#142c24;--qp-shadow:0 6px 25px #0007;
+}
+body.qr-open #qrMini.qr-mini{display:none}
+#qrMini .qr-mini-head,#qrMini .qr-mini-controls{display:flex;align-items:center;gap:5px;width:100%;min-width:0}
+#qrMini button{appearance:none;display:inline-flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;width:44px;height:44px;border:0;border-radius:12px;padding:0;background:transparent;color:var(--qp-fg);font:inherit;line-height:1;cursor:pointer}
+#qrMini button:focus-visible{outline:2px solid var(--qp-accent);outline-offset:1px}
+#qrMini button svg{width:24px;height:24px;flex-shrink:0}
+#qrMini .qr-mini-cover{width:48px;height:48px;overflow:hidden;border-radius:12px}
+#qrMini .qr-mini-cover img{display:block;width:100%;height:100%;object-fit:cover}
+#qrMini .qr-mini-i{flex:1;min-width:0;display:block;text-align:left;width:auto;padding:0 6px;height:48px;background:none;border-radius:8px}
+#qrMini .qr-mini-i b,#qrMini .qr-mini-i small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#qrMini .qr-mini-i b{font-size:15px;font-weight:750;line-height:1.35}
+#qrMini .qr-mini-i small{font-size:11px;opacity:1;color:var(--qp-muted);line-height:1.45}
+#qrMini .qr-mini-close{color:var(--qp-muted)}
+#qrMini .qr-mini-controls button.main{border-radius:50%;background:var(--qp-accent);color:var(--qp-on);width:44px;height:44px}
+#qrMini .qr-mini-timer{margin-left:auto;gap:7px;min-width:106px;width:auto;padding:0 10px;font-size:12px;font-weight:700;color:var(--qp-fg);background:var(--qp-soft);border-radius:13px;font-variant-numeric:tabular-nums}
+#qrMini .qr-mini-timer span{color:inherit!important}
+#qrMini .qr-mini-timer svg{width:19px;height:19px}
+#qrMini .qr-mini-timer.active{color:var(--qp-on);background:var(--qp-accent)}
+#qrMini .qr-mini-progress{height:3px;background:var(--qp-line);border-radius:5px;overflow:hidden;margin:2px 3px 0}
+#qrMini .qr-mini-progress i{display:block;height:100%;width:0;background:var(--qp-accent);border-radius:5px}
+#qrMini .qr-mini-menu{position:absolute;left:0;right:0;bottom:calc(100% + 6px);border:1px solid var(--qp-line);border-radius:18px;background:var(--qp-bg);color:var(--qp-fg);padding:11px 12px 8px;box-shadow:var(--qp-shadow)}
+#qrMini .qr-mini-menu-title{padding:3px 4px 10px}
+#qrMini .qr-mini-menu-title b,#qrMini .qr-mini-menu-title small{display:block}
+#qrMini .qr-mini-menu-title b{font-size:17px}
+#qrMini .qr-mini-menu-title small{font-size:12px;color:var(--qp-muted);margin-top:5px}
+#qrMini .qr-mini-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#qrMini .qr-mini-options button{background:var(--qp-soft);color:var(--qp-fg);font-size:14px;font-weight:700;min-height:44px;width:100%}
+#qrMini .qr-mini-cancel{width:100%;font-size:13px;color:var(--qp-muted);margin-top:5px;min-height:44px}
+.qr-player .qr-sleep-remaining{font-variant-numeric:tabular-nums}
+/* The fixed player must not hide the last items when scrolling a regular tab. */
+body.qr-mini-visible:not(.qr-open) .module-screen.active,
+body.qr-mini-visible:not(.qr-open) .home-screen:not(.hidden){padding-bottom:calc(210px + env(safe-area-inset-bottom,0px))!important}
+@media(min-width:700px){#qrMini.qr-mini{left:50%;right:auto;width:420px;transform:translateX(-50%)}}
+@media(max-width:340px){#qrMini.qr-mini{left:7px;right:7px;padding:7px 8px 8px}#qrMini .qr-mini-controls{gap:4px}#qrMini .qr-mini-timer{min-width:100px;padding:0 7px}}
