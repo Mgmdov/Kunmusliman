@@ -38,17 +38,17 @@ function avatarHTML(av,cls){return '<span class="lb-av '+(cls||'')+'">'+(window.
 window.openLeaderboard=function(){
   var ex=document.getElementById('lbOverlay');if(ex)ex.remove();
   var o=document.createElement('div');o.id='lbOverlay';o.className='fullscreen-overlay lb-ov';
-  o.innerHTML='<div class="overlay-header"><button class="overlay-back-btn" onclick="document.getElementById(\'lbOverlay\').remove();">← '+T('Назад')+'</button><span class="overlay-title">'+T('Рейтинг')+'</span><span style="width:60px;"></span></div>'
+  o.innerHTML='<div class="overlay-header"><button class="overlay-back-btn" type="button" aria-label="'+T('Назад')+'" onclick="document.getElementById(\'lbOverlay\').remove();">← '+T('Назад')+'</button><span class="overlay-title">'+T('Рейтинг игроков')+'</span><span style="width:60px;"></span></div>'
   +'<div class="overlay-body lb-body"><div class="lb-hero"><div class="lb-ar">تَنَافَسُوا فِي الْخَيْرَاتِ</div><div class="lb-sub">'+T('Соревнуйтесь в добрых делах')+'</div></div>'
   +'<div class="lb-search"><input id="lbSearch" type="text" placeholder="'+T('Поиск по нику')+'" autocomplete="off"><button id="lbSearchBtn" aria-label="search">🔍</button></div>'
-  +'<div class="lb-tabs" id="lbTabs"></div><div id="lbContent"></div></div>';
+  +'<div class="lb-tabs" id="lbTabs" role="group" aria-label="Рейтинг"></div><div id="lbContent"></div></div>';
   document.body.appendChild(o);
   o.addEventListener('click',function(e){
     var target=e.target.closest?.('[data-lb-profile]');
     if(target&&o.contains(target)&&target.dataset.lbProfile)window._lbProfile(target.dataset.lbProfile);
   });
   var te=document.getElementById('lbTabs');
-  TABS.forEach(function(t){var b=document.createElement('button');b.className='lb-tab'+(t.k===curTab?' on':'');b.innerHTML='<i>'+t.i+'</i>'+T(t.l);b.onclick=function(){curTab=t.k;[].forEach.call(te.children,function(x){x.classList.remove('on');});b.classList.add('on');var s=document.getElementById('lbSearch');if(s)s.value='';loadLB(t.k);};te.appendChild(b);});
+  TABS.forEach(function(t){var b=document.createElement('button');b.className='lb-tab'+(t.k===curTab?' on':'');b.type='button';b.setAttribute('aria-pressed',String(t.k===curTab));b.innerHTML='<i>'+t.i+'</i>'+T(t.l);b.onclick=function(){curTab=t.k;[].forEach.call(te.children,function(x){x.classList.remove('on');x.setAttribute('aria-pressed','false');});b.classList.add('on');b.setAttribute('aria-pressed','true');var s=document.getElementById('lbSearch');if(s)s.value='';loadLB(t.k);};te.appendChild(b);});
   var si=document.getElementById('lbSearch');
   document.getElementById('lbSearchBtn').onclick=window._lbSrch;
   si.addEventListener('keydown',function(e){if(e.key==='Enter')window._lbSrch();});

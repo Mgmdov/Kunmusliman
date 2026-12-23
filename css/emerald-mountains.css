@@ -635,3 +635,85 @@ body.em-design:is(.theme-light,.theme-dark) #chestSelectorOverlay .chest-card-se
 body.em-design:is(.theme-light,.theme-dark) #chestSelectorOverlay .chest-svg-wrapper{grid-column:1!important;grid-row:1/span 3!important;width:100%!important;height:auto!important;aspect-ratio:1}
 body.em-design:is(.theme-light,.theme-dark) #chestSelectorOverlay .chest-cost-line{grid-column:3!important;grid-row:1/span 3!important;justify-self:end;text-align:center!important;align-self:center;max-width:70px!important;overflow-wrap:anywhere;box-sizing:border-box}
 body.em-design:is(.theme-light,.theme-dark) #chestSelectorOverlay .chest-name-line{font-size:clamp(14px,4.4vw,18px)!important;overflow-wrap:anywhere}
+/* The original rosary is unchanged in light mode. Dark mode uses the same illustration,
+   with its baked cream matte removed (including the inner rim and tassel). */
+body.em-design.theme-dark #module-zikr :is(.zikr-live-count,#salawatLiveCount),body.em-design.theme-dark #module-tasbih #tasbihCount{background-image:url("../images/emerald/rosary-dark.webp")!important}
+/* Leaderboard: existing public fields, search and standings with the app's visual system. */
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay{background:var(--em-paper)!important;color:var(--em-ink)!important;padding:0!important;overscroll-behavior:contain}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .overlay-header{position:sticky!important;top:0!important;z-index:102!important;display:grid!important;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:6px;min-height:calc(64px + var(--kun-nav-safe-top,env(safe-area-inset-top,0px)))!important;padding:calc(10px + var(--kun-nav-safe-top,env(safe-area-inset-top,0px))) 14px 10px!important;box-sizing:border-box;background:#073a36!important;color:#fff4e6!important;border:0!important;box-shadow:none!important}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .overlay-header .overlay-back-btn{display:grid!important;place-items:center;min-height:44px;min-width:44px;width:48px;height:44px;padding:0!important;font-size:0!important;color:#fff4e6!important;background:none!important;border:0!important;box-shadow:none!important;touch-action:manipulation}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .overlay-back-btn::before{content:"";width:13px;height:13px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .overlay-title{color:#fff4e6!important;font-family:Georgia,serif;font-size:clamp(23px,6.6vw,29px)!important;text-align:center;line-height:1.08;overflow-wrap:anywhere;min-width:0}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .overlay-header>span:last-child{width:auto!important}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-body{max-width:650px;margin:auto;padding:0 16px max(34px,env(safe-area-inset-bottom))!important;background:var(--em-paper)!important}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-hero{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:clamp(170px,45vw,240px);margin:0 -16px 16px!important;padding:25px 20px 24px;box-sizing:border-box;border-radius:0 0 25px 25px;overflow:hidden;background:linear-gradient(180deg,#061e2229,#061e22 100%),url("../images/emerald/heroes-4.webp") 100% 100%/200% 200% no-repeat;background-color:#073a36;color:#fff4e6;text-align:center}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-ar{font-family:Amiri,serif;font-size:clamp(23px,6.5vw,30px)!important;color:#ffefc9!important;text-shadow:0 2px 6px #000b}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-sub{opacity:1;color:#fff7e6!important;font-size:13px;font-weight:600}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-search{gap:6px;margin:0 0 14px!important}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-search input{min-height:46px;background:var(--em-panel)!important;border:1px solid var(--em-stroke)!important;color:var(--em-ink)!important;border-radius:16px!important;outline-offset:2px}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-search input::placeholder{color:var(--em-quiet)}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-search button{min-width:46px;min-height:46px;border:0!important;border-radius:16px;background:var(--em-green)!important;color:#fff7e6!important;display:grid;place-items:center}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px!important;padding:4px!important;border-radius:19px;border:1px solid var(--em-stroke);background:var(--em-wash);overflow:visible!important;margin-bottom:20px}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-tab{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:56px;padding:5px 3px!important;white-space:normal!important;text-align:center;line-height:1.12;font-size:clamp(11px,3vw,13px)!important;font-weight:700;opacity:1!important;border:0!important;border-radius:15px!important;background:transparent!important;box-shadow:none!important;color:var(--em-ink)!important;transition:none!important}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-tab.on{background:var(--em-green)!important;color:#fff7e6!important}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-tab i{font-size:17px}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-podium{gap:6px;margin:24px 0 20px!important;padding:0 0 8px;border-bottom:1px solid var(--em-stroke)}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-av,body.em-design:is(.theme-light,.theme-dark) .lb-modal .lb-av{background:var(--em-wash)!important;border-color:var(--em-stroke)!important;box-shadow:none!important}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-pod.g .lb-av.big{border:2px solid var(--em-gold)!important;box-shadow:none!important}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-pn{color:var(--em-ink)!important;font-weight:800;font-size:13px}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-pv{color:var(--em-quiet)!important;opacity:1;font-weight:700;font-variant-numeric:tabular-nums}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-step{border:0!important;border-radius:15px 15px 0 0!important;background:var(--em-wash)!important;color:var(--em-ink)!important;font:700 22px Georgia,serif}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-pod.g .lb-step{background:var(--em-green)!important;color:#fff4e6!important}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-list{gap:0!important}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-row{min-height:65px;padding:8px 0!important;background:transparent!important;border:0!important;border-bottom:1px solid var(--em-stroke)!important;border-radius:0!important;color:var(--em-ink)!important;gap:9px}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-row.me{background:var(--em-wash)!important;border-radius:14px!important;padding-inline:8px!important}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-rk{color:var(--em-quiet)!important;opacity:1}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-vl{color:var(--em-ink)!important;font-weight:800;font-variant-numeric:tabular-nums}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-msg{color:var(--em-quiet)!important;opacity:1;background:var(--em-panel);border:1px solid var(--em-stroke);border-radius:18px;padding:35px 14px}
+body.em-design:is(.theme-light,.theme-dark) #lbOverlay .lb-skel{background:var(--em-wash)!important;animation:none!important}
+body.em-design:is(.theme-light,.theme-dark) .lb-modal{background:#00191bd9!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.em-design:is(.theme-light,.theme-dark) .lb-modal .lb-card{background:var(--em-paper)!important;border:0!important;color:var(--em-ink)!important;border-radius:24px!important;padding:20px 14px!important;box-sizing:border-box}
+body.em-design:is(.theme-light,.theme-dark) .lb-modal .lb-cell{background:var(--em-wash)!important;border-radius:12px!important}
+body.em-design:is(.theme-light,.theme-dark) .lb-modal .lb-cell b{color:var(--em-ink)!important}
+body.em-design:is(.theme-light,.theme-dark) .lb-modal .lb-cell span{color:var(--em-quiet)!important;opacity:1}
+body.em-design:is(.theme-light,.theme-dark) .lb-modal .lb-close{min-height:44px;background:var(--em-green)!important;border:0!important;color:#fff4e6!important}
+/* Dark-only clean cutout of the approved Ibadat tile; leave the light tile unchanged. */
+body.em-design.theme-dark .home-hub-grid .icon-circle[data-em-art="beads"]{background:url("../images/emerald/ibadat-dark.webp") center/contain no-repeat!important}
+/* Friday recommendations are whole, tappable internal navigation rows. */
+body.em-design:is(.theme-light,.theme-dark) #module-juma .em-juma-recommendation-target{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:1;min-width:0;min-height:44px;background:transparent!important;border:0!important;color:var(--em-ink)!important;text-align:left!important;padding:4px 2px!important;cursor:pointer}
+body.em-design:is(.theme-light,.theme-dark) .em-juma-recommendation-target strong,body.em-design:is(.theme-light,.theme-dark) .em-juma-recommendation-target small{display:block;color:inherit;line-height:1.3}
+body.em-design:is(.theme-light,.theme-dark) .em-juma-recommendation-target strong{font-size:15px}
+body.em-design:is(.theme-light,.theme-dark) .em-juma-recommendation-target small{font-size:12px;color:var(--em-quiet)!important;margin-top:3px}
+body.em-design:is(.theme-light,.theme-dark) .em-juma-recommendation-target>span:last-child{font-size:26px;color:var(--em-gold)!important}
+body.em-design:is(.theme-light,.theme-dark) #module-zikr .salawat-counter-card{scroll-margin-top:calc(72px + env(safe-area-inset-top,0px))}
+/* Army: compact live campaign overview, optional map and recruitment, readable event rows. */
+body.em-design:is(.theme-light,.theme-dark) #module-army>.campaign-hero.em-reference-sheet{padding:76px 15px 12px!important}
+body.em-design:is(.theme-light,.theme-dark) #module-army .em-army-caption{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#fff4e6!important}
+body.em-design:is(.theme-light,.theme-dark) #module-army .em-army-caption h2{margin:0!important;font-size:17px!important;line-height:1.15}
+body.em-design:is(.theme-light,.theme-dark) #module-army #armyMapProgress{font-size:12px;font-weight:650;white-space:nowrap;color:#fff4e6!important}
+body.em-design:is(.theme-light,.theme-dark) #module-army .campaign-stats b{font-size:clamp(12px,4vw,16px)!important;overflow-wrap:anywhere;line-height:1.15}
+body.em-design:is(.theme-light,.theme-dark) #module-army .em-army-disclosure{margin:8px 12px 0!important;padding:0 12px!important;background:var(--em-panel)!important;border:1px solid var(--em-stroke)!important;border-radius:15px!important;color:var(--em-ink)!important}
+body.em-design:is(.theme-light,.theme-dark) #module-army .em-army-disclosure>summary{min-height:45px;padding:12px 0;box-sizing:border-box;font-size:15px;font-weight:700;color:var(--em-ink)!important;cursor:pointer}
+body.em-design:is(.theme-light,.theme-dark) #module-army .em-army-disclosure[open]{padding-bottom:10px!important}
+body.em-design:is(.theme-light,.theme-dark) #module-army .desert-map-title,body.em-design:is(.theme-light,.theme-dark) #module-army .map-legend{color:var(--em-ink)!important}
+body.em-design:is(.theme-light,.theme-dark) #module-army .desert-map{height:clamp(300px,85vw,360px)!important;border-radius:15px!important}
+body.em-design:is(.theme-light,.theme-dark) #module-army .map-battle-node.locked{filter:none;opacity:1;background:#43564a!important;border-color:#e5ca87!important}
+body.em-design:is(.theme-light,.theme-dark) #module-army .map-battle-node small{font-size:10px!important;font-weight:700!important;background:#143d33!important;color:#fff9eb!important;box-shadow:0 1px 3px #000b}
+body.em-design:is(.theme-light,.theme-dark) #module-army>.campaign-panel:not(.em-army-disclosure){padding:15px 14px!important;margin:12px 0 0!important;background:var(--em-paper)!important}
+body.em-design:is(.theme-light,.theme-dark) #module-army .army-section-label{font-size:16px!important;letter-spacing:0!important;color:var(--em-ink)!important;margin-bottom:8px;font-weight:800}
+body.em-design:is(.theme-light,.theme-dark) #module-army .campaign-battle-cards{gap:0!important}
+body.em-design:is(.theme-light,.theme-dark) #module-army .campaign-battle-card{display:grid!important;grid-template-columns:34px minmax(0,1fr) minmax(78px,96px);gap:8px!important;align-items:center;min-height:68px;padding:8px 0!important;background:transparent!important;border:0!important;border-bottom:1px solid var(--em-stroke)!important;border-radius:0!important;opacity:1!important;color:var(--em-ink)!important}
+body.em-design:is(.theme-light,.theme-dark) #module-army .campaign-card-copy b{font-size:14px!important;line-height:1.2;color:var(--em-ink)!important;display:block;margin-bottom:2px;overflow-wrap:anywhere}
+body.em-design:is(.theme-light,.theme-dark) #module-army .campaign-card-copy small,body.em-design:is(.theme-light,.theme-dark) #module-army .campaign-card-copy p{color:var(--em-quiet)!important;font-size:11px!important;line-height:1.35}
+body.em-design:is(.theme-light,.theme-dark) #module-army .em-army-event-detail summary{font-size:11px;color:var(--em-ink);cursor:pointer;padding:4px 0 0}
+body.em-design:is(.theme-light,.theme-dark) #module-army .campaign-battle-card button{min-height:40px;white-space:normal!important;text-align:center;padding:6px 5px!important;border-radius:12px;background:var(--em-green)!important;color:#fff7e6!important;font-size:11px!important;line-height:1.2;overflow-wrap:anywhere}
+body.em-design:is(.theme-light,.theme-dark) #module-army .campaign-battle-card button:disabled{background:var(--em-wash)!important;color:var(--em-quiet)!important;opacity:1!important}
+body.em-design:is(.theme-light,.theme-dark) #module-army .campaign-note{color:var(--em-quiet)!important;padding:10px 15px!important;font-size:11px!important}
+/* Explicit placement defeats legacy full-width battle action rows on small screens. */
+body.em-design:is(.theme-light,.theme-dark) #module-army .campaign-stats{grid-template-columns:1fr 1fr 1.35fr!important;gap:6px!important}
+body.em-design:is(.theme-light,.theme-dark) #module-army .campaign-stats div{min-width:0;padding:7px 3px!important}
+body.em-design:is(.theme-light,.theme-dark) #module-army #armyRank{font-size:clamp(11px,3.8vw,15px)!important;word-break:normal;overflow-wrap:normal}
+body.em-design:is(.theme-light,.theme-dark) #module-army .campaign-battle-card{grid-template-columns:42px minmax(0,1fr) clamp(74px,24vw,95px)!important;grid-template-rows:auto!important;column-gap:8px!important;align-items:center!important}
+body.em-design:is(.theme-light,.theme-dark) #module-army .campaign-battle-card .campaign-card-icon{grid-column:1!important;grid-row:1!important;width:40px!important;height:40px!important;border-radius:12px!important;font-size:23px!important;margin:0!important}
+body.em-design:is(.theme-light,.theme-dark) #module-army .campaign-card-copy{grid-column:2!important;grid-row:1!important;min-width:0!important}
+body.em-design:is(.theme-light,.theme-dark) #module-army .campaign-battle-card>button{grid-column:3!important;grid-row:1!important;min-width:0!important;align-self:center!important;max-width:100%!important}

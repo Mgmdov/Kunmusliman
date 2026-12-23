@@ -81,7 +81,7 @@
     <link rel="stylesheet" href="css/ramadan.css">
     <link rel="stylesheet" href="css/fluid-interface.css?v=fluid2">
 <link rel="stylesheet" href="css/emerald-art.css?v=emerald2">
-<link rel="stylesheet" href="css/emerald-mountains.css?v=nav78">
+<link rel="stylesheet" href="css/emerald-mountains.css?v=rosary79">
 </head>
 <body>
 <div id="kunEntryGate" class="kun-entry-gate" aria-modal="true" role="dialog" aria-labelledby="kunEntryTitle" style="display:none">
@@ -370,7 +370,7 @@
 <script src="js/modules/nickname.js?v=settings2"></script>
 <script src="js/modules/card-share.js?v=card-facts1"></script>
 <script src="js/modules/swipe-back.js?v=nav78"></script>
-<script src="js/modules/leaderboard.js?v=safe-ui1"></script>
+<script src="js/modules/leaderboard.js?v=rosary79"></script>
 <script src="js/modules/friends.js?v=safe-ui1"></script>
 <script src="js/modules/duplicates.js"></script>
     <script src="js/modules/group-khatm.js"></script>
@@ -916,8 +916,8 @@
         <div style="margin-bottom: 20px;">
             <div style="font-weight: 600; margin-bottom: 12px;"><i class="fas fa-list-check"></i> Что делать в пятницу</div>
             <div style="display: grid; gap: 10px;">
-                <div style="background: #F2F2F7; padding: 14px; border-radius: 14px; display: flex; align-items: center; gap: 12px;"><span style="font-size: 1.8rem;">📖</span><div style="flex: 1;"><strong>Прочитать суру Аль-Кахф (18)</strong><p style="font-size: 0.75rem; color: #8E8E93;">Свет между двумя пятницами</p></div><a href="https://quran.com/18" target="_blank" class="ios-button secondary" style="padding: 8px 15px;"><i class="fas fa-external-link-alt"></i></a></div>
-                <div style="background: #F2F2F7; padding: 14px; border-radius: 14px; display: flex; align-items: center; gap: 12px;"><span style="font-size: 1.8rem;">🌹</span><div style="flex: 1;"><strong>Больше салавата Пророку ﷺ</strong><p style="font-size: 0.75rem; color: #8E8E93;">Благословляйте меня в пятницу</p></div><button onclick="openModule('zikr')" class="ios-button secondary" style="padding: 8px 15px;"><i class="fas fa-arrow-right"></i></button></div>
+                <div style="background: #F2F2F7; padding: 14px; border-radius: 14px; display: flex; align-items: center; gap: 12px;"><span style="font-size: 1.8rem;">📖</span><button type="button" class="em-juma-recommendation-target" id="jumaOpenKahf" onclick="window.openQuranReader(18)"><span><strong>Прочитать суру Аль-Кахф (18)</strong><small>Свет между двумя пятницами</small></span><span aria-hidden="true">›</span></button></div>
+                <div style="background: #F2F2F7; padding: 14px; border-radius: 14px; display: flex; align-items: center; gap: 12px;"><span style="font-size: 1.8rem;">🌹</span><button type="button" class="em-juma-recommendation-target" id="jumaOpenSalawat" onclick="window.openFridaySalawat()"><span><strong>Больше салавата Пророку ﷺ</strong><small>Благословляйте меня в пятницу</small></span><span aria-hidden="true">›</span></button></div>
             </div>
         </div>
         <div style="background: #F2F2F7; border-radius: 16px; padding: 16px; margin-bottom: 20px;">
@@ -1181,14 +1181,14 @@
 
 <!-- ========== АРМИЯ: ИСТОРИЧЕСКАЯ КАМПАНИЯ ========== -->
 <div class="module-screen" id="module-army">
-  <section class="campaign-hero"><div class="campaign-kicker">ПУТЬ ЗНАНИЯ И ДИСЦИПЛИНЫ</div><h2>Историческая кампания</h2><p>Пустынная карта, отряды и карточки исторических событий. Прогресс открывается за реальные занятия поклонением, а не за быстрые нажатия.</p><div class="campaign-stats"><div><b id="armyMerit">0</b><small>баллов пути</small></div><div><b id="armySoldierCount">0</b><small>воинов</small></div><div><b id="armyRank">Новобранец</b><small>звание</small></div></div></section>
-  <section class="desert-map-card"><div class="desert-map-title"><span>🗺️ АРАВИЙСКАЯ ПУСТЫНЯ</span><small id="armyMapProgress">Кампания: 0/12</small></div><div class="desert-map" id="desertMap"><div class="map-oasis">◉<small>Оазис</small></div><div class="map-route"></div><button class="map-battle-node active" data-campaign-battle="badr" style="--x:12%;--y:65%">⚔️<small>Бадр</small></button><button class="map-battle-node" data-campaign-battle="uhud" style="--x:29%;--y:28%">🏹<small>Ухуд</small></button><button class="map-battle-node" data-campaign-battle="khandaq" style="--x:47%;--y:57%">🛡️<small>Ров</small></button><button class="map-battle-node" data-campaign-battle="khaybar" style="--x:65%;--y:20%">🏰<small>Хайбар</small></button><button class="map-battle-node" data-campaign-battle="mutah" style="--x:84%;--y:45%">🐎<small>Мута</small></button><button class="map-battle-node" data-campaign-battle="fath" style="--x:18%;--y:88%">🕋<small>Мекка</small></button><button class="map-battle-node" data-campaign-battle="hunain" style="--x:39%;--y:85%">🏜️<small>Хунайн</small></button><button class="map-battle-node" data-campaign-battle="tabuk" style="--x:57%;--y:88%">🌄<small>Табук</small></button><button class="map-battle-node" data-campaign-battle="yarmouk" style="--x:76%;--y:76%">🏞️<small>Ярмук</small></button><button class="map-battle-node" data-campaign-battle="qadisiyyah" style="--x:91%;--y:87%">🐘<small>Кадисия</small></button><div class="map-camp">⛺<small>Лагерь</small></div><div class="map-soldiers" id="mapSoldiers">🛡️ 🛡️ 🐎</div></div><div class="map-legend"><span>● Изучено</span><span>◆ Доступно</span><span>○ Закрыто</span></div></section>
-  <section class="campaign-panel"><div class="army-section-label">КАК ПОПОЛНЯЕТСЯ ОТРЯД</div><p>Чтение Корана, азкары, салаваты и зикр постепенно дают баллы пути. Начисление ограничено по времени и дневному лимиту.</p><div class="army-meter"><div id="armyMeritFill"></div></div><div class="army-unit-grid campaign-units"><article><span>🛡️</span><b>Страж</b><small>Уровень I · 0–99</small></article><article><span>🏹</span><b>Лучник</b><small>Уровень II · 100–249</small></article><article><span>🐎</span><b>Всадник</b><small>Уровень III · 250–499</small></article><article><span>⚔️</span><b>Знаменосец</b><small>Уровень IV · 500+</small></article></div></section>
+  <section class="campaign-hero"><div class="em-army-caption"><h2>Историческая кампания</h2><small id="armyMapProgress">Кампания: 0/12</small></div><div class="campaign-stats"><div><b id="armyMerit">0</b><small>баллов пути</small></div><div><b id="armySoldierCount">0</b><small>воинов</small></div><div><b id="armyRank">Новобранец</b><small>звание</small></div></div></section>
+  <details class="desert-map-card em-army-disclosure"><summary>Карта кампании</summary><div class="desert-map-title"><span>🗺️ АРАВИЙСКАЯ ПУСТЫНЯ</span></div><div class="desert-map" id="desertMap"><div class="map-oasis">◉<small>Оазис</small></div><div class="map-route"></div><button class="map-battle-node active" data-campaign-battle="badr" style="--x:12%;--y:65%">⚔️<small>Бадр</small></button><button class="map-battle-node" data-campaign-battle="uhud" style="--x:29%;--y:28%">🏹<small>Ухуд</small></button><button class="map-battle-node" data-campaign-battle="khandaq" style="--x:47%;--y:57%">🛡️<small>Ров</small></button><button class="map-battle-node" data-campaign-battle="khaybar" style="--x:65%;--y:20%">🏰<small>Хайбар</small></button><button class="map-battle-node" data-campaign-battle="mutah" style="--x:84%;--y:45%">🐎<small>Мута</small></button><button class="map-battle-node" data-campaign-battle="fath" style="--x:18%;--y:88%">🕋<small>Мекка</small></button><button class="map-battle-node" data-campaign-battle="hunain" style="--x:39%;--y:85%">🏜️<small>Хунайн</small></button><button class="map-battle-node" data-campaign-battle="tabuk" style="--x:57%;--y:88%">🌄<small>Табук</small></button><button class="map-battle-node" data-campaign-battle="yarmouk" style="--x:76%;--y:76%">🏞️<small>Ярмук</small></button><button class="map-battle-node" data-campaign-battle="qadisiyyah" style="--x:91%;--y:87%">🐘<small>Кадисия</small></button><div class="map-camp">⛺<small>Лагерь</small></div><div class="map-soldiers" id="mapSoldiers">🛡️ 🛡️ 🐎</div></div><div class="map-legend"><span>● Изучено</span><span>◆ Доступно</span><span>○ Закрыто</span></div></details>
+  <details class="campaign-panel em-army-disclosure"><summary>Как пополняется отряд</summary><p>Чтение Корана, азкары, салаваты и зикр постепенно дают баллы пути. Начисление ограничено по времени и дневному лимиту.</p><div class="army-meter"><div id="armyMeritFill"></div></div><div class="army-unit-grid campaign-units"><article><span>🛡️</span><b>Страж</b><small>Уровень I · 0–99</small></article><article><span>🏹</span><b>Лучник</b><small>Уровень II · 100–249</small></article><article><span>🐎</span><b>Всадник</b><small>Уровень III · 250–499</small></article><article><span>⚔️</span><b>Знаменосец</b><small>Уровень IV · 500+</small></article></div></details>
   <section class="campaign-panel"><div class="army-section-label">ИСТОРИЧЕСКИЕ СОБЫТИЯ</div><div id="campaignBattleCards" class="campaign-battle-cards"></div></section>
   <p class="campaign-note">Историческая справка и игровая визуализация. Никаких реальных боевых действий. Награды не покупаются и не дают преимуществ вне приложения. Анти-чит в офлайн-приложении ограничивает накрутку на устройстве, но не может гарантировать защиту от изменения localStorage.</p>
 </div>
 <script src="js/modules/army-scenes.js"></script>
-<script src="js/modules/army.js"></script>
+<script src="js/modules/army.js?v=rosary79"></script>
 <div class="module-screen" id="module-collection">
     <div class="ios-card">
         <div class="ios-card-title"><i class="fas fa-layer-group"></i> Моя коллекция <span style="color: #FFD700;">✨</span></div>
@@ -1483,6 +1483,6 @@
 </div> <!-- .app-container -->
 <script src="js/modules/admin-awards.js?v=admin-policy1"></script>
 <script src="js/modules/admin-panel.js?v=admin-policy1"></script>
-<script src="js/modules/emerald-mountains.js?v=nav78"></script>
+<script src="js/modules/emerald-mountains.js?v=rosary79"></script>
 </body>
 </html>
