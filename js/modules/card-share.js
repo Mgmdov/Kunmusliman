@@ -5,6 +5,7 @@ var RARITY_BG={common:'#1a1a1e',rare:'#0a1428',epic:'#14082a',legendary:'#081a28
 var RARITY_LABELS={common:'ОБЫЧНАЯ',rare:'РЕДКАЯ',epic:'ЭПИЧЕСКАЯ',legendary:'ЛЕГЕНДАРНАЯ',mythic:'МИФИЧЕСКАЯ'};
 
 window.shareCard=function(cardId){
+  if(typeof collectionOwnedCardIds!=='function'||!collectionOwnedCardIds().has(cardId))return;
   var allCards=(window.CHEST_CARDS||[]).concat(window.JUMA_CARDS||[]).concat(window.EASTER_EGG_CARDS||[]);
   var card=allCards.find(function(c){return c.id===cardId;});
   if(!card){alert('Карта не найдена');return;}
@@ -108,8 +109,9 @@ function fallbackShare(canvas){
 // Добавляем кнопку «Поделиться» ко всем открытым картам
 // Перехватываем showChestCardDetail
 var origShow=window.showChestCardDetail;
-window.showChestCardDetail=function(cardId){
-  if(typeof origShow==='function')origShow(cardId);
+window.showChestCardDetail=function(cardId,visualOptions){
+  if(typeof origShow==='function')origShow(cardId,visualOptions);
+  if(typeof collectionOwnedCardIds!=='function'||!collectionOwnedCardIds().has(cardId))return;
   // Добавляем кнопку шеринга в popup
   setTimeout(function(){
     var overlays=document.querySelectorAll('[style*="z-index:9999999"]');
