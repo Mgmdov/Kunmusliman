@@ -1,0 +1,39 @@
+/* External recitation catalogue, visually separate from the full-audio selector. */
+#qrOverlay .qr-chechen {
+  color:var(--qr-fg,#efe4c8);
+  border:1px solid var(--qr-line,#ffffff29);
+  border-radius:14px;
+  background:var(--qr-card,#14241e);
+  padding:0 12px;
+}
+#qrOverlay .qr-chechen-head {
+  min-height:58px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  cursor:pointer;
+  list-style:none;
+  padding:8px 0;
+}
+#qrOverlay .qr-chechen-head::-webkit-details-marker {display:none}
+#qrOverlay .qr-chechen-head strong{font-size:15px;display:block}
+#qrOverlay .qr-chechen small{display:block;color:var(--qr-muted,#a8b7ae);font-size:12px;line-height:1.35;margin-top:3px;white-space:normal}
+#qrOverlay .qr-chechen-head i{font-style:normal;font-size:20px;transition:transform .15s}
+#qrOverlay .qr-chechen[open] .qr-chechen-head i{transform:rotate(180deg)}
+#qrOverlay .qr-chechen-note{
+  margin:2px 0 10px;
+  font-size:12px;
+  line-height:1.5;
+  color:var(--qr-muted,#a8b7ae);
+}
+#qrOverlay .qr-chechen-item{border-top:1px solid var(--qr-line,#ffffff29);padding:11px 0}
+#qrOverlay .qr-chechen-item header{display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:space-between}
+#qrOverlay .qr-chechen-item header b{font-size:14px;min-width:0}
+#qrOverlay .qr-chechen-badge{font-size:10px;font-weight:600;background:var(--qr-chip,#2a3027);border:1px solid var(--qr-line,#ffffff29);border-radius:8px;padding:3px 6px;white-space:nowrap;color:var(--qr-fg,#efe4c8)}
+#qrOverlay .qr-chechen-item a{
+  text-decoration:none;color:var(--qr-fg,#efe4c8);display:flex;min-height:44px;align-items:center;justify-content:space-between;gap:9px;padding:5px 0;
+}
+#qrOverlay .qr-chechen-item a+ a{border-top:1px solid var(--qr-line,#ffffff29)}
+#qrOverlay .qr-chechen-item a strong{color:inherit;font-size:12px;font-weight:600;line-height:1.4}
+#qrOverlay .qr-chechen-item a:focus-visible,#qrOverlay .qr-chechen-head:focus-visible{outline:2px solid var(--qr-accent,#b5954c);outline-offset:3px;border-radius:4px}
