@@ -1,8 +1,10 @@
 /* Kunmusliman v39: Quran card rewards, companion stories and live worship counters. */
-const CACHE_NAME = 'kunmusliman-v83-reader';
+const CACHE_NAME = 'kunmusliman-v84-menu';
 const APP_SHELL = [
   './css/emerald-art.css?v=emerald2',
   './css/emerald-mountains.css?v=rosary79',
+  './css/open-ui-menu.css?v=menu84',
+  './js/modules/collection-motion.js?v=menu84',
   './js/modules/emerald-mountains.js?v=rosary79',
   './images/emerald/heroes-1.webp',
   './images/emerald/heroes-2.webp',
@@ -90,7 +92,7 @@ const APP_SHELL = [
   './js/modules/chest-collection.js',
   './css/collection-illustrations.css?v=collection-art-preview1',
   './js/modules/collection-illustrations.js?v=collection-art-preview1',
-  './js/modules/chest.js?v=mythic80',
+  './js/modules/chest.js?v=menu84',
   './js/modules/collection.js?v=nav78',
   './js/modules/group-khatm.js',
   './js/modules/army-scenes.js',
@@ -174,6 +176,9 @@ self.addEventListener('install', event => {
     // Страницы, награды и расчёт намаза должны обновляться одновременно.
     const coreFiles = [
       './css/emerald-mountains.css?v=rosary79',
+  './css/open-ui-menu.css?v=menu84',
+  './js/modules/collection-motion.js?v=menu84',
+  './js/modules/chest.js?v=menu84',
       './css/emerald-art.css?v=emerald2',
       './js/modules/emerald-mountains.js?v=rosary79',
       './index.html',
