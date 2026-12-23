@@ -1,6 +1,18 @@
 /* Kunmusliman v39: Quran card rewards, companion stories and live worship counters. */
-const CACHE_NAME = 'kunmusliman-v75-instant-nav1';
+const CACHE_NAME = 'kunmusliman-v76-emerald1';
 const APP_SHELL = [
+  './css/emerald-art.css?v=emerald1',
+  './css/emerald-mountains.css?v=emerald1',
+  './js/modules/emerald-mountains.js?v=emerald1',
+  './images/emerald/heroes-1.webp',
+  './images/emerald/heroes-2.webp',
+  './images/emerald/heroes-3.webp',
+  './images/emerald/heroes-4.webp',
+  './images/emerald/home-day.webp',
+  './images/emerald/home-night.webp',
+  './images/emerald/icons.webp',
+  './images/emerald/rosary.webp',
+
   './',
   './index.html',
   './manifest.json',
@@ -36,7 +48,7 @@ const APP_SHELL = [
   './delete-account.html',
   './js/modules/anti-farm.js',
   './js/modules/backup.js',
-  './js/modules/v47-features.js',
+  './js/modules/v47-features.js?v=emerald1',
   './js/modules/prayer-push.js',
   './js/modules/i18n-data.js',
   './js/modules/fluid-interface.js?v=fluid1',
@@ -90,7 +102,7 @@ const APP_SHELL = [
   './js/modules/leaderboard.js?v=safe-ui1',
   './js/modules/names-cards.js?v=card-facts1',
   './js/modules/names.js',
-  './js/modules/nav-globals.js?v=card-facts1',
+  './js/modules/nav-globals.js?v=emerald1',
   './js/modules/admin-awards.js?v=admin-policy1',
   './js/modules/admin-panel.js?v=admin-policy1',
   './js/modules/nickname.js',
@@ -151,6 +163,9 @@ self.addEventListener('install', event => {
     const cache = await caches.open(CACHE_NAME);
     // Страницы, награды и расчёт намаза должны обновляться одновременно.
     const coreFiles = [
+      './css/emerald-mountains.css?v=emerald1',
+      './css/emerald-art.css?v=emerald1',
+      './js/modules/emerald-mountains.js?v=emerald1',
       './index.html',
       './css/fluid-interface.css?v=fluid2',
       './js/modules/fluid-interface.js?v=fluid1',
@@ -158,7 +173,7 @@ self.addEventListener('install', event => {
       './css/v46-ui.css?v=settings2',
       './js/modules/prayer.js',
       './js/modules/azan.js',
-      './js/modules/v47-features.js',
+      './js/modules/v47-features.js?v=emerald1',
       './js/modules/prayer-push.js',
       './js/app.js?v=reward-flow1',
       './js/modules/army.js',
@@ -176,7 +191,7 @@ self.addEventListener('install', event => {
       './js/modules/khatm.js?v=reward-flow1',
       './js/modules/legal.js',
       './js/modules/names.js',
-      './js/modules/nav-globals.js?v=card-facts1',
+      './js/modules/nav-globals.js?v=emerald1',
       './js/modules/qa.js?v=fluid1',
       './js/modules/quiz.js',
       './js/modules/quran-reader.js',

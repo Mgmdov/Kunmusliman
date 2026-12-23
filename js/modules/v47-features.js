@@ -62,7 +62,7 @@
     return '<div class="w-card" style="--rc:' + col + '"><div class="w-card-art">' + esc(c.arabic || c.emoji || '✦') + '</div><b>' + esc(c.name || '') + '</b></div>';
   }
   function ensureHost() {
-    var anchor = $('prayerWidget'); if (!anchor) return null;
+    var anchor = document.querySelector('body.em-design .home-hub-grid') || $('prayerWidget'); if (!anchor) return null;
     var host = $('v47Widgets');
     if (!host) { host = document.createElement('div'); host.id = 'v47Widgets'; anchor.insertAdjacentElement('afterend', host); }
     return host;
