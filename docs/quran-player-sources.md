@@ -23,5 +23,6 @@ for this reader entry.
 Muhammad al-Luhaidan (Мухаммад аль-Люхайдан): the provider
 [MP3Quran reciter catalogue](https://www.mp3quran.net/api/v3/reciters?language=eng)
 lists 114 complete surahs (id 107). An authoritative independent file per ayah
-was not located. Whole-surah audio requires a distinct listening mode without
-automatic page credit and is not included in this change.
+was not located. v82 adds a whole-surah listening mode from the catalogue’s direct audio URLs, with no verse highlight or automatic page credit. Manual page marking is unchanged.
+
+Zaki al-Daghistani (Заки аль-Дагестани): [MP3Quran catalogue](https://apiquran.mp3quran.net/ru/zaki), 114 surahs (id 33); streamed directly from the provider. Same whole-surah mode without automatic page credit. [Official biography](https://www.zakidaghistani.com/an_alkaree.html).

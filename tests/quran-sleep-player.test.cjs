@@ -78,7 +78,7 @@ test('manual stop cancels timer and system media metadata; playback can subseque
 });
 test('new mini-player assets are versioned and present in offline shell',()=>{
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
- for(const name of ['js/modules/quran-reader.js?v=player81','css/quran-player.css?v=player81']){assert.ok(html.includes(name));assert.ok(sw.includes(name));}
+ for(const name of ['js/modules/quran-reader.js?v=reader82','css/quran-player.css?v=player81']){assert.ok(html.includes(name));assert.ok(sw.includes(name));}
  assert.ok(sw.includes('images/emerald/quran-player-cover.jpg'));assert.ok(fs.existsSync('images/emerald/quran-player-cover.jpg'));
 });
 
@@ -96,4 +96,46 @@ test('timer expiry or manual stop during asynchronous next page prevents playbac
   await Promise.resolve();await Promise.resolve();
   assert.equal(a.playCount,n);assert.equal(a.paused,true);
  }
+});
+test('Luhaidan uses whole-surah audio with explicit scope, never an ayah-specific URL',async()=>{
+ const f=fixture('ar.muhammadalluhaidan'),a=await f.start();
+ assert.equal(a.src,'https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/002.mp3');
+ assert.match(f.mini().innerHTML,/Мухаммад аль-Люхайдан/);
+ assert.match(f.mini().innerHTML,/Сура целиком/);
+ assert.match(f.mini().innerHTML,/Следующая сура/);
+ assert.match(f.mediaSession.metadata.title,/Аль-Бакара.*целиком/);
+ assert.equal(f.ls.has('qr_readpages'),false);
+});
+test('whole-surah completion and manual next/previous do not grant page or hatm credit',async()=>{
+ const f=fixture('ar.muhammadalluhaidan'),a=await f.start();
+ a.emit('ended');assert.match(a.src,/003\.mp3$/);
+ f.click('p');assert.match(a.src,/002\.mp3$/);
+ f.click('n');assert.match(a.src,/003\.mp3$/);
+ assert.equal(f.ls.has('qr_readpages'),false);assert.equal(f.marks(),0);
+});
+test('whole-surah timer expiry stops without loading the next surah or awarding pages',async()=>{
+ const f=fixture('ar.muhammadalluhaidan'),a=await f.start();assert.match(a.src,/muhammad-luhaidan/);f.click('sleep',10);f.advance(600000,{run:false});a.emit('ended');
+ assert.equal(a.paused,true);assert.equal(a.src,'');assert.equal(f.ls.has('qr_readpages'),false);
+});
+test('reader player is versioned, single playback control, timer and progress present',()=>{
+ const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
+ for(const p of ['js/modules/quran-reader.js?v=reader82','css/quran-inside.css?v=reader82']){assert.ok(html.includes(p));assert.ok(sw.includes(p));}
+ assert.ok(fs.existsSync('css/quran-inside.css'));
+ assert.match(source,/data-act="pl-timer"/);assert.match(source,/qr-inner-progress/);
+ assert.match(source,/qr-has-player/);
+ const css=fs.readFileSync('css/quran-inside.css','utf8');assert.match(css,/\.qr-has-player[^\n]*\.qr-play[^\n]*display:none/);
+ assert.match(css,/\.qr-ay\.playing[^\n]*background:transparent/);
+});
+test('Zaki al-Daghistani whole surahs use his own verified MP3Quran folder',async()=>{
+ const f=fixture('ar.zakialdaghestani'),a=await f.start();
+ assert.equal(a.src,'https://cdn.mp3quran.net/audio/zaki-daghistani/r1/002.mp3');
+ assert.match(f.mini().innerHTML,/Заки аль-Дагестани/);assert.match(f.mini().innerHTML,/Сура целиком/);
+ a.emit('ended');assert.match(a.src,/zaki-daghistani\/r1\/003\.mp3$/);
+ assert.equal(f.ls.has('qr_readpages'),false);
+});
+
+test('a whole-surah listener can stop at the end instead of auto-next and manual controls still work',async()=>{
+ const f=fixture('ar.muhammadalluhaidan');f.ls.set('qr_s',JSON.stringify({rec:'ar.muhammadalluhaidan',auto:false,automark:true}));const a=await f.start();
+ f.click('n');assert.match(a.src,/003\.mp3$/);
+ a.emit('ended');assert.equal(a.paused,true);assert.equal(a.src,'');assert.equal(f.ls.has('qr_readpages'),false);
 });
