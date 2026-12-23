@@ -23,7 +23,7 @@ function start() {
     jumaCards:[{id:'friday'},'shared'], easterEggs:{egg:true}};
   const ctx = {userData, document:{
     getElementById: name => nodes[name] ?? null,
-    createElement() { return { classList:{add(){},remove(){}}, addEventListener(name,fn){handlers[name]=fn;}, contains(){return true;} }; },
+    createElement() { return { attrs:{}, setAttribute(k,v){this.attrs[k]=v;}, classList:{add(){},remove(){}}, addEventListener(name,fn){handlers[name]=fn;}, contains(){return true;} }; },
     body:{appendChild(el){if(el.className==='lb-modal')profile.push(el);}}
   }, setTimeout(){}, clearTimeout(){}, _db:{collection:()=>collection}, _currentUser:{uid:'me'},
     kunPublicIdentityText:(value,fallback)=>value||fallback,
@@ -38,7 +38,9 @@ test('the public ranking opens on khatms and offers only three categories', () =
   const {ctx,tabs,queries}=start();
   ctx.openLeaderboard();
   assert.deepEqual(tabs.map(t=>t.innerHTML.replace(/<i>[^<]*<\/i>/g,'')), ['Хатмы','Зикры','Коллекция карточек']);
+  assert.deepEqual(tabs.map(t=>t.attrs['aria-pressed']),['true','false','false']);
   for (const tab of tabs.slice(1)) tab.onclick();
+  assert.deepEqual(tabs.map(t=>t.attrs['aria-pressed']),['false','false','true']);
   assert.deepEqual(queries, [['khatms','desc'],['zikr','desc'],['cards','desc']]);
 });
 

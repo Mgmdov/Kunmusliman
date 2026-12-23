@@ -236,3 +236,9 @@ function boot(){
 }
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })(typeof window!=='undefined'?window:globalThis);
+
+// Friday shortcut uses the existing module/history and existing exact Salawat counter.
+if(typeof window!=='undefined')window.openFridaySalawat=function(){
+ window.openModule('zikr');
+ requestAnimationFrame(()=>{const card=document.getElementById('salawatLiveCount')?.closest('.salawat-counter-card');if(!card||!document.getElementById('module-zikr')?.classList.contains('active'))return;card.scrollIntoView({block:'start',behavior:'instant'});});
+};

@@ -1,9 +1,9 @@
 /* Kunmusliman v39: Quran card rewards, companion stories and live worship counters. */
-const CACHE_NAME = 'kunmusliman-v78-navigation';
+const CACHE_NAME = 'kunmusliman-v79-rosary';
 const APP_SHELL = [
   './css/emerald-art.css?v=emerald2',
-  './css/emerald-mountains.css?v=nav78',
-  './js/modules/emerald-mountains.js?v=nav78',
+  './css/emerald-mountains.css?v=rosary79',
+  './js/modules/emerald-mountains.js?v=rosary79',
   './images/emerald/heroes-1.webp',
   './images/emerald/heroes-2.webp',
   './images/emerald/heroes-3.webp',
@@ -12,6 +12,8 @@ const APP_SHELL = [
   './images/emerald/home-night.webp',
   './images/emerald/icons.webp',
   './images/emerald/rosary.webp',
+  './images/emerald/rosary-dark.webp',
+  './images/emerald/ibadat-dark.webp',
 
   './',
   './index.html',
@@ -70,7 +72,7 @@ const APP_SHELL = [
   './js/modules/card-facts.js?v=card-facts1',
   './js/modules/activity.js',
   './js/modules/anti-cheat.js',
-  './js/modules/army.js',
+  './js/modules/army.js?v=rosary79',
   './js/modules/ayah-day.js',
   './js/modules/azkar.js',
   './js/modules/battles-data.js',
@@ -99,7 +101,7 @@ const APP_SHELL = [
   './js/modules/juma-tracking.js',
   './js/modules/juma.js',
   './js/modules/khatm.js?v=reward-flow1',
-  './js/modules/leaderboard.js?v=safe-ui1',
+  './js/modules/leaderboard.js?v=rosary79',
   './js/modules/names-cards.js?v=card-facts1',
   './js/modules/names.js',
   './js/modules/nav-globals.js?v=nav78',
@@ -163,9 +165,9 @@ self.addEventListener('install', event => {
     const cache = await caches.open(CACHE_NAME);
     // Страницы, награды и расчёт намаза должны обновляться одновременно.
     const coreFiles = [
-      './css/emerald-mountains.css?v=nav78',
+      './css/emerald-mountains.css?v=rosary79',
       './css/emerald-art.css?v=emerald2',
-      './js/modules/emerald-mountains.js?v=nav78',
+      './js/modules/emerald-mountains.js?v=rosary79',
       './index.html',
       './css/fluid-interface.css?v=fluid2',
       './js/modules/fluid-interface.js?v=fluid1',
@@ -176,7 +178,7 @@ self.addEventListener('install', event => {
       './js/modules/v47-features.js?v=emerald2',
       './js/modules/prayer-push.js',
       './js/app.js?v=reward-flow1',
-      './js/modules/army.js',
+      './js/modules/army.js?v=rosary79',
       './js/modules/azkar.js',
       './js/modules/battles-data.js',
       './js/modules/battles.js?v=card-facts1',
@@ -185,7 +187,7 @@ self.addEventListener('install', event => {
       './js/modules/easter-eggs.js?v=card-facts1',
       './js/modules/group-khatm.js',
       './js/modules/nickname.js?v=settings2',
-      './js/modules/leaderboard.js?v=safe-ui1',
+      './js/modules/leaderboard.js?v=rosary79',
       './js/modules/friends.js?v=safe-ui1',
       './js/modules/juma.js',
       './js/modules/khatm.js?v=reward-flow1',
