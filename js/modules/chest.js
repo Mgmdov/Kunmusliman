@@ -59,7 +59,7 @@ function showChestSelector() {
   overlay.innerHTML = `
     <div class="chest-selector-bg"></div>
     <div class="chest-selector-content">
-      <div class="overlay-header" style="position:sticky;top:0;z-index:100;"><button class="overlay-back-btn" onclick="closeChestSelector()">← Назад</button><span class="overlay-title" style="color:#f4d03f;">Сундуки</span><span style="width:60px;"></span></div>
+      <div class="overlay-header" style="position:sticky;top:0;z-index:100;"><button class="overlay-back-btn" type="button" aria-label="Назад" onclick="closeChestSelector()">← Назад</button><span class="overlay-title" style="color:#f4d03f;">Сундуки</span><span style="width:60px;"></span></div>
 
       <div class="chest-selector-header">
         <div class="chest-selector-title">Сундуки</div>
