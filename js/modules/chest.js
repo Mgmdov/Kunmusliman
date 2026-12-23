@@ -334,6 +334,7 @@ window.closeChestOpening = function() {
   const overlay = document.getElementById('chestOpeningOverlay');
   if (overlay) {
     window.kunMythicStop?.(overlay);
+    window.kunCollectionMotionClose?.(overlay);
     overlay.classList.add('closing');
     setTimeout(() => overlay.remove(), 300);
   }
@@ -485,7 +486,7 @@ window.renderChestCardSmall = function(card, isOwned) {
   const isAnimated = rarity === 'legendary' || rarity === 'mythic';
   const visual = {...card, rarity, arabic:collectionCardArabic(card)};
   return `
-    <button type="button" class="chest-card-mini chest-card-${rarity} ${(card.id === 'p24' || card.id === 'prophet_story') ? 'chest-card-prophet-seal' : ''} ${isAnimated ? 'chest-card-animated' : ''}" onclick="window.showChestCardDetail('${String(card.id || '').replace(/[^a-zA-Z0-9_-]/g,'')}')" aria-label="Открыть историю: ${escapeChestText(card.name || 'карточка')}">
+    <button type="button" class="chest-card-mini chest-card-${rarity} ${(card.id === 'p24' || card.id === 'prophet_story') ? 'chest-card-prophet-seal' : ''} ${isAnimated ? 'chest-card-animated' : ''}" data-card-motion-id="${String(card.id || '').replace(/[^a-zA-Z0-9_-]/g,'')}" onclick="window.showChestCardDetail('${String(card.id || '').replace(/[^a-zA-Z0-9_-]/g,'')}',{source:this})" aria-label="Открыть историю: ${escapeChestText(card.name || 'карточка')}">
       <span class="chest-card-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <span class="chest-card-topline"><span class="chest-card-series">${escapeChestText(card.id || '').toUpperCase()}</span><span class="chest-card-rarity-badge">${(card.id === 'p24' || card.id === 'prophet_story') ? 'УНИКАЛЬНАЯ' : rarityLabel(rarity)}</span></span>
       ${renderChestCardArtwork(visual, true)}
@@ -542,6 +543,7 @@ window.showChestCardDetail = function(cardId, visualOptions = {}) {
       <div class="chest-card-actions"><button class="chest-btn-secondary" onclick="closeChestOpening()">Закрыть</button></div>
     </div></div>`;
   document.body.appendChild(overlay);
+  window.kunCollectionMotionOpen?.(overlay,visualOptions.source,cardId,rarity,visualOptions.reward);
   requestAnimationFrame(() => overlay.classList.add('active'));
   if (rarity==='mythic') { window.kunMythicConsume?.(card.id); window.kunMythicMount?.(overlay,card,{sound:!visualOptions.reward && window.kunMythicRecentGesture?.()===true}); }
 };
