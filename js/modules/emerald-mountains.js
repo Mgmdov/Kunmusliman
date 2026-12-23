@@ -70,7 +70,130 @@ function decorateKhatm(){
  const intro=q('#module-hub-quran .hub-intro');if(!intro)return;
  const resume=make('div','em-quran-resume'),label=make('small','em-quran-resume-label'),value=make('strong','em-quran-resume-value'),cta=make('button','em-quran-resume-button');
  label.textContent='Текущая позиция хатма';cta.type='button';cta.textContent='Продолжить →';cta.addEventListener('click',()=>next.click());resume.append(label,value,cta);intro.append(resume);
- const sync=()=>{const text=position.textContent.trim();if(value.textContent!==text)value.textContent=text;};sync();new MutationObserver(sync).observe(position,{childList:true,characterData:true,subtree:true});
+ const sync=()=>{const text=position.textContent.trim().replace(/^Сура:\s*\d+\.\s*/,'').replace(/\s*\|\s*/g,' · ');if(value.textContent!==text)value.textContent=text;};sync();new MutationObserver(sync).observe(position,{childList:true,characterData:true,subtree:true});
+}
+function refineReferenceInteractiveRows(){
+ const filter=d.getElementById('achievementFilter');
+ if(filter){const grid=make('div','em-achievement-categories');grid.setAttribute('role','group');grid.setAttribute('aria-label','Разделы достижений');
+  const artwork={all:'x-achievement-cards',khatm:'x-achievement-hatm',surah:'x-achievement-book',zikr:'x-achievement-beads',azkar:'x-sunrise',salawat:'x-achievement-rose',tasbih:'x-tasbih',names:'x-names-book',prophet:'x-sira-mosque',stars:'x-gold-star',battles:'swords',collection:'cards',fasting:'x-achievement-moon',quiz:'x-quiz',level:'progress',juma:'x-mosque-juma'};
+  const refresh=()=>{for(const tile of grid.children)tile.setAttribute('aria-pressed',String(tile.dataset.achievementCategory===filter.value));};
+  for(const opt of filter.options){const b=make('button','em-achievement-category');b.type='button';b.dataset.achievementCategory=opt.value;if(artwork[opt.value])b.dataset.emArt=artwork[opt.value];const name=make('span','em-achievement-category-label');name.textContent=opt.textContent.replace(/^[^\p{L}\p{N}]+/u,'');b.append(name);b.addEventListener('click',()=>{filter.value=opt.value;filter.dispatchEvent(new Event('change',{bubbles:true}));refresh();});grid.append(b);}
+  filter.classList.add('em-reference-native-filter');filter.setAttribute('aria-hidden','true');filter.tabIndex=-1;filter.insertAdjacentElement('afterend',grid);filter.addEventListener('change',refresh);refresh();
+ }
+ const vault=d.getElementById('treasureVaultContent');
+ if(vault){const decorate=()=>{const panel=q('.tv-panel',vault),chests=panel&&q('.tv-chests',panel),quests=panel&&q('.tv-quests',panel);if(!panel||!chests||!quests||panel.classList.contains('em-vault-layout'))return;panel.classList.add('em-vault-layout');const title=make('h3','em-vault-chest-title');title.textContent='Сундуки';quests.insertAdjacentElement('afterend',title);title.insertAdjacentElement('afterend',chests);
+   const arts=['x-treasury-book','x-azkar-bowl','x-treasury-beads','x-treasury-rose','x-achievement-moon'];for(const [i,row] of Array.from(quests.querySelectorAll('.tv-quest')).entries()){const icon=q('.tv-quest-icon',row);if(icon&&arts[i])icon.dataset.emArt=arts[i];}
+   for(const [i,row] of Array.from(chests.querySelectorAll('.tv-chest')).entries()){const icon=q('.tv-chest-art',row),art=['x-gold-chest','x-emerald-chest','x-sapphire-chest'][i];if(icon&&art)icon.dataset.emArt=art;}
+  };decorate();new MutationObserver(decorate).observe(vault,{childList:true});
+ }
+ const regular=d.getElementById('fastingRegularContent');
+ if(regular){const today=d.getElementById('toggleFastTodayBtn')?.parentElement,stats=d.getElementById('fastingTotalDays')?.parentElement?.parentElement?.parentElement;
+  if(today&&stats&&today.parentElement===regular&&stats.parentElement===regular){today.insertAdjacentElement('afterend',stats);today.classList.add('em-fast-today');stats.classList.add('em-fast-stats');}
+  const icons={fastingMonday:'x-calendar',fastingThursday:'x-calendar',fastingWhiteDays:'x-white-moon'};
+  for(const [id,icon] of Object.entries(icons)){const lab=d.getElementById(id)?.closest('label');if(lab)lab.dataset.emArt=icon;}
+ }
+ const tasks=d.getElementById('dailyTasksGrid');if(tasks){const decorate=()=>{for(const node of tasks.querySelectorAll('.daily-task-icon')){const t=node.textContent;const art=t.includes('📖')?'x-stars-book':t.includes('📿')?'x-stars-beads':t.includes('🌅')?'x-stars-sun':t.includes('🌹')?'x-rose':null;if(art)node.dataset.emArt=art;}};decorate();new MutationObserver(decorate).observe(tasks,{childList:true,subtree:true});}
+
+}
+function refinePersonalKhatm(){
+ const screen=d.getElementById('module-khatm'),card=screen&&q('.ios-card',screen),ring=d.getElementById('khatmRingSvg'),position=d.getElementById('currentPositionDisplay');
+ if(!card||!ring||!position)return;
+ const ringWrap=ring.parentElement,positionWrap=position.parentElement,stats=d.getElementById('completedKhatmsDisplay')?.parentElement?.parentElement,goal=d.getElementById('dailyGoalText'),remaining=d.getElementById('remainingText');
+ ringWrap.classList.add('em-khatm-ring-wrap');ring.setAttribute('role','img');ring.setAttribute('aria-label','Прогресс чтения Корана');
+ positionWrap.classList.add('em-khatm-position');ringWrap.insertAdjacentElement('afterend',positionWrap);
+ const oldTitle=card.firstElementChild;if(oldTitle&&oldTitle!==ringWrap)oldTitle.classList.add('em-khatm-duplicate-heading');
+ if(stats){stats.classList.add('em-khatm-metrics');positionWrap.insertAdjacentElement('afterend',stats);if(remaining){const block=make('div','em-khatm-remaining');block.append(remaining);stats.append(block);}}
+ const cooldown=d.getElementById('khatmCooldownMsg');if(cooldown)positionWrap.insertAdjacentElement('afterend',cooldown);
+ if(goal){goal.parentElement.classList.add('em-khatm-goal');if(stats)stats.insertAdjacentElement('afterend',goal.parentElement);}
+ const manual=make('details','em-khatm-disclosure'),manualHead=make('summary','em-khatm-disclosure-title');manualHead.textContent='Ручной учёт чтения';manual.append(manualHead);
+ const add=d.getElementById('addPageBtn')?.parentElement,complete=d.getElementById('completeSurahBtn')?.parentElement,remove=d.getElementById('removePageBtn')?.parentElement,sura=d.getElementById('suraSelect')?.parentElement,page=d.getElementById('pageInput')?.parentElement?.parentElement;
+ for(const node of [add,complete,sura,page,remove])if(node)manual.append(node);
+ const plan=make('details','em-khatm-disclosure'),planHead=make('summary','em-khatm-disclosure-title');planHead.textContent='План чтения';plan.append(planHead);const period=d.getElementById('khatmPeriod')?.parentElement;if(period)plan.append(period);
+ card.append(plan,manual);
+}
+function refinePrayerAndFriday(){
+ const prayer=d.getElementById('module-prayer'),hero=prayer&&q('.em-module-hero',prayer),card=prayer&&q('.prayer-unified-card',prayer),next=d.getElementById('nextPrayerInfo');
+ if(prayer&&hero&&card&&next){
+  hero.removeAttribute('aria-hidden');hero.append(next);hero.classList.add('em-prayer-hero');
+  const overlay=make('div','em-prayer-settings-overlay');overlay.id='emPrayerSettings';overlay.hidden=true;overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','emPrayerSettingsTitle');
+  const sheet=make('section','em-prayer-settings-sheet'),header=make('header','em-prayer-settings-header'),title=make('h2','em-prayer-settings-title'),close=make('button','em-prayer-settings-back');
+  title.id='emPrayerSettingsTitle';title.textContent='Настройки намаза';close.type='button';close.setAttribute('aria-label','Закрыть настройки намаза');close.textContent='‹';header.append(close,title);sheet.append(header);
+  for(const [id,label] of [['cityInput','Город и геопозиция'],['mazhabSelect','Метод расчёта'],['asrSchoolSelect','Мазхаб для Асра'],['azanBox','Звук азана']]){
+   const el=d.getElementById(id);if(!el)continue;const node=id==='cityInput'?el.closest('.pl-box'):el,group=make('div','em-prayer-setting-group'),h=make('h3','em-prayer-setting-label');h.textContent=label;group.append(h,node);sheet.append(group);
+  }
+  const notif=make('button','em-prayer-notifications');notif.type='button';notif.textContent='Уведомления о намазе ›';notif.addEventListener('click',()=>{dismiss();if(typeof root.openNotifSettings==='function')root.openNotifSettings();});sheet.append(notif);
+  overlay.append(sheet);d.body.append(overlay);const gear=make('button','em-prayer-gear');gear.type='button';gear.textContent='⚙︎';gear.setAttribute('aria-label','Настройки намаза');
+  const right=q('#navBar .nav-bar-right');if(right)right.append(gear);const dismiss=()=>{overlay.hidden=true;gear.focus();};gear.addEventListener('click',()=>{overlay.hidden=false;close.focus();});close.addEventListener('click',dismiss);overlay.addEventListener('click',e=>{if(e.target===overlay)dismiss();});overlay.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss();});
+  const first=card.firstElementChild;if(first&&first!==next&&!first.id)first.classList.add('em-prayer-duplicate-title');
+  const rowIds=['fajrTime','sunriseTime','dhuhrTime','asrTime','maghribTime','ishaTime'],art=['x-sunrise','x-journal-sun','x-stars-sun','x-sunrise','x-ramadan','x-journal-moon'];
+  for(const [i,id] of rowIds.entries()){const value=d.getElementById(id),row=value?.parentElement,icon=row?.firstElementChild;if(row)row.classList.add('em-prayer-row');if(icon){icon.dataset.emArt=art[i];icon.classList.add('em-prayer-row-icon');}}
+  const sync=()=>{const n=d.getElementById('nextPrayerName')?.textContent?.trim().toLowerCase();for(const id of rowIds){const row=d.getElementById(id)?.parentElement,label=row?.children[1]?.firstElementChild?.textContent?.trim().toLowerCase();if(row)row.classList.toggle('em-prayer-upcoming',!!n&&n===label);}};sync();d.addEventListener('kunmusliman:prayer-times',sync);
+ }
+ const juma=q('#module-juma .ios-card'),kahf=d.getElementById('jumaKahfCheck'),khutba=d.getElementById('jumaKhutbaCheck');
+ if(juma&&kahf&&khutba){
+  const block=kahf.closest('label')?.parentElement,heading=q('.ios-card-title',juma);if(block&&heading){block.classList.add('em-juma-checklist');heading.insertAdjacentElement('afterend',block);
+   const h=block.firstElementChild;if(h){h.classList.add('em-juma-checklist-heading');const left=h.firstElementChild;if(left)left.textContent='Дела на пятницу';const count=make('span','em-juma-task-count');h.append(count);const meter=make('progress','em-juma-task-meter');meter.max=2;meter.setAttribute('aria-label','Выполнено условий пятницы');h.insertAdjacentElement('afterend',meter);
+    const refresh=()=>{const n=Number(kahf.checked)+Number(khutba.checked);if(meter.value!==n)meter.value=n;if(count.textContent!==n+' / 2')count.textContent=n+' / 2';};refresh();block.addEventListener('change',refresh);d.addEventListener('click',()=>{if(d.getElementById('module-juma')?.classList.contains('active'))root.requestAnimationFrame(refresh);},{passive:true});}
+   for(const [input,art] of [[kahf,'openbook'],[khutba,'x-microphone']]){const label=input.closest('label');label.dataset.emArt=art;label.classList.add('em-juma-check-row');}
+   const khutbaPanel=q('.em-juma-khutba',juma);if(khutbaPanel)block.insertAdjacentElement('afterend',khutbaPanel);
+   const guidance=make('details','em-juma-guidance'),summary=make('summary','em-juma-guidance-title');summary.textContent='Сунны и рекомендации пятницы';guidance.append(summary);
+   for(const node of Array.from(juma.children)){if(node===block||node===heading||node===khutbaPanel||node.id==='claimJumaCardBtn')continue;if(node.classList.contains('em-juma-intro')||node.classList.contains('em-juma-tasks')||node.textContent.includes('Сунны пятницы'))guidance.append(node);}
+   if(guidance.children.length>1)juma.append(guidance);
+  }
+ }
+ for(const id of ['fastingMonday','fastingThursday','fastingWhiteDays']){const input=d.getElementById(id);if(input){input.hidden=true;input.disabled=true;input.tabIndex=-1;input.setAttribute('aria-hidden','true');input.closest('label')?.classList.add('em-fast-info-row');}}
+}
+function refineSettingsPresentation(){
+ const report=root.reportBug;
+ if(typeof report==='function'){
+  root.reportBug=function(){
+   if(d.getElementById('em-bug-sheet'))return;
+   const overlay=make('div','em-bug-overlay');overlay.id='em-bug-sheet';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','em-bug-title');
+   const sheet=make('section','em-bug-card'),title=make('h2','em-bug-title');title.id='em-bug-title';title.textContent='Сообщить об ошибке';
+   const art=make('span','em-bug-art');art.dataset.emArt='x-bug';art.setAttribute('aria-hidden','true');const copy=make('p','em-bug-copy');copy.textContent='Опишите, где возникла ошибка, что произошло и что вы ожидали.';
+   const go=make('button','em-bug-continue');go.type='button';go.textContent='Продолжить в WhatsApp';const close=make('button','em-bug-close');close.type='button';close.textContent='Отмена';
+   const previous=d.activeElement;const dismiss=()=>{overlay.remove();previous?.focus();};close.addEventListener('click',dismiss);overlay.addEventListener('click',e=>{if(e.target===overlay)dismiss();});overlay.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss();});go.addEventListener('click',()=>{dismiss();report();});sheet.append(art,title,copy,go,close);overlay.append(sheet);d.body.append(overlay);close.focus();
+  };
+ }
+}
+function refineReferenceComposition(){
+ const nav=d.getElementById('navBar'),back=d.getElementById('backButton');
+ if(nav)nav.classList.add('em-reference-nav');if(back)back.setAttribute('aria-label','Назад');
+ const scroll=()=>d.body.classList.toggle('em-reference-scrolled',root.scrollY>85);root.addEventListener('scroll',scroll,{passive:true});scroll();
+ // Move only the existing collection header (same IDs/handlers) onto its scenic hero.
+ const collection=d.getElementById('module-collection'),head=collection&&q('.collection-premium-head',collection);
+ if(head){head.classList.add('em-reference-collection');collection.prepend(head);}
+ const ring=d.getElementById('collectionProgressRing');if(ring)ring.classList.add('em-reference-progress');
+ const own=collection&&q('.collection-ownership-tabs',collection);if(own){const all=q('[data-ownership="all"]',own);if(all){own.prepend(all);const count=make('span','em-collection-all-count');all.textContent='Все ';all.append(count);const opened=d.getElementById('collectionOpenCount'),closed=d.getElementById('collectionClosedCount');const sync=()=>{const n=(Number(opened?.textContent)||0)+(Number(closed?.textContent)||0);if(count.textContent!==String(n))count.textContent=String(n);};sync();const mo=new MutationObserver(sync);for(const el of [opened,closed])if(el)mo.observe(el,{childList:true,subtree:true,characterData:true});}}
+ for(const screen of d.querySelectorAll('.module-screen')){
+  const hero=q(':scope > .em-photo-hero',screen),sheet=hero&&hero.nextElementSibling;
+  if(sheet&&!['module-azkar','module-zikr','module-tasbih'].includes(screen.id))sheet.classList.add('em-reference-sheet');
+ }
+ // The profile row stays compact; original email/ID/copy and statistics remain available
+ // in the native details disclosure, never copied or written to another profile.
+ const profile=q('#module-settings .kun-profile-card'),profileHead=profile&&q('.kun-profile-head',profile);
+ if(profile&&profileHead){
+  const details=make('details','em-profile-details'),summary=make('summary','em-profile-summary');summary.textContent='Данные профиля и прогресс';details.append(summary);
+  const fields=[d.getElementById('settingsEmail')?.closest('.kun-profile-detail'),d.getElementById('settingsIdDisplay')?.closest('.kun-profile-detail'),q('.kun-profile-stats',profile)];
+  for(const field of fields)if(field)details.append(field);
+  profile.append(details);
+  const login=d.getElementById('loginBtnSettings');if(login){const row=make('div','em-profile-login');row.append(login);profileHead.insertAdjacentElement('afterend',row);}
+  const avatar=d.getElementById('settingsAvatarDisplay');if(avatar){const set=()=>{const isDefault=avatar.textContent.trim()==='👤';avatar.classList.toggle('em-default-avatar',isDefault);if(isDefault)avatar.dataset.emArt='x-guest';else delete avatar.dataset.emArt;};set();new MutationObserver(set).observe(avatar,{childList:true,subtree:true,characterData:true});}
+ }
+ const settings=q('#module-settings .kun-settings-group');if(settings){
+  const order=['openSettingsThemes','openGlassSettings','openNotifSettings','openKunLang','openSettingsData','openQA','reportBug'];
+  for(const id of order){const b=Array.from(settings.children).find(e=>(e.getAttribute('onclick')||'').includes(id));if(b)settings.append(b);}
+ }
+ // Preserve each actual task input and its existing handler. Decorative row icons only.
+ const goals=d.getElementById('dailyGoalsList'),goalArt={morningAdhkar:'x-journal-sun',eveningAdhkar:'x-journal-moon',fivePrayers:'x-prayer-rug',quranPage:'x-journal-book',noAnger:'x-rose',dua:'x-journal-rose',tahajjud:'x-journal-moon',fast:'x-ramadan',sadaqa:'x-charity'};
+ if(goals){const group=goals.parentElement;group.classList.add('em-reference-goals');for(const lab of goals.querySelectorAll('label')){const input=q('.goal-check',lab);if(input&&goalArt[input.dataset.goal])lab.dataset.emArt=goalArt[input.dataset.goal];}
+  const header=group.firstElementChild,progress=make('progress','em-reference-task-progress'),count=make('span','em-reference-task-count');if(header){header.append(count);header.insertAdjacentElement('afterend',progress);}
+  const refresh=()=>{const boxes=Array.from(goals.querySelectorAll('.goal-check'));const done=boxes.filter(b=>b.checked).length;progress.max=boxes.length||1;progress.value=done;count.textContent=done+' / '+boxes.length;};refresh();goals.addEventListener('change',refresh);d.addEventListener('click',()=>{if(d.getElementById('module-tauba')?.classList.contains('active'))root.requestAnimationFrame(refresh);},{passive:true});
+ }
+ // Stars: keep rank and gold-card controls, place task rows before rank as in the original reference.
+ const stars=d.getElementById('module-stars'),rank=d.getElementById('rankCard'),tasks=d.getElementById('dailyTasksGrid');if(stars&&rank&&tasks){const taskPanel=tasks.parentElement;if(taskPanel&&taskPanel.parentElement===rank.parentElement)rank.parentElement.insertBefore(taskPanel,rank);}
+ // Juma task guidance and real eligible checkbox controls are retained; place guidance at top.
+ const juma=q('#module-juma .ios-card'),jTasks=juma&&q('.em-juma-tasks',juma);if(juma&&jTasks){const title=q('.ios-card-title',juma);if(title)title.insertAdjacentElement('afterend',jTasks);}
 }
 function boot(){
  if(q('.em-home-hero'))return;
@@ -107,6 +230,7 @@ function boot(){
  const battleArt={badr:'x-badr',uhud:'x-uhud',khandaq:'x-khandaq',khaybar:'x-khaybar',mutah:'x-muta',hunain:'x-hunain',tabuk:'x-tabuk'};for(const btn of d.querySelectorAll('.battle-tab[data-battle]'))if(battleArt[btn.dataset.battle])btn.dataset.emArt=battleArt[btn.dataset.battle];
  const category={all:'cards',sahabi:'flag',surah:'openbook',prophet:'ark',names:'x-names-book',battle:'swords',miracle:'moon',juma:'x-mosque-juma',ramadan:'lantern',achievement:'x-medal',rare:'x-sapphire-chest',mythic:'x-emerald-chest',recent:'x-gold-star',dupes:'cards'};
  for(const el of d.querySelectorAll('.collection-tab'))if(category[el.dataset.collection])el.dataset.emArt=category[el.dataset.collection];
+ refineReferenceComposition();refineSettingsPresentation();refineReferenceInteractiveRows();refinePrayerAndFriday();refinePersonalKhatm();
  d.addEventListener('kunmusliman:prayer-times',update);
  try{update({detail:{timings:typeof latestPrayerTimings!=='undefined'?latestPrayerTimings:null,tz:typeof prayerState!=='undefined'?prayerState?.tz:null}});}catch(_){update();}
 }
