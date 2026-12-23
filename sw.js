@@ -1,5 +1,5 @@
 /* Kunmusliman v39: Quran card rewards, companion stories and live worship counters. */
-const CACHE_NAME = 'kunmusliman-v80-mythic';
+const CACHE_NAME = 'kunmusliman-v81-player';
 const APP_SHELL = [
   './css/emerald-art.css?v=emerald2',
   './css/emerald-mountains.css?v=rosary79',
@@ -33,6 +33,8 @@ const APP_SHELL = [
   './css/names-cards.css',
   './css/premium-v20.css',
   './css/quran-reader.css',
+  './css/quran-player.css?v=player81',
+  './images/emerald/quran-player-cover.jpg',
   './css/app-background.css',
   './css/v46-ui.css',
   './css/neon-wheel.css',
@@ -117,7 +119,7 @@ const APP_SHELL = [
   './js/modules/premium-tools.js',
   './js/modules/qa.js',
   './js/modules/quiz.js',
-  './js/modules/quran-reader.js',
+  './js/modules/quran-reader.js?v=player81',
   './js/modules/quran.js',
   './js/modules/rewards-history.js',
   './js/modules/settings-overlays.js',
@@ -172,6 +174,8 @@ self.addEventListener('install', event => {
       './css/emerald-art.css?v=emerald2',
       './js/modules/emerald-mountains.js?v=rosary79',
       './index.html',
+      './css/quran-player.css?v=player81',
+      './images/emerald/quran-player-cover.jpg',
       './css/fluid-interface.css?v=fluid2',
       './js/modules/fluid-interface.js?v=fluid1',
       './js/modules/i18n.js?v=fluid1',
@@ -199,7 +203,7 @@ self.addEventListener('install', event => {
       './js/modules/nav-globals.js?v=nav78',
       './js/modules/qa.js?v=fluid1',
       './js/modules/quiz.js',
-      './js/modules/quran-reader.js',
+      './js/modules/quran-reader.js?v=player81',
       './js/modules/ramadan.js?v=card-facts1',
       './js/modules/settings.js?v=settings2',
       './css/reward-sequence.css?v=reward-flow1',
