@@ -1,5 +1,5 @@
 /* Kunmusliman v39: Quran card rewards, companion stories and live worship counters. */
-const CACHE_NAME = 'kunmusliman-v84-menu';
+const CACHE_NAME = 'kunmusliman-v85-reader';
 const APP_SHELL = [
   './css/emerald-art.css?v=emerald2',
   './css/emerald-mountains.css?v=rosary79',
@@ -36,7 +36,9 @@ const APP_SHELL = [
   './css/premium-v20.css',
   './css/quran-reader.css',
   './css/quran-player.css?v=player81',
-  './css/quran-inside.css?v=reader83',
+  './css/quran-inside.css?v=reader85',
+      './css/quran-sajda.css?v=reader85',
+      './fonts/kfgqpc-hafs.ttf', './fonts/amiri.ttf', './fonts/amiri-quran.ttf', './fonts/scheherazade.ttf',
   './css/quran-chechen-reciters.css?v=chechen1',
   './images/emerald/quran-player-cover.jpg',
   './css/app-background.css',
@@ -124,7 +126,7 @@ const APP_SHELL = [
   './js/modules/qa.js',
   './js/modules/quiz.js',
   './js/modules/quran-chechen-reciters.js?v=chechen1',
-  './js/modules/quran-reader.js?v=reader83',
+  './js/modules/quran-reader.js?v=reader85',
   './js/modules/quran.js',
   './js/modules/rewards-history.js',
   './js/modules/settings-overlays.js',
@@ -183,7 +185,9 @@ self.addEventListener('install', event => {
       './js/modules/emerald-mountains.js?v=rosary79',
       './index.html',
       './css/quran-player.css?v=player81',
-  './css/quran-inside.css?v=reader83',
+  './css/quran-inside.css?v=reader85',
+      './css/quran-sajda.css?v=reader85',
+      './fonts/kfgqpc-hafs.ttf', './fonts/amiri.ttf', './fonts/amiri-quran.ttf', './fonts/scheherazade.ttf',
   './css/quran-chechen-reciters.css?v=chechen1',
       './images/emerald/quran-player-cover.jpg',
       './css/fluid-interface.css?v=fluid2',
@@ -214,7 +218,7 @@ self.addEventListener('install', event => {
       './js/modules/qa.js?v=fluid1',
       './js/modules/quiz.js',
       './js/modules/quran-chechen-reciters.js?v=chechen1',
-  './js/modules/quran-reader.js?v=reader83',
+  './js/modules/quran-reader.js?v=reader85',
       './js/modules/ramadan.js?v=card-facts1',
       './js/modules/settings.js?v=settings2',
       './css/reward-sequence.css?v=reward-flow1',

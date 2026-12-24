@@ -78,7 +78,7 @@ test('manual stop cancels timer and system media metadata; playback can subseque
 });
 test('new mini-player assets are versioned and present in offline shell',()=>{
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
- for(const name of ['js/modules/quran-reader.js?v=reader83','css/quran-player.css?v=player81']){assert.ok(html.includes(name));assert.ok(sw.includes(name));}
+ for(const name of ['js/modules/quran-reader.js?v=reader85','css/quran-player.css?v=player81']){assert.ok(html.includes(name));assert.ok(sw.includes(name));}
  assert.ok(sw.includes('images/emerald/quran-player-cover.jpg'));assert.ok(fs.existsSync('images/emerald/quran-player-cover.jpg'));
 });
 
@@ -132,7 +132,7 @@ test('queued clip retries stop after four attempts',async()=>{
 });
 test('reader player is versioned, single playback control, timer and progress present',()=>{
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
- for(const p of ['js/modules/quran-reader.js?v=reader83','css/quran-inside.css?v=reader83']){assert.ok(html.includes(p));assert.ok(sw.includes(p));}
+ for(const p of ['js/modules/quran-reader.js?v=reader85','css/quran-inside.css?v=reader85']){assert.ok(html.includes(p));assert.ok(sw.includes(p));}
  assert.ok(fs.existsSync('css/quran-inside.css'));
  assert.match(source,/data-act="pl-timer"/);assert.match(source,/qr-inner-progress/);
  assert.match(source,/qr-has-player/);
@@ -148,4 +148,36 @@ test('Luhaidan stops at end of page when auto-next disabled',async()=>{
  const f=fixture('ar.muhammadalluhaidan');f.ls.set('qr_s',JSON.stringify({rec:'ar.muhammadalluhaidan',auto:false,automark:true}));const a=await f.start();
  f.click('n');assert.match(a.src,/ayah=7$/);a.emit('ended');
  assert.equal(a.paused,true);assert.equal(a.src,'');assert.equal(f.ls.has('qr_readpages'),false);
+});
+
+test('approved new reader has bottom-only reading settings, independent themes and official font',()=>{
+ const top=source.slice(source.indexOf('function renderTop'),source.indexOf('function khatmPage'));
+ const pageTop=top.slice(top.indexOf("var m=st.data"));
+ assert.doesNotMatch(pageTop,/data-act="settings"|qr-head-mode/);
+ assert.match(source,/qr-reader-bar[\s\S]*?data-act="settings"/);
+ assert.match(source,/readerTheme/);assert.match(source,/KFGQPC Hafs/);
+ for(const p of ['fonts/kfgqpc-hafs.ttf','fonts/kfgqpc-license.txt','fonts/amiri.ttf','fonts/amiri-quran.ttf','fonts/scheherazade.ttf'])assert.ok(fs.existsSync(p));
+});
+test('Tajweed styling uses the original Uthmani text, preserves marks and rejects mismatched verses',()=>{
+ const funcs=source.slice(source.indexOf('const RULES='),source.indexOf('function norm(w)'));
+ const ctx={};vm.runInNewContext('const esc=s=>s;const cleanBase=s=>s.trim();'+funcs+';globalThis.colored=colored;',ctx);
+ const original='ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ';
+ const out=ctx.colored('ٱهْدِنَا ٱلصِّرَ[n[ٲ]طَ ٱلْمُسْتَقِيمَ',original);
+ assert.equal(out.replace(/<[^>]+>/g,''),original);
+ assert.doesNotMatch(out,/ٲ/);
+ assert.equal(ctx.colored('[g[خطأ]',original),original);
+ assert.match(ctx.colored('بِ[n[سْ]مِ','بِسْمِ'),/<span class="tj-n">سْ<\/span>/);
+});
+test('quiet current verse indicator follows only the playing ayah, honors scroll preference and never paints a background',()=>{
+ const f=source.slice(source.indexOf('function markPlaying('),source.indexOf('function renderPlayer()'));
+ const classes=new Set(),attribs={},scrolls=[];
+ const e={classList:{add:k=>classes.add(k),remove:k=>classes.delete(k)},setAttribute:(k,v)=>attribs[k]=v,removeAttribute:k=>delete attribs[k],getBoundingClientRect:()=>({top:900,height:90})};
+ const b={scrollTop:0,querySelectorAll:()=>classes.has('playing')?[e]:[],querySelector:()=>e,getBoundingClientRect:()=>({top:100,height:600}),scrollTo:o=>scrolls.push(o)};
+ const au={readyState:0,paused:false,ended:false};
+ const ctx={body:()=>b,P:{i:0,q:[{n:1}]},au,clipWaiting:false,st:{sheet:null},setting:()=>true,window:{matchMedia:()=>({matches:false})},Math};
+ vm.runInNewContext(f+';globalThis.markPlaying=markPlaying;',ctx);
+ ctx.markPlaying(true);assert.equal(classes.has('playing'),false);
+ au.readyState=4;ctx.markPlaying(true);assert.equal(classes.has('playing'),true);assert.equal(attribs['aria-current'],'true');assert.equal(scrolls[0].behavior,'smooth');
+ ctx.setting=()=>false;ctx.markPlaying(true);assert.equal(scrolls.length,1);au.paused=true;ctx.markPlaying(false);assert.equal(classes.has('playing'),false);
+ const css=fs.readFileSync('css/quran-sajda.css','utf8');assert.match(css,/qr-mushaf .qr-ay\.playing\{text-decoration:underline/);assert.match(css,/qr-by-verse .qr-ay\.playing::before/);
 });
