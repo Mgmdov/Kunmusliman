@@ -95,22 +95,14 @@ const KUN_ZIKR_CHOICES = [
     ...ZIKR_LIST_FULL.map(z => ({id:z.id, label:z.translit})),
     {id:'salawat',label:'Салават'}
 ];
-let kunZikrMode = 'single', kunZikrIndex = 0;
+let kunZikrMode = 'single', kunZikrIndex = 0, kunZikrPager = null;
 try { if (localStorage.getItem('kun-zikr-view') === 'all') kunZikrMode = 'all'; } catch (_) {}
 window.kunCurrentZikr = () => KUN_ZIKR_CHOICES[kunZikrIndex].id;
-function kunApplyZikrView(direction = 0) {
+function kunApplyZikrView() {
     const g = document.getElementById('zikrGrid');
     if (!g) return;
     const single = kunZikrMode === 'single';
     g.dataset.zikrMode = kunZikrMode;
-    g.querySelectorAll('[data-zikr-page]').forEach(card => {
-        card.hidden = single && card.dataset.zikrPage !== window.kunCurrentZikr();
-        card.classList.remove('kun-dhikr-next','kun-dhikr-prev');
-        if (!card.hidden && single && direction) {
-            void card.offsetWidth;
-            card.classList.add(direction > 0 ? 'kun-dhikr-next' : 'kun-dhikr-prev');
-        }
-    });
     const select = g.querySelector('#kunZikrSelect');
     if (select) select.value = window.kunCurrentZikr();
     const page = g.querySelector('#kunZikrPosition');
@@ -122,59 +114,151 @@ function kunApplyZikrView(direction = 0) {
 window.kunSelectZikr = function(id) {
     const next = KUN_ZIKR_CHOICES.findIndex(x => x.id === id);
     if (next < 0) return false;
-    const direction = Math.sign(next-kunZikrIndex);
     kunZikrIndex = next;
-    kunApplyZikrView(direction);
+    kunZikrPager?.snap(next);
+    kunApplyZikrView();
     return true;
 };
 window.kunChangeZikr = function(step) {
     if (step !== 1 && step !== -1) return false;
+    if (kunZikrPager && kunZikrMode === 'single') return kunZikrPager.step(step);
     kunZikrIndex = (kunZikrIndex + step + KUN_ZIKR_CHOICES.length) % KUN_ZIKR_CHOICES.length;
-    kunApplyZikrView(step);
+    kunZikrPager?.snap(kunZikrIndex);
+    kunApplyZikrView();
     return true;
 };
-// Native edge-back and vertical scrolling always win; swipe only within content.
+// Native edge navigation and vertical scrolling always win. Only a deliberate
+// horizontal movement begun away from either edge turns into a dhikr drag.
+window.kunDhikrGestureAxis = function(dx,dy) {
+    const x=Math.abs(dx),y=Math.abs(dy);
+    if(y>10&&y>x*1.3)return 'vertical';
+    if(x>9&&x>y*1.45)return 'horizontal';
+    return 'pending';
+};
 window.kunDhikrSwipeDirection = function(x,y,endX,endY,width) {
     const dx=endX-x, dy=Math.abs(endY-y);
     if (x<=30 || x>=width-30 || Math.abs(dx)<55 || Math.abs(dx)<dy*1.5) return 0;
     return dx<0 ? 1 : -1;
 };
-window.kunBindDhikrSwipe = function(el, enabled, onSwipe) {
-    if (!el || el.dataset.kunDhikrSwipe) return;
-    el.dataset.kunDhikrSwipe='true';
-    let start=null, suppressedUntil=0;
-    el.addEventListener('touchstart', e => {
-        start=null;
-        if (!enabled() || e.touches.length!==1 || !e.target.closest('[data-zikr-page],#module-tasbih .ios-card') || e.target.closest('select,input,textarea,a')) return;
+window.kunDhikrPagePositions = (offset,direction,width) => [offset,offset+direction*(width+8)];
+// A real two-panel carousel: both the outgoing and the neighbouring panel
+// follow the finger. On release the existing nodes slide into place; no
+// counters are copied or destroyed during a Zikr page change.
+window.kunCreateDhikrPager = function(viewport, config) {
+    const panels=[...viewport.children], n=panels.length;
+    let current=0, selected=0, list=false, gesture=null, settling=false, timer=0, token=0, suppressUntil=0;
+    const wrap=i=>(i+n)%n;
+    const width=()=>Math.max(1,viewport.clientWidth||viewport.getBoundingClientRect().width);
+    const motion=()=>!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const clearTimer=()=>{token++;clearTimeout(timer);timer=0;settling=false;};
+    function panel(p, shown, interactive, offset=0, base=false, animate=false) {
+        if(p.hidden!==!shown)p.hidden=!shown;
+        if(p.inert!==!interactive)p.inert=!interactive;
+        if(p.getAttribute('aria-hidden')!==String(!interactive))p.setAttribute('aria-hidden',String(!interactive));
+        p.classList.toggle('kun-dhikr-base',base);
+        p.style.transition=animate?'transform 260ms cubic-bezier(.22,.75,.25,1)':'none';
+        p.style.transform=shown&&!list?'translate3d('+offset+'px,0,0)':'';
+    }
+    function resting(){
+        viewport.classList.remove('is-dragging','is-settling');
+        for(let i=0;i<n;i++)panel(panels[i],list||i===current,list||i===current,0,i===current);
+    }
+    function showPair(to, dir, offset, animate=false) {
+        const w=width(), [fromX,toX]=window.kunDhikrPagePositions(offset,dir,w);
+        // Keep the departing panel in document flow, lock the incoming one to
+        // its neighbours so content height cannot jump while dragging.
+        for(let i=0;i<n;i++){
+            if(i===current)panel(panels[i],true,false,fromX,true,animate);
+            else if(i===to)panel(panels[i],true,false,toX,false,animate);
+            else panel(panels[i],false,false);
+        }
+        config.prepare?.(current,to);
+    }
+    function snap(index){
+        clearTimer();gesture=null;current=selected=wrap(index);resting();
+    }
+    function finish(){
+        clearTimer();current=selected;gesture=null;resting();
+    }
+    function settle(to,dir,offset,commit) {
+        clearTimer();gesture=null;
+        if (!motion()) {
+            if(commit){current=selected=to;config.commit?.(selected);}
+            resting();return;
+        }
+        settling=true;
+        viewport.classList.remove('is-dragging');viewport.classList.add('is-settling');
+        const from=current, dest=commit?-dir*(width()+8):0;
+        showPair(to,dir,offset,false);
+        // Separate positioning and the transition in the same animation frame.
+        void viewport.offsetWidth;
+        if(commit){selected=to;config.commit?.(selected);}
+        showPair(to,dir,dest,true);
+        const id=token;
+        timer=setTimeout(()=>{if(id===token){current=commit?to:from;selected=current;finish();}},290);
+    }
+    function step(dir){
+        if(list||n<2||!config.enabled()||(dir!==1&&dir!==-1))return false;
+        if(settling)finish();
+        if(gesture?.locked)resting();
+        gesture=null;
+        settle(wrap(current+dir),dir,0,true);return true;
+    }
+    function setList(all){
+        clearTimer();gesture=null;list=!!all;current=selected;
+        viewport.dataset.pagerEnabled=String(!list);resting();
+    }
+    function cancelGesture(){
+        const g=gesture;gesture=null;
+        if(g?.locked){suppressUntil=Date.now()+380;settle(wrap(current+g.dir),g.dir,g.offset,false);}
+    }
+    const eventRoot=config.eventRoot||viewport;
+    eventRoot.addEventListener('touchstart', e=>{
+        // A new intentional tap is not a synthetic click from the last drag.
+        suppressUntil=0;
+        if(gesture)cancelGesture();
+        if(list||n<2||!config.enabled()||e.touches.length!==1||e.target.closest('select,input,textarea,a,[data-zikr-view],[data-zikr-counter],[data-zikr-step],.kun-tasbih-navigation'))return;
+        if(config.acceptTarget&&!config.acceptTarget(e.target))return;
         const p=e.touches[0];
-        if (p.clientX<=30 || p.clientX>=innerWidth-30) return;
-        start={id:p.identifier,x:p.clientX,y:p.clientY};
+        if(p.clientX<=30||p.clientX>=innerWidth-30)return;
+        if(settling)finish();
+        gesture={id:p.identifier,x:p.clientX,y:p.clientY,locked:false,offset:0,dir:1};
     },{passive:true});
-    el.addEventListener('touchmove', e => {
-        if (!start) return;
-        if (e.touches.length!==1 || e.touches[0].identifier!==start.id) { start=null; return; }
-        const p=e.touches[0], dx=Math.abs(p.clientX-start.x),dy=Math.abs(p.clientY-start.y);
-        if (dy>20&&dy>dx) { start=null; return; }
-        if (dx>24&&dx>dy*1.5&&e.cancelable)e.preventDefault();
-    },{passive:false});
-    el.addEventListener('touchcancel',()=>{start=null;},{passive:true});
-    el.addEventListener('touchend', e => {
-        const g=start;start=null;
-        if (!g||!enabled()||e.touches.length)return;
-        const p=[...e.changedTouches].find(t=>t.identifier===g.id);
-        if(!p)return;
-        const step=window.kunDhikrSwipeDirection(g.x,g.y,p.clientX,p.clientY,innerWidth);
-        if(!step)return;
+    eventRoot.addEventListener('touchmove',e=>{
+        const g=gesture;if(!g)return;
+        if(e.touches.length!==1||e.touches[0].identifier!==g.id||list||!config.enabled()){cancelGesture();return;}
+        const p=e.touches[0],dx=p.clientX-g.x,dy=p.clientY-g.y;
+        if(!g.locked){
+            const axis=window.kunDhikrGestureAxis(dx,dy);
+            if(axis==='vertical'){gesture=null;return;}
+            if(axis!=='horizontal')return;
+            g.locked=true;viewport.classList.add('is-dragging');
+        }
         if(e.cancelable)e.preventDefault();
-        // Mobile browsers can synthesize a click after a swipe over a counter button.
-        suppressedUntil=Date.now()+450;
-        onSwipe(step);
+        g.dir=dx>0?-1:1;
+        g.offset=Math.sign(dx)*Math.min(Math.abs(dx),width()+8);
+        showPair(wrap(current+g.dir),g.dir,g.offset,false);
     },{passive:false});
-    el.addEventListener('click', e => {
-        if(Date.now()<suppressedUntil&&e.target.closest('.zikr-btn,.zikr-reset,#addSalawatBtn,.salawat-add-btn,#resetSalawatBtn,#tasbihBtn,#tasbihResetBtn,#tasbihSaveBtn,#tasbihSoundToggleBtn')){
+    eventRoot.addEventListener('touchcancel',cancelGesture,{passive:true});
+    eventRoot.addEventListener('touchend',e=>{
+        const g=gesture;if(!g)return;gesture=null;
+        if(!g.locked)return;
+        // Committed axis but short/reversed/cancelled travel must still not
+        // count as a tap when the mobile browser produces a synthetic click.
+        if(e.cancelable)e.preventDefault();
+        suppressUntil=Date.now()+380;
+        const p=[...e.changedTouches].find(t=>t.identifier===g.id);
+        const dir=p&&!e.touches.length?window.kunDhikrSwipeDirection(g.x,g.y,p.clientX,p.clientY,innerWidth):0;
+        const commit=!!dir&&dir===g.dir&&config.enabled()&&!list;
+        settle(wrap(current+g.dir),g.dir,g.offset,commit);
+    },{passive:false});
+    eventRoot.addEventListener('click',e=>{
+        if((Date.now()<suppressUntil||gesture?.locked)&&e.target.closest('.zikr-btn,.zikr-reset,#addSalawatBtn,.salawat-add-btn,#resetSalawatBtn,#tasbihBtn,#tasbihResetBtn,#tasbihSaveBtn,#tasbihSoundToggleBtn')){
             e.preventDefault();e.stopImmediatePropagation();
         }
     },true);
+    setList(false);
+    return {step,snap,setList,dispose(){clearTimer();gesture=null;}};
 };
 
 function renderZikr() {
@@ -186,6 +270,7 @@ function renderZikr() {
     let h = `<div class="kun-zikr-controls">
       <div class="kun-zikr-mode" role="group" aria-label="Режим просмотра">
         <button type="button" data-zikr-view="single">По одному</button><button type="button" data-zikr-view="all">Все</button>
+        <button type="button" data-zikr-counter aria-label="Открыть счётчик тасбиха"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="4"/><path d="M8 7h8v4H8zM9 15h1m4 0h1m-6 3h1m4 0h1" stroke-linecap="round"/></svg>Счётчик</button>
       </div>
       <label class="kun-dhikr-label" for="kunZikrSelect">Выбрать зикр или салават</label>
       <select class="kun-dhikr-select" id="kunZikrSelect">${KUN_ZIKR_CHOICES.map(x => `<option value="${x.id}">${x.label}</option>`).join('')}</select>
@@ -194,7 +279,7 @@ function renderZikr() {
         <span><b id="kunZikrPosition" aria-live="polite"></b><small>Листайте влево или вправо</small></span>
         <button type="button" data-zikr-step="1" aria-label="Следующий зикр">›</button>
       </div>
-    </div>`;
+    </div><div class="kun-dhikr-viewport" id="kunZikrPages">`;
     ZIKR_LIST_FULL.forEach(z => {
         const count = counters[z.id] || 0;
         h += `<div class="zikr-counter-card" data-zikr-page="${z.id}" style="border-radius: 20px; padding: 16px; text-align: center; border: 2px solid #FFD700;">
@@ -206,7 +291,7 @@ function renderZikr() {
                 <button class="zikr-btn ios-button secondary" data-id="${z.id}" data-inc="10">+10</button>
                 <button class="zikr-btn ios-button secondary" data-id="${z.id}" data-inc="50">+50</button>
                 <button class="zikr-btn ios-button secondary" data-id="${z.id}" data-inc="100">+100</button>
-                <button class="zikr-reset ios-button danger" data-id="${z.id}"><i class="fas fa-undo"></i></button>
+                <button class="zikr-reset ios-button danger" data-id="${z.id}" aria-label="Сбросить счётчик"><span aria-hidden="true">↺</span></button>
             </div>
         </div>`;
     });
@@ -223,10 +308,20 @@ function renderZikr() {
         </div>
         <div style="margin-top: 12px; font-size: 0.8rem; color: #FFD700;">🏆 Всего: <span id="salawatLifetime">${totalSalawatLifetime}</span></div>
     </div>`;
-    g.innerHTML = h;
+    kunZikrPager?.dispose();
+    g.innerHTML = h+'</div>';
+    const viewport=g.querySelector('#kunZikrPages');
+    kunZikrPager=window.kunCreateDhikrPager(viewport,{
+        enabled:()=>kunZikrMode==='single',
+        commit:index=>{kunZikrIndex=index;kunApplyZikrView();}
+    });
+    kunZikrPager.snap(kunZikrIndex);
+    kunZikrPager.setList(kunZikrMode==='all');
+    g.querySelector('[data-zikr-counter]')?.addEventListener('click',()=>window.openModule('tasbih'));
     g.querySelectorAll('[data-zikr-view]').forEach(b => b.addEventListener('click', () => {
         kunZikrMode = b.dataset.zikrView === 'all' ? 'all' : 'single';
         try {localStorage.setItem('kun-zikr-view',kunZikrMode);} catch (_) {}
+        kunZikrPager.setList(kunZikrMode==='all');
         kunApplyZikrView();
     }));
     g.querySelector('#kunZikrSelect')?.addEventListener('change', e => {
@@ -238,7 +333,6 @@ function renderZikr() {
     });
     g.querySelectorAll('[data-zikr-step]').forEach(b=>b.addEventListener('click',()=>window.kunChangeZikr(Number(b.dataset.zikrStep))));
     kunApplyZikrView();
-    window.kunBindDhikrSwipe(g,()=>kunZikrMode==='single',window.kunChangeZikr);
     document.querySelectorAll('.zikr-btn').forEach(b => b.addEventListener('click', () => {
         const id = b.dataset.id, inc = parseInt(b.dataset.inc);
         if (!userData.zikrCounters) userData.zikrCounters = {};

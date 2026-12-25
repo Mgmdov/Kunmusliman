@@ -137,6 +137,10 @@ test('admin lookup and immutable reward ledger: unauthorized accounts never get 
   await assertSucceeds(award(a,rec,make('stars',{amount:200}),{stars:200,cards:{}}));
   await assertFails(award(a,rec,make('stars',{amount:200}),{stars:400,cards:{}}));
   await assertSucceeds(award(a,rec2,make('card',{cardId:'ch01'}),{stars:200,cards:{ch01:true}}));
+  for(const [i,cardId] of ['battle_badr','battle_muta','battle_aynjalut','ch36','ch38','ch39','ch43'].entries()){
+    const blocked=(100+i).toString(16).padStart(32,'0');
+    await assertFails(award(a,blocked,make('card',{cardId}),{stars:200,cards:{ch01:true,[cardId]:true}}));
+  }
   await assertSucceeds(getDoc(wallet(player)));
   await assertFails(setDoc(wallet(player),{stars:10000},{merge:true}));
   await assertFails(getDoc(wallet(stranger)));

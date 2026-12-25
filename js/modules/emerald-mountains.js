@@ -306,6 +306,7 @@ function boot(){
   const name=artFor(el),icon=q('.icon-circle,.hub-action-icon',el);if(name&&icon)icon.dataset.emArt=name;
  }
  for(const [id,art] of Object.entries(moduleArt)){
+  if(id==='zikr')continue; // worship counters are immediately available, no decorative banner
   const screen=d.getElementById('module-'+id);if(!screen)continue;
   const intro=q('.hub-intro',screen),special=id==='collection'?q('.collection-premium-head',screen):null;
   if(intro){intro.classList.add('em-photo-hero');intro.dataset.emHero=art;}

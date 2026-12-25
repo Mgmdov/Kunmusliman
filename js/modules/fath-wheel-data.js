@@ -75,7 +75,7 @@ window.fathPrepareSpin=function(mode){
  const {index,prize}=window.rollFathWheel(mode);
  let cardId=null;
  if(prize.type==='chest')cardId=window.rollChestCard('wooden')?.id;
- if(prize.type==='card'){const pool=(window.CHEST_CARDS||[]).filter(c=>c.rarity==='common'||c.rarity==='rare');cardId=pool[Math.floor(Math.random()*pool.length)]?.id;}
+ if(prize.type==='card'){const pool=(window.kunChestDropPool?.()||window.CHEST_CARDS||[]).filter(c=>c.rarity==='common'||c.rarity==='rare');cardId=pool[Math.floor(Math.random()*pool.length)]?.id;}
  if((prize.type==='card'||prize.type==='chest')&&!cardId)return null;
  const id=typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2);
  const record={id,owner:s.owner,day:s.day,mode,index,prize:{id:prize.id,type:prize.type,amount:prize.amount,label:prize.label},cardId};

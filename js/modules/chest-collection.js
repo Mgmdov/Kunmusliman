@@ -35,7 +35,7 @@ window.renderChestCollection = function() {
       </select>
     </label>
     <div class="chest-collection-stats"><div class="chest-stat-block"><div class="chest-stat-num">${Object.keys(userChest).length}/${total}</div><div class="chest-stat-label">собрано</div></div><div class="chest-stat-block"><div class="chest-stat-num">${total?Math.round(Object.keys(userChest).length*100/total):0}%</div><div class="chest-stat-label">прогресс</div></div></div>
-    <div class="chest-collection-current-filter">${filterLabel[filter]} · ${cards.length}</div>
+    <div class="chest-collection-current-filter">${filterLabel[filter]} · ${cards.length}<br><small>61 из сундуков · 4 за этапы Армии</small></div>
   </div>`;
   if (!cards.length) html += `<div class="collection-empty-state">${filter==='opened'?'Пока нет открытых карт сундука.':'Нет карточек для выбранного фильтра.'}</div>`;
   else {

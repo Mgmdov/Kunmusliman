@@ -1,4 +1,8 @@
 // ========== 65 КАРТ СУНДУКА — ИСТОРИЯ ПРОРОКА ﷺ ==========
+// Four historical cards keep their existing IDs/rarities and collection slots, but are earned only in Army.
+window.KUN_ARMY_BONUS_CARDS=Object.freeze({badr:'ch36',uhud:'ch38',khandaq:'ch39',khaybar:'ch43'});
+window.kunIsArmyExclusiveCard=id=>typeof id==='string'&&(/^battle_/.test(id)||Object.values(window.KUN_ARMY_BONUS_CARDS).includes(id));
+window.kunChestDropPool=()=> (window.CHEST_CARDS||[]).filter(c=>c&&!window.kunIsArmyExclusiveCard(c.id));
 window.CHEST_CARDS = [
 // ===== ОБЫЧНЫЕ (14) — До пророчества =====
 {id:'ch01',arabic:'عَام الْفِيل',name:'Год Слона',title:'Ам аль-Филь',rarity:'common',story:'За 50 дней до рождения Пророка ﷺ Абраха двинулся на Мекку с армией слонов. Аллах наслал птиц с камнями из обожжённой глины. Святыня осталась под защитой (сура «аль-Филь»).'},
@@ -79,5 +83,6 @@ window.CHEST_TYPES = {
   gold:{id:'gold',name:'Золотой',nameArabic:'ذَهَبِيّ',cost:500,color:'#d4a937',accentColor:'#ffe066',description:'Минимум эпическая',chances:{common:0,rare:0,epic:60,legendary:35,mythic:5}},
   emerald:{id:'emerald',name:'Изумрудный',nameArabic:'زُمُرُّد',cost:1200,color:'#1d9e75',accentColor:'#5dcaa5',description:'Минимум легендарная',chances:{common:0,rare:0,epic:0,legendary:85,mythic:15}}
 };
-window.rollChestCard=function(ct){var t=window.CHEST_TYPES[ct]||window.CHEST_TYPES.wooden;var ch=t.chances;var r=Math.random()*100;var c=0;var sr='common';for(var k in ch){if(ch[k]===0)continue;c+=ch[k];if(r<c){sr=k;break;}}var pool=window.CHEST_CARDS.filter(function(x){return x.rarity===sr;});if(!pool.length)return window.CHEST_CARDS[Math.floor(Math.random()*window.CHEST_CARDS.length)];return pool[Math.floor(Math.random()*pool.length)];};
+window.CHEST_CARDS=window.CHEST_CARDS.map(c=>window.kunIsArmyExclusiveCard(c.id)?{...c,conditionText:'Пройти соответствующий этап в Армии'}:c);
+window.rollChestCard=function(ct){var t=window.CHEST_TYPES[ct]||window.CHEST_TYPES.wooden;var ch=t.chances;var r=Math.random()*100;var c=0;var sr='common';for(var k in ch){if(ch[k]===0)continue;c+=ch[k];if(r<c){sr=k;break;}}var eligible=window.kunChestDropPool();var pool=eligible.filter(function(x){return x.rarity===sr;});if(!pool.length)return eligible[Math.floor(Math.random()*eligible.length)];return pool[Math.floor(Math.random()*pool.length)];};
 console.log('📦 65 карт Пророка ﷺ загружены');

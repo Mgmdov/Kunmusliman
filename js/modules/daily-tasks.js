@@ -168,7 +168,7 @@ function giveStreakReward(reward, day, dateKey) {
       try { if (typeof window.fathAddBonusSpins==='function') window.fathAddBonusSpins(reward.amount); } catch (e) {}
       break;
     case 'card':
-      var pool = (window.CHEST_CARDS || []).filter(function(c) { return c.rarity === reward.rarity; });
+      var pool = (window.kunChestDropPool?.() || window.CHEST_CARDS || []).filter(function(c) { return c.rarity === reward.rarity; });
       if (pool.length > 0) {
         var card = pool[Math.floor(Math.random() * pool.length)];
         var userChest = window.getUserChestCards ? window.getUserChestCards() : {};

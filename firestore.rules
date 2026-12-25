@@ -188,7 +188,7 @@ service cloud.firestore {
     function validGrantId(id) { return id is string && id.matches('[0-9a-f]{32}'); }
     function validGrantCard(id) {
       return id is string && id.matches('[a-zA-Z0-9_-]{1,60}') &&
-        !(id in ['p24','muhammad','prophet_story']) && !id.matches('ee_.*');
+        !(id in ['p24','muhammad','prophet_story','ch36','ch38','ch39','ch43']) && !id.matches('ee_.*') && !id.matches('battle_.*');
     }
     match /admin_roles/{uid} {
       allow get: if owner(uid) && registered();

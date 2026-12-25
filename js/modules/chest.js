@@ -543,7 +543,7 @@ window.renderChestCardLarge = function(card) {
 
 window.renderChestCardSmall = function(card, isOwned) {
   const rarity = ['common','rare','epic','legendary','mythic'].includes(card.rarity) ? card.rarity : 'common';
-  if (!isOwned) return `<button type="button" class="chest-card-mini chest-card-hidden" onclick="window.showChestCardLocked()" aria-label="Закрытая карточка"><span style="flex:1;display:flex;align-items:center;justify-content:center;font-size:30px;color:rgba(255,255,255,.18)">?</span><span class="chest-card-bottom"><span class="chest-card-card-name">Неизвестная</span></span></button>`;
+  if (!isOwned) return `<button type="button" class="chest-card-mini chest-card-hidden" onclick="window.showChestCardLocked('${window.kunIsArmyExclusiveCard?.(card.id)?String(card.id).replace(/[^a-zA-Z0-9_-]/g,''):''}')" aria-label="Закрытая карточка"><span style="flex:1;display:flex;align-items:center;justify-content:center;font-size:30px;color:rgba(255,255,255,.18)">?</span><span class="chest-card-bottom"><span class="chest-card-card-name">Неизвестная</span></span></button>`;
   const isAnimated = rarity === 'legendary' || rarity === 'mythic';
   const visual = {...card, rarity, arabic:collectionCardArabic(card)};
   return `
@@ -565,7 +565,7 @@ function rarityLabel(r) {
 
 // Показать карту в коллекции при нажатии
 window.showChestCardDetail = function(cardId, visualOptions = {}) {
-  if (typeof collectionOwnedCardIds!=='function' || !collectionOwnedCardIds().has(cardId)) { window.showChestCardLocked?.(); return; }
+  if (typeof collectionOwnedCardIds!=='function' || !collectionOwnedCardIds().has(cardId)) { window.showChestCardLocked?.(cardId); return; }
   let card = (window.CHEST_CARDS || []).find(c => c.id === cardId)
     || (typeof getAllCollectionCards === 'function' ? getAllCollectionCards() : (window.ALL_COLLECTION_CARDS || [])).find(c => c.id === cardId);
   if (!card) return;
@@ -609,7 +609,7 @@ window.showChestCardDetail = function(cardId, visualOptions = {}) {
   if (rarity==='mythic') { window.kunMythicConsume?.(card.id); window.kunMythicMount?.(overlay,card,{sound:!visualOptions.reward && window.kunMythicRecentGesture?.()===true}); }
 };
 
-window.showChestCardLocked = function() {
+window.showChestCardLocked = function(cardId) {
   var overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:9999999;display:flex;align-items:center;justify-content:center;padding:20px;';
   overlay.innerHTML = `

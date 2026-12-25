@@ -926,6 +926,7 @@ const TOTAL_PAGES = 604;
     }
 
     function unlockCardIfNotHave(cardId) {
+        if ((/^battle_/.test(cardId)||['ch36','ch38','ch39','ch43'].includes(cardId)||window.kunIsArmyExclusiveCard?.(cardId)) && window.kunArmyGrantAllowed?.(cardId)!==true) return;
         if (cardId === 'p24' && !userData.muhammadSecretRitualClaimed) return;
         if (!userData.unlockedCards) userData.unlockedCards = [];
         if (!userData.unlockedCards.includes(cardId)) {

@@ -244,6 +244,7 @@ function checkNamesCards(revealNew=false) {
 // Функция разблокировки карточки
 if (typeof unlockCardIfNotHave !== 'function') {
     window.unlockCardIfNotHave = function(cardId) {
+        if ((/^battle_/.test(cardId)||['ch36','ch38','ch39','ch43'].includes(cardId)||window.kunIsArmyExclusiveCard?.(cardId)) && window.kunArmyGrantAllowed?.(cardId)!==true) return;
         if (!userData.unlockedCards) userData.unlockedCards = [];
         if (!userData.unlockedCards.includes(cardId)) {
             userData.unlockedCards.push(cardId);

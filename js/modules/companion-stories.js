@@ -1,33 +1,99 @@
 /* Истории сподвижников: чтение с отдельным подтверждением и одноразовой выдачей карточки. */
 (function(){
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const $=id=>document.getElementById(id);
+  const arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>';
+  const nextArrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>';
   function reviewed(p) {
     const card = window.kunVerifiedCard?.({id:'s'+p.id, story:p.story, title:p.titleMeaning, arabic:p.arabicTitle});
     return card ? {...p, story:card.story, titleMeaning:card.title, arabicTitle:card.arabic, sources:card.sources} : p;
   }
   function getRead(){ return new Set((userData && userData.readCompanionStories) || []); }
+  let pageLock=null,listOpener=null,detailOpener=null;
+  function freezePage(){
+    if(pageLock)return;
+    const body=document.body,keys=['overflow','position','top','left','right','width'];
+    pageLock={y:window.scrollY||0,x:window.scrollX||0,styles:Object.fromEntries(keys.map(key=>[key,body.style[key]]))};
+    body.style.overflow='hidden';body.style.position='fixed';body.style.top=-pageLock.y+'px';body.style.left='0';body.style.right='0';body.style.width='100%';
+  }
+  function releasePage(){
+    if(!pageLock)return;
+    const prior=pageLock;pageLock=null;
+    for(const [key,value] of Object.entries(prior.styles))document.body.style[key]=value;
+    window.scrollTo(prior.x,prior.y);
+  }
+  function focus(node){node?.focus({preventScroll:true});}
+  function header(label,title){
+    return '<header class="companion-header"><div class="companion-header-inner"><button type="button" class="companion-back" aria-label="'+esc(label)+'">'+arrow+'<span>'+esc(label)+'</span></button><span class="companion-header-title">'+esc(title)+'</span><span class="companion-header-end" aria-hidden="true"></span></div></header>';
+  }
+  function closeDetail(){
+    const detail=$('companionStoryDetail');if(!detail)return;detail.remove();
+    const list=$('companionStoriesOverlay');if(list){list.removeAttribute('aria-hidden');list.inert=false;focus(detailOpener?.isConnected?detailOpener:list.querySelector('.companion-back'));}
+    detailOpener=null;
+  }
+  function closeList(){
+    $('companionStoryDetail')?.remove();$('companionStoriesOverlay')?.remove();
+    detailOpener=null;releasePage();focus(listOpener);listOpener=null;
+  }
+  function shell(id,title){
+    const node=document.createElement('div');node.id=id;node.className='companion-overlay';
+    node.setAttribute('role','dialog');node.setAttribute('aria-modal','true');node.setAttribute('aria-labelledby',title);
+    const close=id==='companionStoryDetail'?closeDetail:closeList;
+    node.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();close();}});
+    return node;
+  }
   window.openCompanionStories = function(){
     const people = (typeof SAHABI_DATA !== 'undefined' ? SAHABI_DATA : []).map(reviewed);
-    const read = getRead();
-    const overlay = document.getElementById('companionStoriesOverlay'); if(overlay) overlay.remove();
-    const root = document.createElement('div'); root.id='companionStoriesOverlay';
-    root.style.cssText='position:fixed;inset:0;z-index:9999998;background:#070d12;color:#eee8d8;overflow-y:auto;padding:18px 14px 30px;box-sizing:border-box;';
-    root.innerHTML=`<div style="max-width:760px;margin:0 auto;"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;"><button class="ios-button secondary" onclick="document.getElementById('companionStoriesOverlay')?.remove()">← Назад</button><span style="color:#e4c36a;font-size:12px;letter-spacing:1px;">سِيَرُ الصَّحَابَة</span></div><h2 style="text-align:center;color:#f1d47b;margin:22px 0 6px;">Истории сподвижников</h2><p style="text-align:center;color:#9aa3a8;font-size:13px;margin:0 0 20px;">Читайте биографии и отмечайте изученные истории, чтобы получить карточку в коллекцию.</p><div id="companionStoriesList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;">${people.map(p=>{const done=read.has(String(p.id));return `<button type="button" data-companion="${p.id}" style="text-align:left;border:1px solid ${done?'#b8943e':'#33413d'};background:linear-gradient(145deg,#14251f,#0b1214);border-radius:16px;padding:16px;color:#eee8d8;"><span style="color:#e5c56b;font-size:11px;letter-spacing:1px;">${esc(p.arabicTitle||'الصَّحَابَة')}</span><strong style="display:block;margin:8px 0 4px;font-size:16px;">${esc(p.fullName||p.name)}</strong><small style="color:#aeb8b0;">${esc(p.titleMeaning||p.title||'Сподвижник')}</small><span style="display:block;margin-top:12px;color:${done?'#75d5a6':'#d6bd79'};font-size:12px;">${done?'✓ История изучена · карточка получена':'Открыть историю →'}</span></button>`;}).join('')}</div></div>`;
+    const read = getRead(),count=people.filter(p=>read.has(String(p.id))).length;
+    const overlay=$('companionStoriesOverlay'),oldScroll=overlay?.querySelector('.companion-scroll')?.scrollTop||0;
+    if(overlay){$('companionStoryDetail')?.remove();overlay.remove();}
+    else {listOpener=document.activeElement;freezePage();}
+    const root=shell('companionStoriesOverlay','companionListTitle');
+    root.innerHTML=header('Назад','Сподвижники')+`<div class="companion-scroll"><div class="companion-wrap">
+      <div class="companion-hero" data-em-hero="x-knowledge-hero">
+        <div class="companion-hero-copy"><span class="companion-hero-ar" lang="ar" dir="rtl">سِيَرُ الصَّحَابَة</span><h2 id="companionListTitle">Истории сподвижников</h2></div>
+      </div>
+      <section class="companion-list-summary"><p>Читайте биографии и отмечайте изученные истории, чтобы получить карточку в коллекцию.</p>
+        <div class="companion-progress-head"><span>Изучено историй</span><strong>${count} из ${people.length}</strong></div>
+        <progress class="companion-progress" value="${count}" max="${Math.max(1,people.length)}" aria-label="Изучено историй сподвижников"></progress>
+      </section>
+      <div id="companionStoriesList" class="companion-list">${people.map((p,i)=>{const done=read.has(String(p.id));return `<button type="button" class="companion-row" data-companion="${esc(p.id)}" data-read="${done}"><span class="companion-number" aria-hidden="true">${String(i+1).padStart(2,'0')}</span><span class="companion-row-copy"><span class="companion-row-ar" lang="ar" dir="rtl">${esc(p.arabicTitle||'الصَّحَابَة')}</span><strong>${esc(p.fullName||p.name)}</strong><small>${esc(p.titleMeaning||p.title||'Сподвижник')}</small><span class="companion-row-status">${done?'✓ История изучена · карточка получена':'Открыть историю'}</span></span><span class="companion-chevron">${nextArrow}</span></button>`;}).join('')}</div>
+    </div></div>`;
     document.body.appendChild(root);
-    root.querySelectorAll('[data-companion]').forEach(btn=>btn.addEventListener('click',()=>openCompanionDetail(Number(btn.dataset.companion))));
+    root.querySelector('.companion-back').addEventListener('click',closeList);
+    root.querySelectorAll('[data-companion]').forEach(btn=>btn.addEventListener('click',()=>openCompanionDetail(Number(btn.dataset.companion),btn)));
+    root.querySelector('.companion-scroll').scrollTop=oldScroll;
+    if(!overlay)focus(root.querySelector('.companion-back'));
+    else {const selected=detailOpener&&detailOpener.dataset.companion;focus((selected&&root.querySelector('[data-companion="'+selected+'"]'))||root.querySelector('.companion-back'));}
+    detailOpener=null;
   };
-  function openCompanionDetail(id){
+  function openCompanionDetail(id,opener){
     const raw=(typeof SAHABI_DATA!=='undefined'?SAHABI_DATA:[]).find(x=>x.id===id); if(!raw)return;
-    const p=reviewed(raw);
-    const read=getRead(), already=read.has(String(id));
-    const old=document.getElementById('companionStoryDetail'); if(old)old.remove();
-    const modal=document.createElement('div'); modal.id='companionStoryDetail';
-    modal.style.cssText='position:fixed;inset:0;z-index:10000001;background:rgba(2,7,8,.97);overflow-y:auto;padding:22px 16px 32px;box-sizing:border-box;color:#eee8d8;';
-    modal.innerHTML=`<div style="max-width:620px;margin:0 auto;"><button class="ios-button secondary" onclick="document.getElementById('companionStoryDetail')?.remove()">← К списку</button><div style="text-align:center;margin:26px 0 8px;color:#e3c16b;font-size:26px;">${esc(p.arabicTitle||'الصَّحَابَة')}</div><h2 style="text-align:center;color:#f0d27a;margin:0 0 6px;">${esc(p.fullName||p.name)}</h2><div style="text-align:center;color:#a9b5ad;margin-bottom:22px;">${esc(p.titleMeaning||p.title||'')}</div><article style="font-size:16px;line-height:1.85;background:#101b18;border:1px solid #34483d;border-radius:18px;padding:20px;">${esc(p.story||'История пока не добавлена.')}
-${window.kunCardSourcesHTML?.(p) || ''}</article><p style="font-size:12px;color:#87938d;text-align:center;margin:16px 0;">Карточка выдаётся один раз после подтверждения прочтения.</p><button type="button" id="markCompanionRead" class="ios-button" style="width:100%;background:linear-gradient(135deg,#a77b24,#f0d47a);color:#1b1405;font-weight:700;" ${already?'disabled':''}>${already?'✓ История уже изучена · карточка получена':'Я прочитал историю — получить карточку'}</button></div>`;
+    const p=reviewed(raw),already=getRead().has(String(id));
+    $('companionStoryDetail')?.remove();detailOpener=opener||document.activeElement;
+    const list=$('companionStoriesOverlay');if(list){list.setAttribute('aria-hidden','true');list.inert=true;}
+    const modal=shell('companionStoryDetail','companionDetailTitle');
+    modal.innerHTML=header('К списку','История')+`<div class="companion-scroll"><div class="companion-wrap companion-reading-wrap">
+      <div class="companion-reading-art" data-em-hero="x-knowledge-hero" aria-hidden="true"></div>
+      <section class="companion-reading">
+        <div class="companion-reading-head">
+          <div class="companion-reading-ar" lang="ar" dir="rtl">${esc(p.arabicTitle||'الصَّحَابَة')}</div>
+          <h2 id="companionDetailTitle">${esc(p.fullName||p.name)}</h2>
+          <div class="companion-reading-sub">${esc(p.titleMeaning||p.title||'')}</div>
+        </div>
+        <article class="companion-article"><div class="companion-story-text">${esc(p.story||'История пока не добавлена.')}</div>
+        ${window.kunCardSourcesHTML?.(p) || ''}</article>
+        <p class="companion-confirm-note">Карточка выдаётся один раз после подтверждения прочтения.</p>
+        <button type="button" id="markCompanionRead" class="companion-confirm" ${already?'disabled':''}>${already?'✓ История уже изучена · карточка получена':'Я прочитал историю — получить карточку'}</button>
+      </section>
+    </div></div>`;
     document.body.appendChild(modal);
+    modal.querySelector('.companion-back').addEventListener('click',closeDetail);
+    focus(modal.querySelector('.companion-back'));
     modal.querySelector('#markCompanionRead')?.addEventListener('click',()=>{
       if(already)return;
+      // Disable the pressed control while keeping the established reward path intact.
+      modal.querySelector('#markCompanionRead').disabled=true;
       userData.readCompanionStories ||= [];
       if(!userData.readCompanionStories.includes(String(id))) userData.readCompanionStories.push(String(id));
       if(typeof unlockCardIfNotHave==='function') unlockCardIfNotHave('s'+id);

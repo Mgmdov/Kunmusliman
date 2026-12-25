@@ -174,11 +174,13 @@ setTimeout(() => {
     }, { once: true });
 }, 300);
 
-// Swipe changes the existing preset only; the session count is never reset.
+// The Tasbih session is still one shared count; only the chosen preset changes.
+// The same finger-follow carousel moves the phrase and visual count together.
 (function initTasbihPager(){
     const select=document.getElementById('tasbihSelect');
     const card=select?.closest('.ios-card');
-    if(!select||!card||select.closest('.kun-tasbih-picker'))return;
+    const count=document.getElementById('tasbihCount');
+    if(!select||!card||!count||select.closest('.kun-tasbih-picker'))return;
     const picker=document.createElement('div');
     picker.className='kun-tasbih-picker';
     const label=document.createElement('label');
@@ -188,15 +190,36 @@ setTimeout(() => {
     previous.type=next.type='button';previous.textContent='‹';next.textContent='›';
     previous.setAttribute('aria-label','Предыдущий зикр');next.setAttribute('aria-label','Следующий зикр');
     const hint=document.createElement('small');hint.textContent='Листайте влево или вправо';
-    const currentCount=document.getElementById('tasbihCount');
-    (currentCount||select).before(picker);picker.append(label,row,hint);row.append(previous,select,next);
-    const change=step=>{
-        if(!select.options.length)return;
-        select.selectedIndex=(select.selectedIndex+step+select.options.length)%select.options.length;
-        select.dispatchEvent(new Event('change',{bubbles:true}));
-        const count=document.getElementById('tasbihCount');
-        if(count){count.classList.remove('kun-dhikr-next','kun-dhikr-prev');void count.offsetWidth;count.classList.add(step>0?'kun-dhikr-next':'kun-dhikr-prev');}
-    };
-    previous.addEventListener('click',()=>change(-1));next.addEventListener('click',()=>change(1));
-    window.kunBindDhikrSwipe?.(card,()=>document.getElementById('module-tasbih')?.classList.contains('active'),change);
+    count.before(picker);picker.append(label,row,hint);row.append(previous,select,next);
+    const viewport=document.createElement('div');viewport.className='kun-dhikr-viewport kun-tasbih-pages';
+    count.before(viewport);
+    const panels=[...select.options].map(option=>{
+        const panel=document.createElement('div');panel.className='kun-tasbih-preset';panel.dataset.tasbihPage=option.value;
+        const [arabic,...words]=option.textContent.split(' - ');
+        const phrase=document.createElement('div');phrase.className='kun-tasbih-phrase';phrase.lang='ar';phrase.dir='rtl';phrase.textContent=arabic;
+        const translation=document.createElement('div');translation.className='kun-tasbih-caption';translation.textContent=words.join(' - ');
+        const preview=document.createElement('div');preview.className='kun-tasbih-visual';preview.setAttribute('aria-hidden','true');preview.textContent=count.textContent;
+        panel.append(phrase,translation,preview);viewport.appendChild(panel);return {panel,preview};
+    });
+    count.classList.add('kun-tasbih-visual');
+    function displayCount(index) {
+        // Preserve the one original element and ID expected by counter logic.
+        for(const item of panels){item.preview.textContent=String(tasbihCount);item.preview.hidden=false;}
+        panels[index].preview.hidden=true;
+        panels[index].panel.appendChild(count);
+    }
+    let changing=false;
+    const pager=window.kunCreateDhikrPager(viewport,{
+       eventRoot:card,
+       enabled:()=>document.getElementById('module-tasbih')?.classList.contains('active'),
+       acceptTarget:target=>!!target.closest('.kun-tasbih-pages,#tasbihBtn'),
+       prepare:()=>{const value=String(tasbihCount);for(const item of panels)if(item.preview.textContent!==value)item.preview.textContent=value;},
+       commit:index=>{
+         displayCount(index);changing=true;select.selectedIndex=index;
+         select.dispatchEvent(new Event('change',{bubbles:true}));changing=false;
+       }
+    });
+    displayCount(select.selectedIndex);pager.snap(select.selectedIndex);
+    select.addEventListener('change',()=>{if(!changing){displayCount(select.selectedIndex);pager.snap(select.selectedIndex);}});
+    previous.addEventListener('click',()=>pager.step(-1));next.addEventListener('click',()=>pager.step(1));
 })();

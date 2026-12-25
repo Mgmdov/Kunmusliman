@@ -20,7 +20,7 @@
   var RN={common:'Обычная',rare:'Редкая',epic:'Эпическая',legendary:'Легендарная',mythic:'Мифическая'},RC={common:'#9ca3af',rare:'#60a5fa',epic:'#a78bfa',legendary:'#f4c542',mythic:'#e879f9'};
   function rint(a,b){return a+Math.floor(Math.random()*(b-a+1));}
   function pickRarity(w){var t=0,k;for(k in w)t+=w[k];var r=Math.random()*t;for(k in w){r-=w[k];if(r<=0)return k;}return Object.keys(w)[0];}
-  function pickCardR(rar){var all=window.CHEST_CARDS||[];var pool=all.filter(function(c){return (c.rarity||'common')===rar;});if(!pool.length)pool=all;return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;}
+  function pickCardR(rar){var all=window.kunChestDropPool?.()||window.CHEST_CARDS||[];var pool=all.filter(function(c){return (c.rarity||'common')===rar;});if(!pool.length)pool=all;return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;}
   function chestState(c){var s=state();if(c.period==='week')return {have:s.weekDays||0,need:c.need,claimed:false,unit:'дн'};return {have:s.stars,need:c.need,claimed:!!s.claimed[c.id],unit:'⭐'};}
   function sellPrice(r){return (window.DUPLICATE_PRICES||{common:5,rare:15,epic:40,legendary:100,mythic:250})[r]||5;}
   function grant(c){

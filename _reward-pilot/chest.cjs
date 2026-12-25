@@ -11,6 +11,7 @@ const chestPolicies=Object.freeze({
 });
 const uidPattern=/^[A-Za-z0-9_-]{1,128}$/;
 const receiptPattern=/^[a-f0-9]{32}$/;
+const armyOnly=new Set(['ch36','ch38','ch39','ch43']);
 const dropPattern=/^ch(?:0[1-9]|[1-5][0-9]|6[0-5])$/;
 const error=code=>Object.assign(new Error(code),{code});
 const count=n=>Number.isSafeInteger(n)&&n>=0&&n<=MAX_BALANCE;
@@ -23,6 +24,7 @@ function makeChestAction({store,catalog,clock=Date.now,random=randomInt}){
   if(!dropPattern.test(item.id)||!acceptedRarities.has(item.rarity)||seen.has(item.id))
    throw error('invalid-catalog');
   seen.add(item.id);
+  if(armyOnly.has(item.id))continue;
   if(!drops.has(item.rarity))drops.set(item.rarity,[]);
   drops.get(item.rarity).push(item.id);
  }
