@@ -6,6 +6,7 @@ const active=new Map(),pending=new Map();let queueTimer=null,owner=null;
 const uid=()=>root._currentUser?.uid||'guest';
 const isOwned=id=>{try{return typeof collectionOwnedCardIds==='function'&&collectionOwnedCardIds().has(id);}catch(_){return false;}};
 const find=id=>{try{return (root.CHEST_CARDS||[]).find(c=>c.id===id)||(typeof getAllCollectionCards==='function'?getAllCollectionCards():root.ALL_COLLECTION_CARDS||[]).find(c=>c.id===id);}catch(_){return null;}};
+const special=card=>!!card&&(card.rarity==='mythic'||/^ee_/.test(card.id)||card.id==='p24'||card.id==='prophet_story'||card.secret===true);
 const reduce=()=>root.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
 function stop(overlay){const s=active.get(overlay);if(!s)return;active.delete(overlay);s.animation?.cancel();s.observer.disconnect();s.controller.abort();}
 root.kunMythicStop=stop;
@@ -37,8 +38,8 @@ root.kunMythicMount=function(overlay,card,options={}){
 // Genuine grants from the app's normal unlock path only. This queue is visual-only,
 // deduplicated per current account, and waits for existing reward stages and dialogs.
 const blocked=()=>d.hidden||[...d.querySelectorAll('.kun-reward-stage,.chest-opening,#chestSelectorOverlay,#cardStoryOverlay,.tv-reward-overlay,.kun-easter-reveal,#fathWheelOverlay,.qr-toast,dialog[open],#kunEntryGate,#kunOnboarding,.modal')].some(e=>e.getClientRects().length&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden');
-function pump(){queueTimer=null;if(owner!==uid()){pending.clear();owner=uid();return;}if(!pending.size||d.hidden)return;if(blocked()){queueTimer=setTimeout(pump,250);return;}const id=pending.keys().next().value;pending.delete(id);if(isOwned(id)&&find(id)?.rarity==='mythic')root.showChestCardDetail?.(id,{reward:true});if(pending.size)queueTimer=setTimeout(pump,250);}
-root.kunMythicGrant=function(id){if(!isOwned(id)||find(id)?.rarity!=='mythic')return false;if(owner!==uid()){pending.clear();owner=uid();}if(pending.has(id))return false;pending.set(id,true);if(queueTimer===null)queueTimer=setTimeout(pump,650);return true;};
+function pump(){queueTimer=null;if(owner!==uid()){pending.clear();owner=uid();return;}if(!pending.size||d.hidden)return;if(blocked()){queueTimer=setTimeout(pump,250);return;}const id=pending.keys().next().value;pending.delete(id);if(isOwned(id)&&special(find(id)))root.showChestCardDetail?.(id,{reward:true});if(pending.size)queueTimer=setTimeout(pump,250);}
+root.kunMythicGrant=function(id){if(!isOwned(id)||!special(find(id)))return false;if(owner!==uid()){pending.clear();owner=uid();}if(pending.has(id))return false;pending.set(id,true);if(queueTimer===null)queueTimer=setTimeout(pump,650);return true;};
 root.kunMythicConsume=function(id){pending.delete(id);};
 d.addEventListener('visibilitychange',()=>{for(const s of active.values()){if(d.hidden){s.animation?.cancel();s.overlay.classList.add('km-paused');}else s.overlay.classList.remove('km-paused');}if(!d.hidden&&pending.size&&queueTimer===null)queueTimer=setTimeout(pump,250);});
 root.addEventListener('pagehide',()=>{for(const overlay of [...active.keys()])stop(overlay);});

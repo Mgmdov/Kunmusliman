@@ -1,0 +1,3 @@
+WebHaptics 0.0.6 (MIT)
+https://github.com/lochie/web-haptics
+Unmodified ESM core. Native vibration or library fallback varies by browser. Debug audio disabled.

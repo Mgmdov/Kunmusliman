@@ -478,9 +478,6 @@ body.em-design:is(.theme-light,.theme-dark):has(#module-azkar.active,#module-zik
 body.em-design:is(.theme-light,.theme-dark):has(#module-azkar.active,#module-zikr.active,#module-tasbih.active) .em-reference-nav .nav-bar-right{width:50px;flex:0 0 50px}
 body.em-design:is(.theme-light,.theme-dark):has(#module-azkar.active,#module-zikr.active,#module-tasbih.active) .em-reference-nav .nav-bar-title{font-size:21px!important;text-align:center!important}
 /* The original single controls are moved, never cloned, into the prayer settings sheet. */
-body.em-design:is(.theme-light,.theme-dark) .em-prayer-gear{display:none;background:transparent;border:0;color:#fff4e6;font-size:26px;cursor:pointer;width:44px;height:44px;line-height:1}
-body.em-design:is(.theme-light,.theme-dark):has(#module-prayer.active) .em-reference-nav .nav-bar-right{width:44px;flex:0 0 44px}
-body.em-design:is(.theme-light,.theme-dark):has(#module-prayer.active) .em-prayer-gear{display:grid;place-items:center}
 body.em-design:is(.theme-light,.theme-dark) #module-prayer>.em-prayer-hero{--em-photo-h:clamp(280px,76vw,420px);display:flex;align-items:flex-end;justify-content:flex-start;padding:64px 21px 31px!important;isolation:isolate}
 body.em-design:is(.theme-light,.theme-dark) #module-prayer>.em-prayer-hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#06252bdc,transparent 95%),linear-gradient(0deg,#052e34a4,transparent 60%);pointer-events:none}
 body.em-design:is(.theme-light,.theme-dark) .em-prayer-hero #nextPrayerInfo{background:transparent!important;border:0!important;box-shadow:none!important;text-align:left!important;padding:0!important;margin:0!important;color:#fff7e6!important}
@@ -591,7 +588,6 @@ body.em-design:is(.theme-light,.theme-dark) #kunLangPicker .kun-lang-back>span{d
    The new prayer page must show the live schedule immediately and remain static. */
 body.em-design:is(.theme-light,.theme-dark) #module-prayer .prayer-unified-card,body.em-design:is(.theme-light,.theme-dark) #module-prayer .prayer-unified-card.rug-unroll{animation:none!important;transform:none!important;opacity:1!important;clip-path:none!important;filter:none!important;visibility:visible!important}
 body.em-design:is(.theme-light,.theme-dark) .em-khatm-position>div:has(>#khatmProgressFill){height:0!important;overflow:hidden!important;margin:0!important}
-body.em-design:is(.theme-light,.theme-dark) .em-prayer-gear{font-family:Georgia,serif!important;color:#fff4e6!important}
 body.em-design.theme-dark{--em-paper:#000;--em-panel:#121715}
 body.em-design:is(.theme-light,.theme-dark) #collectionCats .cc-tile .cc-name{font-family:inherit!important;font-size:14px!important;font-weight:800!important}
 

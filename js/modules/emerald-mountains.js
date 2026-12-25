@@ -202,8 +202,8 @@ function refinePrayerAndFriday(){
   }
   const backgrounds=createPrayerBackgroundGroup();sheet.append(backgrounds);
   const notif=make('button','em-prayer-notifications');notif.type='button';notif.textContent='Уведомления о намазе ›';notif.addEventListener('click',()=>{dismiss();if(typeof root.openNotifSettings==='function')root.openNotifSettings();});sheet.append(notif);
-  overlay.append(sheet);d.body.append(overlay);const gear=make('button','em-prayer-gear');gear.type='button';gear.textContent='⚙︎';gear.setAttribute('aria-label','Настройки намаза');gear.setAttribute('aria-controls',overlay.id);gear.setAttribute('aria-expanded','false');
-  const right=q('#navBar .nav-bar-right');if(right)right.append(gear);
+  overlay.append(sheet);d.body.append(overlay);const gear=d.getElementById('kunPrayerSettingsEntry');if(!gear)return;
+  gear.setAttribute('aria-controls',overlay.id);gear.setAttribute('aria-expanded','false');
   const scrollLock=createPrayerModalScrollLock(overlay,sheet);let returnFocus=null;
   const dismiss=()=>{if(overlay.hidden)return;overlay.hidden=true;gear.setAttribute('aria-expanded','false');scrollLock.unlock();focusWithoutScroll(returnFocus);returnFocus=null;};
   const show=(trigger,toBackground=false)=>{
