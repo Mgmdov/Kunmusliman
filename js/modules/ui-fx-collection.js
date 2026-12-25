@@ -21,7 +21,7 @@ function toggleCardFan() {
 
 function addFanButton() {
     var collectionCard = document.querySelector('#module-collection .ios-card');
-    if (!collectionCard || document.getElementById('fanBtn')) return;
+    if (window.kunCollectionCarousel || !collectionCard || document.getElementById('fanBtn')) return;
     
     var fanBtn = document.createElement('button');
     fanBtn.id = 'fanBtn';

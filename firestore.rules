@@ -256,9 +256,71 @@ service cloud.firestore {
       allow get, list, create, update: if false;
     }
 
+    // Limited Gold Edition. Qualification and activation are server-owned.
+    // The existing editable users/{uid} progress is NOT evidence for issuance.
+    function goldConfig() {
+      return get(/databases/$(database)/documents/kun_limited_config_v1/first).data;
+    }
+    function goldEligible(uid) {
+      let e = get(/databases/$(database)/documents/kun_limited_eligibility_v1/$(uid)).data;
+      return goldConfig().enabled == true && goldConfig().artReady == true &&
+        e.qualified == true && e.revision == goldConfig().revision;
+    }
+    function goldenCount() {
+      return get(/databases/$(database)/documents/kun_limited_counter_v1/first).data.issued;
+    }
+    function goldenNextCount() {
+      return getAfter(/databases/$(database)/documents/kun_limited_counter_v1/first).data.issued;
+    }
+    function goldClaimShape(d) {
+      return d.keys().hasOnly(['series','serial','word','claimedAt','unpacked','engraving']) &&
+        d.series == 'first' && d.serial is int && d.serial >= 1 && d.serial <= 10 &&
+        d.word == 'اقرأ' && d.claimedAt == request.time && d.unpacked == false && d.engraving == '';
+    }
+    match /kun_limited_config_v1/{series} {
+      allow get: if registered() && series == 'first';
+      allow list, write: if false;
+    }
+    match /kun_limited_verified_cards_v1/{uid} {
+      // Only a trusted reward service can certify ordinary card ownership.
+      allow read, write: if false;
+    }
+    match /kun_limited_eligibility_v1/{uid} {
+      allow get: if registered() && owner(uid);
+      allow list, write: if false;
+    }
+    match /kun_limited_counter_v1/{series} {
+      allow get: if registered() && series == 'first';
+      allow update: if registered() && series == 'first' && goldEligible(request.auth.uid) &&
+        request.resource.data.keys().hasOnly(['issued']) && resource.data.issued is int &&
+        request.resource.data.issued is int && request.resource.data.issued == resource.data.issued + 1 &&
+        request.resource.data.issued <= 10 && resource.data.issued >= 0 &&
+        !exists(/databases/$(database)/documents/kun_limited_claims_v1/$(request.auth.uid)) &&
+        goldClaimShape(getAfter(/databases/$(database)/documents/kun_limited_claims_v1/$(request.auth.uid)).data) &&
+        getAfter(/databases/$(database)/documents/kun_limited_claims_v1/$(request.auth.uid)).data.serial == request.resource.data.issued;
+      allow list, create, delete: if false;
+    }
+    match /kun_limited_claims_v1/{uid} {
+      allow get: if registered() && owner(uid);
+      allow create: if registered() && owner(uid) && goldEligible(uid) && goldClaimShape(request.resource.data) &&
+        goldenCount() >= 0 && goldenNextCount() == goldenCount() + 1 && request.resource.data.serial == goldenNextCount();
+      allow update: if registered() && owner(uid) &&
+        ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['unpacked']) &&
+          resource.data.unpacked == false && request.resource.data.unpacked == true) ||
+         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['engraving']) &&
+          resource.data.unpacked == true && resource.data.engraving == '' &&
+          request.resource.data.engraving is string && request.resource.data.engraving.size() >= 1 &&
+          request.resource.data.engraving.size() <= 24 && noEmailText(request.resource.data.engraving)));
+      allow list, delete: if false;
+    }
+    match /kun_limited_art_v1/{part} {
+      allow get: if registered() && exists(/databases/$(database)/documents/kun_limited_claims_v1/$(request.auth.uid));
+      allow list, write: if false;
+    }
+
     // Preserve the deployed fallback elsewhere, but never let it widen private users or the leaderboard.
     match /{collection}/{record}/{nested=**} {
-      allow read, write: if !(collection in ['users','leaderboard','khatm_rooms','khatm_groups','admin_roles','admin_directory','admin_email_index','admin_reward_wallets','admin_reward_log','kun_secret_art_v1','kun_secret_art_access_v1']) &&
+      allow read, write: if !(collection in ['users','leaderboard','khatm_rooms','khatm_groups','admin_roles','admin_directory','admin_email_index','admin_reward_wallets','admin_reward_log','kun_secret_art_v1','kun_secret_art_access_v1','kun_limited_config_v1','kun_limited_eligibility_v1','kun_limited_verified_cards_v1','kun_limited_counter_v1','kun_limited_claims_v1','kun_limited_art_v1']) &&
         signedIn() && request.auth.uid == resource.data.uid;
     }
   }

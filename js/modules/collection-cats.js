@@ -23,7 +23,7 @@
     ['all', 'Все'], ['prophet', 'Пророки'], ['names', '99 Имён'],
     ['battle', 'Битвы'], ['miracle', 'Чудеса'], ['juma', 'Джума'],
     ['sahabi', 'Сподвижники'], ['surah', 'Суры'], ['ramadan', 'Рамадан'],
-    ['rare', 'Редкие'], ['mythic', 'Мифические'], ['achievement', 'Достижения'],
+    ['rare', 'Эпич. и легенд.'], ['rareOnly', 'Редкие'], ['epic', 'Эпические'], ['legendary', 'Легендарные'], ['mythic', 'Мифические'], ['common', 'Обычные'], ['achievement', 'Достижения'],
     ['recent', 'Новые'], ['dupes', 'Дубли'], ['secret', 'Секретные']
   ];
   var teal = { juma: 1, ramadan: 1 };
@@ -32,15 +32,15 @@
     var mod = document.getElementById('module-collection'); if (!mod) return;
     var old = mod.querySelector('.collection-tab'); if (!old) return;
     var row = old.parentElement; if (!row || row.id === 'collectionCats') return;
-    var wrap = document.createElement('div'); wrap.id = 'collectionCats'; wrap.className = 'cc-wrap';
+    var wrap = document.createElement('div'); wrap.id = 'collectionCats'; wrap.className = 'cc-wrap cc-closed';
     var activeTab = (mod.querySelector('.collection-tab.active') || {}).dataset; var cur = (activeTab && activeTab.collection) || 'all';
     wrap.innerHTML =
       '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="catGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7e3a0"/><stop offset="1" stop-color="#c9a04a"/></linearGradient>' +
       '<linearGradient id="catTeal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ff0dc"/><stop offset="1" stop-color="#1fa593"/></linearGradient></defs></svg>' +
-      '<button type="button" class="cc-head" id="ccHead" aria-expanded="true"><span class="cc-head-ic">◈</span><span class="cc-head-t">Категория: <b id="ccCur">Все</b></span><span class="cc-head-arr">▾</span></button>' +
+      '<button type="button" class="cc-head" id="ccHead" aria-expanded="false"><span class="cc-head-ic">◈</span><span class="cc-head-t">Категория: <b id="ccCur">Все</b></span><span class="cc-head-arr">▾</span></button>' +
       '<div class="cc-grid" id="ccGrid">' + CATS.map(function (c) {
         return '<button type="button" class="collection-tab cc-tile' + (teal[c[0]] ? ' cc-teal' : '') + (c[0] === cur ? ' active' : '') + '" data-collection="' + c[0] + '">' +
-          '<span class="cc-ic"><svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true">' + (teal[c[0]] ? ICONS[c[0]].replace(/url\(#catGold\)/g, 'url(#catTeal)') : ICONS[c[0]]) + '</svg></span>' +
+          '<span class="cc-ic"><svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true">' + (teal[c[0]] ? (ICONS[c[0]] || ICONS.rare).replace(/url\(#catGold\)/g, 'url(#catTeal)') : (ICONS[c[0]] || ICONS.rare)) + '</svg></span>' +
           '<b class="cc-name">' + c[1] + '</b><i class="cc-div"></i><small class="cc-cnt" data-cnt="' + c[0] + '"></small></button>';
       }).join('') + '</div>';
     row.parentNode.replaceChild(wrap, row);
@@ -62,7 +62,7 @@
       Object.keys(u.easterEggs || {}).forEach(function (id) { if (u.easterEggs[id]) own.add(id); });
       var vis = all.filter(function (c) { return !secret(c) || own.has(c.id); });
       var pred = {
-        all: function () { return true; }, rare: function (c) { return c.rarity === 'legendary' || c.rarity === 'epic'; }, mythic: function (c) { return c.rarity === 'mythic'; },
+        all: function () { return true; }, rare: function (c) { return c.rarity === 'legendary' || c.rarity === 'epic'; }, mythic: function (c) { return c.rarity === 'mythic'; }, rareOnly: function (c) { return c.rarity === 'rare'; }, epic: function (c) { return c.rarity === 'epic'; }, legendary: function (c) { return c.rarity === 'legendary'; }, common: function (c) { return c.rarity === 'common'; },
         secret: secret, recent: function () { return false; }, dupes: function () { return false; },
         battle: function (c) { return c.type === 'battle' || (c.type === 'chest' && /битв|бадр|ухуд|ров/i.test(c.name || '')); }
       };
