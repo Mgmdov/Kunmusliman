@@ -17,7 +17,7 @@ export function getSolarVisualState(now,context){
  return {phase,altitude:alt,azimuth:solar.azimuth,x:clamp(50+(solar.azimuth-180)*(80/180),6,94),y:clamp(63-alt*.48,8,90),visible:alt>=-.7,glow:clamp((alt+10)/12,0,1)};
 }
 function mount(){
- const d=document,hero=d.querySelector('.em-home-hero');if(!hero)return;
+ const d=document,hero=d.querySelector('.em-home-hero');if(!hero||hero.querySelector('.kun-sun-scene'))return;
  const home=d.getElementById('homeScreen');if(!home)return;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const scene=d.createElement('div');scene.className='kun-sun-scene';scene.hidden=true;scene.setAttribute('aria-hidden','true');
@@ -61,4 +61,9 @@ function mount(){
  reduced.addEventListener('change',()=>{lastKey='';if(granim)granim.stateTransitionSpeed=reduced.matches?1:900;schedule();});
  schedule();
 }
-if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();}
+if(typeof document!=='undefined'){
+ // A deferred ES module executes while readyState is interactive, BEFORE the
+ // classic Emerald DOMContentLoaded boot creates the hero. Try both phases.
+ mount();
+ if(document.readyState!=='complete')document.addEventListener('DOMContentLoaded',mount,{once:true});
+}

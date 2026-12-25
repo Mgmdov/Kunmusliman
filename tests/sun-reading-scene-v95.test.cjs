@@ -43,3 +43,5 @@ test('optional 2.5D uses the unchanged public image and manually painted depth m
  assert.match(source,/ручная карта глубины/);
  assert.equal(scene.clampStrength(65),.65);assert.equal(scene.clampStrength(-1),0);assert.equal(scene.clampStrength(200),1);
 });
+
+test('deferred sun module retries mounting after classic Emerald boot on DOMContentLoaded',()=>{const source=load('js/vendor/sun-scene-v95/source.mjs').toString();assert.match(source,/readyState!==['"]complete['"]/);assert.match(source,/hero\.querySelector\(['"]\.kun-sun-scene['"]\)/);});
