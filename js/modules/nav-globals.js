@@ -241,6 +241,7 @@ function openModule(moduleId) {
     // Historical shortcuts keep working; there is only one canonical screen per section.
     if (moduleId === 'hub-worship') moduleId = 'zikr';
     if (moduleId === 'hub-more') moduleId = 'settings';
+    if (moduleId === 'stars') moduleId = 'hub-rewards';
     if (moduleId === 'pillars-iman' || moduleId === 'pillars-islam') {
         selectFaithTab(moduleId === 'pillars-iman' ? 'iman' : 'islam');
         moduleId = 'faith';
@@ -268,7 +269,6 @@ function openModule(moduleId) {
     if (moduleId === 'prayer') loadSavedLocation();
     if (moduleId === 'juma') { updateKhutbaForFriday(); updateJumaCheckboxesState(); }
     if (moduleId === 'achievements' && typeof renderAchievements === 'function') renderAchievements();
-    if (moduleId === 'stars') { updateStarsUI(); checkDailyTasks(); }
 
     if (moduleId === 'settings' && typeof loadSettingsUI === 'function') loadSettingsUI();
     if (moduleId === 'quran' && typeof displayAyah === 'function') displayAyah(getDailyAyah());

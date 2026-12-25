@@ -948,9 +948,109 @@
 .kun-card-sources a{display:inline-block;color:inherit;text-decoration:underline;text-underline-offset:2px;padding:4px 1px}
 .chest-opening .kun-card-sources,.names-detail-overlay .kun-card-sources,.kun-card-sources:where(#cardStoryOverlay *){color:#f2deb0}
 .juma-detail-overlay .kun-card-sources{color:#543e15}
-.chest-odds-line{font-size:10px;line-height:1.35;display:flex;flex-wrap:wrap;justify-content:center;gap:2px 6px;color:inherit;opacity:.85}
-.chest-odds-line span{white-space:nowrap}
-body.em-design #chestSelectorOverlay .chest-card-select .chest-odds-line{grid-column:2/4;grid-row:4;justify-content:flex-start;align-self:start;padding:2px 0}
+/* Chest contents v87: separate disclosure from the purchase button. The list remains
+   compact, while a native expandable panel shows actual odds from CHEST_TYPES. */
+#chestSelectorOverlay .chest-card-select{cursor:default}
+#chestSelectorOverlay .chest-cost-line{cursor:pointer}
+#chestSelectorOverlay .chest-cost-line:disabled{cursor:default}
+#chestSelectorOverlay .chest-odds-details{
+  --odds-panel:var(--em-panel,#171e19);--odds-ink:var(--em-ink,#f1f1df);
+  --odds-muted:var(--em-quiet,#b6c4b8);--odds-line:var(--em-stroke,#344b3d);
+  --odds-wash:var(--em-wash,#244136);--odds-accent:var(--em-ink,#eddfb6);
+  text-align:left;width:100%;min-width:0;font:500 13px/1.4 system-ui,-apple-system,sans-serif;
+  color:var(--odds-ink);
+}
+#chestSelectorOverlay .chest-odds-trigger{
+  box-sizing:border-box;width:max-content;max-width:100%;min-height:44px;cursor:pointer;
+  border:1px solid var(--odds-line);border-radius:14px;padding:8px 12px;margin:3px 0 2px;
+  display:flex;align-items:center;gap:7px;list-style:none;text-decoration:none!important;
+  color:var(--odds-accent);background:var(--odds-wash);font-weight:750;font-size:12px;
+  touch-action:manipulation;transition:background-color .15s ease,border-color .15s ease;
+}
+#chestSelectorOverlay .chest-odds-trigger::-webkit-details-marker{display:none}
+#chestSelectorOverlay .chest-odds-trigger::marker{content:""}
+#chestSelectorOverlay .chest-odds-trigger::after{content:none!important}
+#chestSelectorOverlay .chest-odds-trigger svg{flex:0 0 auto;display:block}
+#chestSelectorOverlay .chest-odds-trigger span{white-space:nowrap}
+#chestSelectorOverlay .chest-odds-chevron{margin-left:3px;transition:transform .18s ease}
+#chestSelectorOverlay .chest-odds-details[open] .chest-odds-chevron{transform:rotate(180deg)}
+#chestSelectorOverlay .chest-odds-trigger:focus-visible{outline:2px solid var(--em-gold,#c4ab73);outline-offset:2px}
+#chestSelectorOverlay .chest-odds-panel{
+  box-sizing:border-box;margin:8px 0 3px;padding:13px 14px 10px;
+  background:var(--odds-panel);border:1px solid var(--odds-line);border-radius:17px;color:var(--odds-ink);
+}
+#chestSelectorOverlay .chest-odds-heading{
+  display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;
+  margin:0 0 10px;line-height:1.25
+}
+#chestSelectorOverlay .chest-odds-heading strong{font-size:13px;font-weight:800;color:var(--odds-ink)}
+#chestSelectorOverlay .chest-odds-heading small{font-size:11px;font-weight:500;color:var(--odds-muted);white-space:nowrap}
+#chestSelectorOverlay .chest-odds-bar{
+  display:flex;width:100%;height:8px;overflow:hidden;border-radius:20px;margin:0 0 6px;
+  background:var(--odds-line)
+}
+#chestSelectorOverlay .chest-odds-bar i{display:block;flex:0 0 auto;height:100%;background:var(--rarity-dot)}
+#chestSelectorOverlay [data-rarity="common"]{--rarity-dot:#8b9890}
+#chestSelectorOverlay [data-rarity="rare"]{--rarity-dot:#309b73}
+#chestSelectorOverlay [data-rarity="epic"]{--rarity-dot:#9079bd}
+#chestSelectorOverlay [data-rarity="legendary"]{--rarity-dot:#c09846}
+#chestSelectorOverlay [data-rarity="mythic"]{--rarity-dot:#c775a5}
+#chestSelectorOverlay .chest-odds-list{list-style:none;margin:0;padding:0}
+#chestSelectorOverlay .chest-odds-row{
+  display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:center;
+  min-height:34px;margin:0;padding:6px 0;border:0;border-bottom:1px solid var(--odds-line);text-align:left;
+  color:var(--odds-ink);font-weight:600;font-size:13px;line-height:1.3
+}
+#chestSelectorOverlay .chest-odds-row:last-child{border-bottom:0}
+#chestSelectorOverlay .chest-odds-dot{
+  display:block;width:9px;height:9px;border-radius:50%;background:var(--rarity-dot);box-shadow:none;
+}
+#chestSelectorOverlay .chest-odds-percent{font-weight:800;font-size:14px;color:var(--odds-ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+#chestSelectorOverlay .chest-odds-caption{margin:5px 0 0;color:var(--odds-muted);font-size:11px;line-height:1.4}
+body.em-design #chestSelectorOverlay .chest-card-select .chest-odds-details{grid-column:1/-1;grid-row:4;align-self:start}
+body.em-design #chestSelectorOverlay .chest-card-select .chest-odds-trigger{margin-left:calc(clamp(64px,21vw,86px) + 9px)}
+@media(prefers-reduced-motion:reduce){#chestSelectorOverlay .chest-odds-trigger,#chestSelectorOverlay .chest-odds-chevron{transition:none}}
 
-.chest-odds-details{font-size:12px;color:inherit;text-align:left;width:100%}.chest-odds-details summary{cursor:pointer;min-height:32px;display:flex;align-items:center;gap:6px;list-style:none;text-decoration:underline;text-underline-offset:2px}.chest-odds-details summary::after{content:'›';font-size:16px;transition:transform .15s}.chest-odds-details[open] summary::after{transform:rotate(90deg)}.chest-odds-details .chest-odds-line{padding:7px 0;justify-content:flex-start}.chest-cost-line{cursor:pointer}.chest-cost-line:disabled{cursor:default}
-body.em-design #chestSelectorOverlay .chest-card-select .chest-odds-details{grid-column:2/4;grid-row:4;align-self:start;color:var(--em-ink)}
+/* v87 selector navigation and balance: history is no longer part of the chest list. */
+#chestSelectorOverlay [role="tabpanel"][hidden]{display:none!important}
+#chestSelectorOverlay .chest-selector-tabs{position:relative;z-index:1;padding:16px 17px 9px;background:var(--em-paper,#131a16);border-radius:24px 24px 0 0}
+body.em-design:is(.theme-light,.theme-dark) #chestSelectorOverlay .chest-selector-tabs{margin:-21px 0 0}
+body.em-design:is(.theme-light,.theme-dark) #chestSelectorOverlay .chest-selector-content .chest-selector-grid{margin:0 0 8px!important;padding-top:0!important;border-radius:0!important}
+#chestSelectorOverlay .chest-selector-segment{
+ display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--em-panel,#171e19);border:1px solid var(--em-stroke,#344b3d);
+ padding:4px;border-radius:16px
+}
+#chestSelectorOverlay .chest-selector-segment button{
+ min-width:0;min-height:44px;padding:8px;border-radius:12px;border:0;background:transparent;color:var(--em-quiet,#b6c4b8);
+ font:750 14px/1.3 system-ui,-apple-system,sans-serif;touch-action:manipulation;cursor:pointer
+}
+#chestSelectorOverlay .chest-selector-segment button[aria-selected="true"]{background:var(--em-green,#215a45);color:#fff7e3}
+#chestSelectorOverlay .chest-selector-segment button:focus-visible{outline:2px solid var(--em-gold,#c4ab73);outline-offset:1px}
+#chestSelectorOverlay .chest-history-section{margin-top:0}
+body.em-design:is(.theme-light,.theme-dark) #chestSelectorOverlay .chest-selector-header .chest-selector-stars{
+ display:flex;align-items:center;gap:12px;font-family:system-ui,-apple-system,sans-serif!important;
+ border-radius:18px!important;border:1px solid #fff4e656!important;background:#0a342de8!important;
+ padding:10px 14px!important;white-space:nowrap;max-width:100%
+}
+#chestSelectorOverlay .chest-balance-label{font-size:12px;color:#e8efdf;font-weight:650}
+#chestSelectorOverlay .chest-balance-value{font-size:19px;line-height:1.15;color:#fff4d8;font-weight:800;font-variant-numeric:tabular-nums}
+#chestSelectorOverlay .chest-balance-value>span:first-child{color:#e8c883}
+#chestSelectorOverlay [data-chest-model]{isolation:isolate}
+#chestSelectorOverlay [data-chest-model] canvas,#chestSelectorOverlay [data-chest-model] model-viewer{display:block;width:100%;height:100%;max-width:100%;max-height:100%}
+#chestSelectorOverlay .chest-cost-line{min-height:44px;touch-action:manipulation}
+
+/* Insufficient balance stays non-destructive and uses the app's quiet theme. */
+#chestInsufficientStars{
+ box-sizing:border-box;width:min(336px,calc(100vw - 32px));padding:20px;margin:auto;border:1px solid var(--em-stroke,#e0d6c2);
+ border-radius:23px;background:var(--em-panel,#f9f5eb);color:var(--em-ink,#153f34);text-align:center;
+ box-shadow:0 22px 50px #061c1660;font-family:system-ui,-apple-system,sans-serif
+}
+#chestInsufficientStars[open]{position:fixed;inset:0;z-index:9999999}
+#chestInsufficientStars::backdrop{background:#071a15ba}
+#chestInsufficientStars .chest-insufficient-icon{display:grid;place-items:center;width:48px;height:48px;margin:0 auto 12px;background:var(--em-wash,#e5eadb);border-radius:16px;color:var(--em-gold,#aa8138);font-size:24px}
+#chestInsufficientStars h2{font-size:20px;line-height:1.2;margin:0 0 9px;font-weight:800;color:var(--em-ink,#153f34)}
+#chestInsufficientStars p{font-size:13px;line-height:1.55;margin:0 0 16px;color:var(--em-quiet,#5c675d)}
+#chestInsufficientStars button{min-height:44px;width:100%;padding:10px;border:0;border-radius:14px;color:#fff7e3;background:var(--em-green,#215a45);font-size:14px;font-weight:750}
+#chestInsufficientStars button:focus-visible{outline:2px solid var(--em-gold,#c4ab73);outline-offset:2px}
+#chestSelectorOverlay [data-chest-model]{display:grid;place-items:center;min-width:0}
+body.em-design:is(.theme-light,.theme-dark) #chestSelectorOverlay .chest-selector-content [role="tabpanel"][hidden]{display:none!important}

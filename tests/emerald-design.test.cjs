@@ -15,7 +15,7 @@ test('all module routes have a single logical tab',()=>{
  const f=vm.runInNewContext('('+source.match(/function getPrimaryTabForScreen\(id\) \{[\s\S]*?\n\}/)[0]+')');
  const html=fs.readFileSync('index.html','utf8');
  const ids=[...html.matchAll(/class="module-screen[^"]*" id="module-([^"]+)"/g)].map(m=>m[1]);
- assert.equal(ids.length,25); for(const id of ids) assert.ok(['home','hub-quran','azkar','collection','settings'].includes(f(id)),id);
+ assert.equal(ids.length,24); assert.ok(!ids.includes("stars")); for(const id of ids) assert.ok(['home','hub-quran','azkar','collection','settings'].includes(f(id)),id);
  assert.equal(f('zikr'),'home'); assert.equal(f('treasure-vault'),'home');
 });
 test('design assets and logic are offline shell resources',()=>{

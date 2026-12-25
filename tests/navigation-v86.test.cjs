@@ -12,11 +12,12 @@ test('approved seven home rows and unchanged five actual bottom tabs',()=>{
 });
 test('knowledge and progress split history, faith, achievements and army without duplicate collection or rewards',()=>{
  const knowledge=screen('hub-knowledge','hub-progress'),progress=screen('hub-progress','hub-rewards'),rewards=screen('hub-rewards','treasure-vault');
- assert.deepEqual(actions(knowledge),['faith','names','dictionary','prophet-story','battles','quiz']);
+ assert.deepEqual(actions(knowledge),['faith','names','dictionary','quiz','prophet-story','battles']);
  assert.deepEqual(actions(progress),['achievements','army']);
  assert.match(progress,/openPremiumProgress\(\)/);assert.match(progress,/openLeaderboard\(\)/);
  for(const f of ['openTreasureVault','openChestRoll','openFathWheel'])assert.ok(rewards.includes(f+'()'));
- assert.ok(rewards.includes("openModule('stars')"));
+ assert.ok(!rewards.includes("openModule('stars')"));
+ assert.match(knowledge,/Основы и обучение[\s\S]*Викторина[\s\S]*<h3[^>]*>История<\/h3>[\s\S]*Жизнь Пророка/);
 });
 test('tasbih lives in the zikr header; calendar in prayer; tutorials and backup in settings',()=>{
  assert.match(html,/id="navTasbihBtn"[^>]*onclick="openModule\('tasbih'\)"/);
@@ -40,3 +41,5 @@ test('tutorial preserves first-run key, has four illustrated steps and is replay
  assert.match(welcome,/kunmusliman_onboarding_v1/);assert.match(welcome,/window.openKunmuslimanTutorial/);assert.equal([...welcome.matchAll(/\{art:'/g)].length,4);
  assert.ok(welcome.includes('Настройки'));assert.doesNotMatch(welcome,/«Ещё»|«Ибадат»/);
 });
+
+test('retired stars screen and streak badges are absent; old route redirects without discarding reward logic',()=>{assert.doesNotMatch(html,/id="module-stars"|id="badge(?:7|30|100|365)"|Бейджи за серию/);assert.match(source,/moduleId === 'stars'\) moduleId = 'hub-rewards'/);assert.match(fs.readFileSync('js/modules/daily-tasks.js','utf8'),/window\.kunMarkActivity/);});

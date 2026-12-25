@@ -350,16 +350,7 @@ function checkDailyTasks() {
     if (g) g.innerHTML = `<div style="background:${m?'#E8F5E9':'#F2F2F7'};padding:12px;border-radius:12px;display:flex;justify-content:space-between;"><span>🌅 Утренние азкары</span><span>${m?'✅':'⏳'}</span></div><div style="background:${e?'#E8F5E9':'#F2F2F7'};padding:12px;border-radius:12px;display:flex;justify-content:space-between;"><span>🌙 Вечерние азкары</span><span>${e?'✅':'⏳'}</span></div><div style="background:${q?'#E8F5E9':'#F2F2F7'};padding:12px;border-radius:12px;display:flex;justify-content:space-between;"><span>📖 1+ страница</span><span>${q?'✅':'⏳'}</span></div><div style="background:${z?'#E8F5E9':'#F2F2F7'};padding:12px;border-radius:12px;display:flex;justify-content:space-between;"><span>🔢 100+ зикров</span><span>${z?'✅':'⏳'}</span></div>`;
 }
 
-function updateStreakBadges() {
-    const streak = getStreak();
-    document.getElementById('badge7').style.opacity = streak >= 7 ? 1 : 0.5;
-    document.getElementById('badge30').style.opacity = streak >= 30 ? 1 : 0.5;
-    document.getElementById('badge100').style.opacity = streak >= 100 ? 1 : 0.5;
-    document.getElementById('badge365').style.opacity = streak >= 365 ? 1 : 0.5;
-}
-
 document.getElementById('achievementFilter')?.addEventListener('change', renderAchievements);
-document.getElementById('showGoldCardsBtn')?.addEventListener('click', () => { openModule('collection'); setTimeout(() => document.querySelector('[data-collection="rare"]')?.click(), 100); });
 
-setInterval(() => { checkAllAchievements(); checkDailyTasks(); updateStreakBadges(); }, 5000);
-setTimeout(() => { updateStarsUI(); checkDailyTasks(); renderAchievements(); updateStreakBadges(); }, 500);
+setInterval(() => { checkAllAchievements(); checkDailyTasks(); }, 5000);
+setTimeout(() => { updateStarsUI(); checkDailyTasks(); renderAchievements(); }, 500);

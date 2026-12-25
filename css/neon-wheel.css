@@ -104,3 +104,29 @@ body.theme-dark #fathWheelOverlay,body[class*="theme-"]:not(.theme-light) #fathW
  #fathWheelOverlay{transition:none}
  #fathWheelOverlay .fath-btn-primary,#fathWheelOverlay .fath-btn-disabled{transition:none}
 }
+
+/* v87: probabilities and history are available on demand, rather than filling the main wheel. */
+#fathWheelOverlay [hidden]{display:none!important}
+#fathWheelOverlay .fath-overlay-header{grid-template-columns:70px minmax(0,1fr) 70px}
+#fathWheelOverlay .fath-history-control{
+ box-sizing:border-box;width:70px;min-height:44px;padding:7px 3px;border:1px solid var(--fath-line);border-radius:12px;
+ background:var(--fath-panel);color:var(--fath-ink);font:750 12px/1.2 system-ui,-apple-system,sans-serif;
+ cursor:pointer;touch-action:manipulation
+}
+#fathWheelOverlay .fath-history-control[aria-expanded="true"]{background:var(--fath-wash)}
+#fathWheelOverlay .fath-odds-fold{max-width:400px;width:100%;margin:0 auto 12px;color:var(--fath-ink)}
+#fathWheelOverlay .fath-odds-trigger{
+ box-sizing:border-box;width:max-content;max-width:100%;min-height:44px;display:flex;gap:8px;align-items:center;list-style:none;
+ margin:auto;padding:8px 13px;border:1px solid var(--fath-line);border-radius:14px;background:var(--fath-panel);color:var(--fath-ink);
+ font:750 13px/1.3 system-ui,-apple-system,sans-serif;cursor:pointer;touch-action:manipulation;text-decoration:none
+}
+#fathWheelOverlay .fath-odds-trigger::-webkit-details-marker{display:none}
+#fathWheelOverlay .fath-odds-trigger::marker{content:""}
+#fathWheelOverlay .fath-odds-trigger svg{flex:0 0 auto}
+#fathWheelOverlay .fath-odds-chevron{transition:transform .18s ease}
+#fathWheelOverlay .fath-odds-fold[open] .fath-odds-chevron{transform:rotate(180deg)}
+#fathWheelOverlay .fath-odds-fold .fath-odds{margin:9px auto 0}
+#fathWheelOverlay #fathHistoryPanel{margin:18px auto}
+#fathWheelOverlay #fathHistoryPanel .fath-history-list{max-height:none;overflow:visible}
+@media(max-width:350px){#fathWheelOverlay .fath-overlay-header{grid-template-columns:60px minmax(0,1fr) 60px;gap:6px}#fathWheelOverlay .fath-history-control{width:60px;font-size:11px}#fathWheelOverlay .overlay-title{font-size:18px}}
+@media(prefers-reduced-motion:reduce){#fathWheelOverlay .fath-odds-chevron{transition:none}}

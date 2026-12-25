@@ -17,7 +17,8 @@ window.openFathWheel = function() {
   overlay.innerHTML = `
     <div class="fath-bg"></div>
     <div class="fath-content">
-      <div class="overlay-header fath-overlay-header"><button type="button" class="overlay-back-btn" aria-label="Назад" onclick="closeFathWheel()"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span id="fathTitle" class="overlay-title">Колесо Фатх</span><span aria-hidden="true"></span></div>
+      <div class="overlay-header fath-overlay-header"><button type="button" class="overlay-back-btn" aria-label="Назад" onclick="window.fathBack()"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span id="fathTitle" class="overlay-title">Колесо Фатх</span><button type="button" id="fathHistoryControl" class="fath-history-control" aria-expanded="false" aria-controls="fathHistoryPanel" onclick="window.switchFathHistory(document.getElementById('fathHistoryPanel').hidden)">История</button></div>
+      <div id="fathMainPanel">
       <div class="fath-intro">
         <div class="nw-stars"><span class="fath-balance-label">Ваш баланс</span><span class="fath-balance-value"><span aria-hidden="true">★</span> <span id="fathStars">0</span></span></div>
         <div class="fath-message" id="fathMessage" role="status" aria-live="polite"></div>
@@ -27,16 +28,35 @@ window.openFathWheel = function() {
         <div class="nw-rotator" id="fathWheelRotator">${renderFathWheel(currentSpin?.prizes || window.fathPrizes(fathMode().mode))}</div>
         <div class="nw-center"><span>فتح</span><small>ФАТХ</small></div>
       </div>
-      <div id="fathOdds" class="fath-odds" aria-live="polite"></div>
+      <details class="fath-odds-fold">
+        <summary class="fath-odds-trigger"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="12" cy="12" r="9.25"/><path d="M12 11v5M12 7.5h.01"/></svg><span>Шансы выпадения</span><svg class="fath-odds-chevron" width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+        <div id="fathOdds" class="fath-odds" aria-live="polite"></div>
+      </details>
       <div class="fath-actions" id="fathActions"></div>
-      <div class="fath-history-section">
-        <div class="fath-history-title">Последние выигрыши</div>
-        <div class="fath-history-list" id="fathHistoryList">${window.renderRewardsHistoryHTML('wheel')}</div>
       </div>
+      <section id="fathHistoryPanel" class="fath-history-section" aria-labelledby="fathHistoryTitle" hidden>
+        <div class="fath-history-title" id="fathHistoryTitle">История вращений</div>
+        <div class="fath-history-list" id="fathHistoryList">${window.renderRewardsHistoryHTML('wheel')}</div>
+      </section>
     </div>`;
   document.body.appendChild(overlay);
   refreshFathUI();
   requestAnimationFrame(() => overlay.classList.add('active'));
+};
+
+// Separate view only; no spend or eligibility logic is attached to the history control.
+window.switchFathHistory = function(show) {
+  const main=document.getElementById('fathMainPanel'),history=document.getElementById('fathHistoryPanel'),button=document.getElementById('fathHistoryControl');
+  if(!main||!history||!button)return;
+  main.hidden=!!show;history.hidden=!show;
+  button.setAttribute('aria-expanded',String(!!show));button.textContent=show?'Колесо':'История';
+  if(show){const list=document.getElementById('fathHistoryList');if(list)list.innerHTML=window.renderRewardsHistoryHTML('wheel');}
+  const overlay=document.getElementById('fathWheelOverlay');if(overlay)overlay.scrollTop=0;
+};
+window.fathBack=function(){
+  const history=document.getElementById('fathHistoryPanel');
+  if(history&&!history.hidden)window.switchFathHistory(false);
+  else window.closeFathWheel();
 };
 
 // Состояние кнопки: бесплатный → бонусный → платный (с дневным лимитом)
