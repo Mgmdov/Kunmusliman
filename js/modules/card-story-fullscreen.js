@@ -21,7 +21,7 @@
     var card = allCards.find(function(c) { return c.id === id; });
     card = window.kunVerifiedCard?.(card || {id:id}) || card;
     
-    if(card?.rarity==='mythic' && typeof window.showChestCardDetail==='function'){window.showChestCardDetail(id);return;}
+    if(card&&(card.rarity==='mythic'||/^ee_/.test(card.id)||card.id==='p24'||card.id==='prophet_story'||card.secret===true) && typeof window.showChestCardDetail==='function'){window.showChestCardDetail(id);return;}
     var type = (card && card.type) || 'default';
     var rarity = (card && card.rarity) || 'common';
     var title = (card && card.title) || '';

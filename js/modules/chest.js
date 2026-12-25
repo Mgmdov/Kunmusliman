@@ -114,6 +114,7 @@ function showChestSelector() {
   `;
 
   document.body.appendChild(overlay);
+  window.kunChestViewerSelector?.(overlay);
   const segment=overlay.querySelector?.('.chest-selector-segment');
   segment?.addEventListener('keydown',e=>{
     if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
@@ -154,6 +155,7 @@ window.closeChestSelector = function() {
   document.body.style.width = '';
   const overlay = document.getElementById('chestSelectorOverlay');
   if (overlay) {
+    window.kunChestViewerStop?.(overlay);
     overlay.classList.add('closing');
     setTimeout(() => overlay.remove(), 300);
   }
@@ -243,7 +245,8 @@ window.openChestOfType = function(typeId) {
     chestType: type.name
   });
 
-  // Показать анимацию открытия
+  // Показать анимацию открытия (после начисления и истории).
+  window.kunHaptic98?.('success');
   showChestOpening(card, type, isDuplicate, userChest[card.id].count, {receipt:true});
   if (typeof window.kunQueueReward==='function') window.checkAllAchievements?.();
 };
@@ -288,6 +291,7 @@ function showChestOpening(card, chestType, isDuplicate = false, ownedCount = 1, 
   `;
 
   document.body.appendChild(overlay);
+  if(visualOptions.receipt===true&&!reduceMotion){window.kunChestViewerOpening?.(overlay,chestType.id);window.kunRiveRewardPreload?.(card,{receipt:true});}
   requestAnimationFrame(() => overlay.classList.add('active'));
 
   // Local to this overlay: a stale timer must never reveal into another opening.
@@ -324,6 +328,7 @@ function showChestOpening(card, chestType, isDuplicate = false, ownedCount = 1, 
       window.kunMythicConsume?.(card.id); window.kunMythicMount?.(overlay,card,{receipt:visualOptions.receipt===true,from});
     }
     else window.kunRarityMount?.(overlay,card,{receipt:visualOptions.receipt===true});
+    if(visualOptions.receipt===true)window.kunRiveRewardMount?.(overlay,card,{receipt:true});
   };
   if (reduceMotion) {
     overlay.classList.add('chest-reduced-motion');
@@ -373,6 +378,8 @@ window.animateTreasureChestReveal = function(type, rewards, onReveal) {
       </div>
     </div>`;
   document.body.appendChild(overlay);
+  window.kunChestViewerOpening?.(overlay,type);
+  window.kunHaptic98?.('success');
   requestAnimationFrame(() => { if (overlay.isConnected) overlay.classList.add('active'); });
   runChestOpeningMotion(
     () => overlay.isConnected ? overlay.querySelector('.chest-opening-stage') : null,
@@ -391,6 +398,9 @@ function chestOddsLabel(chestType, rarity) {
 window.closeChestOpening = function() {
   const overlay = document.getElementById('chestOpeningOverlay');
   if (overlay) {
+    window.kunChestViewerStop?.(overlay);
+    window.kunCardRendererStop?.(overlay);
+    window.kunRiveRewardStop?.(overlay);
     window.kunMythicStop?.(overlay);
     window.kunRarityStop?.(overlay);
     window.kunCollectionMotionClose?.(overlay);
@@ -577,7 +587,7 @@ window.showChestCardDetail = function(cardId, visualOptions = {}) {
     mythic:{bg:'radial-gradient(ellipse at center,#2a1048 0%,#0a0218 70%,#000 100%)',accent:'#c060ff',label:'МИФИЧЕСКАЯ'}
   }[rarity]);
   const visual = {...card, rarity, title:detailTitle, arabic:collectionCardArabic(card)};
-  const old = document.getElementById('chestOpeningOverlay'); if (old) { window.kunMythicStop?.(old); window.kunRarityStop?.(old); old.remove(); }
+  const old = document.getElementById('chestOpeningOverlay'); if (old) { window.kunCardRendererStop?.(old); window.kunRiveRewardStop?.(old); window.kunMythicStop?.(old); window.kunRarityStop?.(old); old.remove(); }
   const overlay = document.createElement('div');
   overlay.id = 'chestOpeningOverlay'; overlay.className = `chest-opening rarity-${rarity}`;
   overlay.innerHTML = `
@@ -595,10 +605,12 @@ window.showChestCardDetail = function(cardId, visualOptions = {}) {
       <div class="chest-card-actions"><button class="chest-btn-secondary" onclick="closeChestOpening()">Закрыть</button></div>
     </div></div>`;
   document.body.appendChild(overlay);
-  window.kunCollectionMotionOpen?.(overlay,visualOptions.source,cardId,rarity,visualOptions.reward);
   requestAnimationFrame(() => overlay.classList.add('active'));
+  if(!visualOptions.reward&&window.kunCardRendererMount?.(overlay,card)){window.kunMythicConsume?.(card.id);return;}
+  window.kunCollectionMotionOpen?.(overlay,visualOptions.source,cardId,rarity,visualOptions.reward);
   if (rarity==='mythic') { window.kunMythicConsume?.(card.id); window.kunMythicMount?.(overlay,card,{receipt:visualOptions.reward===true}); }
   else window.kunRarityMount?.(overlay,card,{receipt:false});
+  if(visualOptions.reward===true){window.kunRiveRewardMount?.(overlay,card,{receipt:true});window.kunHaptic98?.('success');}
 };
 
 window.showChestCardLocked = function(cardId) {

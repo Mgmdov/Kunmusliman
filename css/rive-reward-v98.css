@@ -1,0 +1,9 @@
+/* Receipt-only ornamental layer: the underlying real card stays intact and clickable. */
+.kr98-rive-holder{position:relative}
+.kr98-rive-halo{position:absolute;z-index:5;pointer-events:none;display:block;left:50%;top:50%;width:132%;aspect-ratio:360/440;transform:translate(-50%,-50%);opacity:0;isolation:isolate}
+.kr98-rive-halo canvas{display:block;width:100%;height:100%;pointer-events:none}
+.kr98-rive-halo[data-visual=rive]{animation:kr98-rive-fade 1.26s linear both}
+.kr98-rive-halo[data-visual=fallback]{border:1px solid #f5d89480;border-radius:48%;box-shadow:0 0 24px #e4bc6055,inset 0 0 12px #f4d18c26;background:radial-gradient(ellipse at center,transparent 58%,#eac97018 73%,transparent 79%);animation:kr98-rive-fallback .85s ease-out both}
+@keyframes kr98-rive-fade{0%{opacity:0}10%,72%{opacity:.86}100%{opacity:0}}
+@keyframes kr98-rive-fallback{0%{opacity:0;transform:translate(-50%,-50%) scale(.9)}28%{opacity:.7}100%{opacity:0;transform:translate(-50%,-50%) scale(1.05)}}
+@media(prefers-reduced-motion:reduce){.kr98-rive-halo{display:none!important;animation:none!important}}
