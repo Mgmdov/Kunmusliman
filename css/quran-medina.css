@@ -71,3 +71,13 @@
 #qrOverlay .qr-ay.qr-precise-word.playing{color:inherit!important;background:none!important;box-shadow:none!important;text-decoration:none!important}
 #qrOverlay .qr-ay.qr-precise-word.playing .qr-end{color:inherit!important}
 #qrOverlay .qr-word-follow{color:inherit!important}
+/* v94: the reading theme is independent of the app/system theme.
+   Legacy body.theme-dark span/div/p rules otherwise paint Madina words nearly
+   white even when the reader explicitly uses light paper. Keep each page
+   opaque while the Android compositor clips/turns the preloaded leaves. */
+body #qrOverlay[data-reader-theme][data-reader-color]{color:var(--qr-fg)!important;background:var(--qr-bg)!important}
+body #qrOverlay[data-reader-theme="light"]{color-scheme:only light}
+body #qrOverlay[data-reader-theme="dark"]{color-scheme:only dark}
+#qrOverlay[data-reader-theme] :is(.qr-medina-stage,.qr-medina-track,.qr-medina-panel){background:var(--qr-bg)!important}
+body #qrOverlay[data-reader-theme] .qr-medina-fit :is(quran-madina-html,.qr-medina-flow){color:var(--qr-ink,var(--qr-ayah))!important}
+body #qrOverlay[data-reader-theme] .qr-medina-fit :is(quran-madina-html *,.qr-medina-flow .qr-flow,.qr-medina-flow .qr-ay,.qr-medina-flow .qr-ay *){color:inherit!important}

@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="kun-release" content="93">
+    <meta name="kun-release" content="94">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, shrink-to-fit=no">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -26,22 +26,22 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
     <!-- Стили (вынесены в отдельные файлы) -->
-    <link rel="stylesheet" href="css/main.css?rev=93">
-    <link rel="stylesheet" href="css/animations.css?v=nav2&rev=93">
-    <link rel="stylesheet" href="css/themes.css?rev=93">
-    <link rel="stylesheet" href="css/cards.css?rev=93">
-    <link rel="stylesheet" href="css/chest-wheel.css?v=card-facts1&rev=93">
-    <link rel="stylesheet" href="css/chest-models.css?rev=93">
-    <link rel="stylesheet" href="css/juma-cards.css?rev=93">
-    <link rel="stylesheet" href="css/names-cards.css?rev=93">
-    <link rel="stylesheet" href="css/theme-fixes.css?rev=93">
-    <link rel="stylesheet" href="css/v26-polish.css?rev=93">
-    <link rel="stylesheet" href="css/army-campaign.css?rev=93">
-    <link rel="stylesheet" href="css/army-v2.css?rev=93">
-    <link rel="stylesheet" href="css/quran-reader.css?rev=93">
-    <link rel="stylesheet" href="css/iphone-premium.css?rev=93">
-    <link rel="stylesheet" href="css/achievements-v19.css?rev=93">
-    <link rel="stylesheet" href="css/premium-v20.css?rev=93">
+    <link rel="stylesheet" href="css/main.css?rev=94">
+    <link rel="stylesheet" href="css/animations.css?v=nav2&rev=94">
+    <link rel="stylesheet" href="css/themes.css?rev=94">
+    <link rel="stylesheet" href="css/cards.css?rev=94">
+    <link rel="stylesheet" href="css/chest-wheel.css?v=card-facts1&rev=94">
+    <link rel="stylesheet" href="css/chest-models.css?rev=94">
+    <link rel="stylesheet" href="css/juma-cards.css?rev=94">
+    <link rel="stylesheet" href="css/names-cards.css?rev=94">
+    <link rel="stylesheet" href="css/theme-fixes.css?rev=94">
+    <link rel="stylesheet" href="css/v26-polish.css?rev=94">
+    <link rel="stylesheet" href="css/army-campaign.css?rev=94">
+    <link rel="stylesheet" href="css/army-v2.css?rev=94">
+    <link rel="stylesheet" href="css/quran-reader.css?rev=94">
+    <link rel="stylesheet" href="css/iphone-premium.css?rev=94">
+    <link rel="stylesheet" href="css/achievements-v19.css?rev=94">
+    <link rel="stylesheet" href="css/premium-v20.css?rev=94">
 <style>
 .home-juma-widget{display:none!important}.premium-day-chip{width:100%;display:flex;align-items:center;gap:10px;margin:10px 0 16px;padding:10px 13px;border:1px solid rgba(211,174,91,.22);border-radius:15px;background:linear-gradient(110deg,rgba(30,47,38,.92),rgba(30,25,18,.92));color:#ead9ad;text-align:left;box-shadow:0 5px 18px rgba(0,0,0,.12)}.day-chip-icon{font-size:19px}.premium-day-chip>span:nth-child(2){display:flex;flex:1;flex-direction:column;gap:2px}.premium-day-chip b{font-size:12px}.premium-day-chip small{font-size:10px;color:rgba(234,217,173,.68);white-space:normal}.day-chip-stars{font-size:11px;white-space:nowrap}.kun-welcome{position:fixed;inset:0;z-index:100000;background:rgba(5,9,7,.94);backdrop-filter:blur(18px);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}.kun-welcome-card{width:min(100%,460px);max-height:92dvh;overflow:auto;padding:24px 20px;border:1px solid rgba(218,181,100,.32);border-radius:25px;background:linear-gradient(155deg,#17251e,#17130e);color:#f2e8d2;text-align:center;box-shadow:0 20px 70px #0009}.welcome-crescent{font-size:30px;color:#d8b66d}.welcome-bismillah{font-family:'Amiri',serif;font-size:27px;color:#e5c77f;margin:8px 0 14px}.kun-welcome h2{font-size:19px;line-height:1.4;margin:0 0 8px}.kun-welcome p{font-size:12px;line-height:1.6;color:#c7bda9}.welcome-lead{color:#e5c77f!important;font-size:14px!important}.welcome-list{display:grid;gap:10px;text-align:left;margin:18px 0}.welcome-list>div{display:flex;gap:11px;padding:11px;border-radius:13px;background:rgba(255,255,255,.045);font-size:19px}.welcome-list span{display:flex;flex-direction:column;gap:3px}.welcome-list b{font-size:12px;color:#e7d3a6}.welcome-list small{font-size:10px;line-height:1.45;color:#bdb4a4}.kun-welcome .welcome-note{font-size:10px;color:#a99d88}.kun-welcome button{width:100%;padding:14px;border:0;border-radius:14px;background:linear-gradient(100deg,#c49a4d,#e4c77e);color:#211a0e;font-weight:800;font-size:14px}
 
@@ -78,26 +78,26 @@
 }
 </style>
 
-    <link rel="stylesheet" href="css/app-background.css?rev=93">
-    <link rel="stylesheet" href="css/v46-ui.css?v=settings2&rev=93">
-    <link rel="stylesheet" href="css/neon-wheel.css?rev=93">
-    <link rel="stylesheet" href="css/ramadan.css?rev=93">
-    <link rel="stylesheet" href="css/fluid-interface.css?v=fluid2&rev=93">
-<link rel="stylesheet" href="css/emerald-art.css?v=emerald2&rev=93">
-<link rel="stylesheet" href="css/emerald-mountains.css?v=prayer86&rev=93">
-<link rel="stylesheet" href="css/open-ui-menu.css?v=menu84&rev=93">
-<link rel="stylesheet" href="css/navigation-v86.css?v=nav86&rev=93">
-<link rel="stylesheet" href="css/zikr-pager.css?v=zikr86&rev=93">
-<link rel="stylesheet" href="css/sira-periods.css?rev=93">
-<link rel="stylesheet" href="css/battle-history.css?rev=93">
-    <link rel="stylesheet" href="css/quran-player.css?v=player81&rev=93">
-    <link rel="stylesheet" href="css/quran-inside.css?v=reader85&rev=93">
-    <link rel="stylesheet" href="css/quran-chechen-reciters.css?v=chechen1&rev=93">
-    <link rel="stylesheet" href="css/quran-sajda.css?v=reader85&rev=93">
-    <link rel="stylesheet" href="css/quran-medina.css?rev=93">
-    <link rel="stylesheet" href="css/liquid-glass.css?rev=93">
-    <script src="js/modules/liquid-glass.js?rev=93"></script>
-    <link rel="stylesheet" href="css/guest-warning.css?rev=93">
+    <link rel="stylesheet" href="css/app-background.css?rev=94">
+    <link rel="stylesheet" href="css/v46-ui.css?v=settings2&rev=94">
+    <link rel="stylesheet" href="css/neon-wheel.css?rev=94">
+    <link rel="stylesheet" href="css/ramadan.css?rev=94">
+    <link rel="stylesheet" href="css/fluid-interface.css?v=fluid2&rev=94">
+<link rel="stylesheet" href="css/emerald-art.css?v=emerald2&rev=94">
+<link rel="stylesheet" href="css/emerald-mountains.css?v=prayer86&rev=94">
+<link rel="stylesheet" href="css/open-ui-menu.css?v=menu84&rev=94">
+<link rel="stylesheet" href="css/navigation-v86.css?v=nav86&rev=94">
+<link rel="stylesheet" href="css/zikr-pager.css?v=zikr86&rev=94">
+<link rel="stylesheet" href="css/sira-periods.css?rev=94">
+<link rel="stylesheet" href="css/battle-history.css?rev=94">
+    <link rel="stylesheet" href="css/quran-player.css?v=player81&rev=94">
+    <link rel="stylesheet" href="css/quran-inside.css?v=reader85&rev=94">
+    <link rel="stylesheet" href="css/quran-chechen-reciters.css?v=chechen1&rev=94">
+    <link rel="stylesheet" href="css/quran-sajda.css?v=reader85&rev=94">
+    <link rel="stylesheet" href="css/quran-medina.css?rev=94">
+    <link rel="stylesheet" href="css/liquid-glass.css?rev=94">
+    <script src="js/modules/liquid-glass.js?rev=94"></script>
+    <link rel="stylesheet" href="css/guest-warning.css?rev=94">
 </head>
 <body>
 <div id="kunEntryGate" class="kun-entry-gate" aria-modal="true" role="dialog" aria-labelledby="kunEntryTitle" style="display:none">
@@ -372,56 +372,56 @@
         <button onclick="toggleQuranBookmarks()" style="margin-top:12px;width:100%;background:rgba(255,255,255,0.1);color:#FFF;border:none;padding:14px;border-radius:14px;">Закрыть</button>
     </div>
 
-<link rel="stylesheet" href="css/reward-sequence.css?v=reward-flow1&rev=93">
-<link rel="stylesheet" href="css/mythic-motion.css?v=mythic80&rev=93">
-<script src="js/modules/mythic-motion.js?v=mythic80&rev=93"></script>
-<script src="js/modules/reward-sequence.js?v=reward-flow1&rev=93"></script>
-<script src="js/modules/rewards-core.js?v=reward-flow1&rev=93"></script>
+<link rel="stylesheet" href="css/reward-sequence.css?v=reward-flow1&rev=94">
+<link rel="stylesheet" href="css/mythic-motion.css?v=mythic80&rev=94">
+<script src="js/modules/mythic-motion.js?v=mythic80&rev=94"></script>
+<script src="js/modules/reward-sequence.js?v=reward-flow1&rev=94"></script>
+<script src="js/modules/rewards-core.js?v=reward-flow1&rev=94"></script>
 </div> <!-- .app-container -->
 
 <!-- ========== СКРИПТ FIREBASE И ОСНОВНЫЕ ДАННЫЕ ========== -->
-<script src="js/modules/card-facts.js?v=card-facts1&rev=93"></script>
-<script src="js/modules/battles-data.js?rev=93"></script>
-<script src="js/app.js?v=mythic80&rev=93"></script>
+<script src="js/modules/card-facts.js?v=card-facts1&rev=94"></script>
+<script src="js/modules/battles-data.js?rev=94"></script>
+<script src="js/app.js?v=mythic80&rev=94"></script>
 
 <!-- ===== СУНДУК + КОЛЕСО ФАТХ (этап 2) ===== -->
-<script src="js/modules/chest-cards-data.js?v=card-facts1&rev=93"></script>
-<script src="js/modules/fath-wheel-data.js?rev=93"></script>
-<script src="js/modules/rewards-history.js?rev=93"></script>
-<link rel="stylesheet" href="css/collection-illustrations.css?v=collection-art-preview1&rev=93">
-<script src="js/modules/collection-illustrations.js?v=collection-art-preview1&rev=93"></script>
-<script src="js/modules/collection-motion.js?v=menu84&rev=93"></script>
-<script src="js/modules/chest-models.js?rev=93"></script>
-<script src="js/modules/chest.js?v=menu84&rev=93"></script>
-<script src="js/modules/fath-wheel.js?rev=93"></script>
-<script src="js/modules/chest-collection.js?rev=93"></script>
-<script src="js/modules/juma-cards.js?v=card-facts1&rev=93"></script>
-<script src="js/modules/daily-tasks.js?v=reward-flow1&rev=93"></script>
-<script src="js/modules/anti-cheat.js?rev=93"></script>
-<script src="js/modules/names-cards.js?v=card-facts1&rev=93"></script>
-<script src="js/modules/tasbih-counter.js?rev=93"></script>
-<script src="js/modules/easter-eggs.js?v=mythic80&rev=93"></script>
-<script src="js/modules/qa.js?v=fluid1&rev=93"></script>
-<script src="js/modules/juma-tracking.js?rev=93"></script>
-<script src="js/modules/activity.js?rev=93"></script>
-<script src="js/modules/settings-overlays.js?rev=93"></script>
-<script src="js/modules/fasting-calendar.js?rev=93"></script>
-<script src="js/modules/weekly-tasks.js?rev=93"></script>
-<script src="js/modules/treasure-vault.js?v=mythic80&rev=93"></script>
-<script src="js/modules/card-story-fullscreen.js?v=mythic80&rev=93"></script>
-<script src="js/modules/quran-chechen-reciters.js?v=chechen1&rev=93"></script>
-<script src="js/vendor/madina-lib/dist/quran-madina-html.js?rev=93" data-cdn="./js/vendor/madina-lib/" data-layout="1405H" data-font-size="20"></script>
-<script src="js/modules/quran-word-timings.js?rev=93"></script>
-<script src="js/modules/quran-reader.js?v=reader85&rev=93"></script>
-<script src="js/modules/nickname.js?v=settings2&rev=93"></script>
-<script src="js/modules/card-share.js?v=mythic80&rev=93"></script>
-<script src="js/modules/swipe-back.js?v=nav78&rev=93"></script>
-<script src="js/modules/leaderboard.js?v=rosary79&rev=93"></script>
-<script src="js/modules/friends.js?v=safe-ui1&rev=93"></script>
-<script src="js/modules/duplicates.js?rev=93"></script>
-    <script src="js/modules/group-khatm.js?rev=93"></script>
-<link rel="stylesheet" href="css/companion-stories.css?v=companion1&rev=93">
-<script src="js/modules/companion-stories.js?v=card-facts1&rev=93"></script>
+<script src="js/modules/chest-cards-data.js?v=card-facts1&rev=94"></script>
+<script src="js/modules/fath-wheel-data.js?rev=94"></script>
+<script src="js/modules/rewards-history.js?rev=94"></script>
+<link rel="stylesheet" href="css/collection-illustrations.css?v=collection-art-preview1&rev=94">
+<script src="js/modules/collection-illustrations.js?v=collection-art-preview1&rev=94"></script>
+<script src="js/modules/collection-motion.js?v=menu84&rev=94"></script>
+<script src="js/modules/chest-models.js?rev=94"></script>
+<script src="js/modules/chest.js?v=menu84&rev=94"></script>
+<script src="js/modules/fath-wheel.js?rev=94"></script>
+<script src="js/modules/chest-collection.js?rev=94"></script>
+<script src="js/modules/juma-cards.js?v=card-facts1&rev=94"></script>
+<script src="js/modules/daily-tasks.js?v=reward-flow1&rev=94"></script>
+<script src="js/modules/anti-cheat.js?rev=94"></script>
+<script src="js/modules/names-cards.js?v=card-facts1&rev=94"></script>
+<script src="js/modules/tasbih-counter.js?rev=94"></script>
+<script src="js/modules/easter-eggs.js?v=mythic80&rev=94"></script>
+<script src="js/modules/qa.js?v=fluid1&rev=94"></script>
+<script src="js/modules/juma-tracking.js?rev=94"></script>
+<script src="js/modules/activity.js?rev=94"></script>
+<script src="js/modules/settings-overlays.js?rev=94"></script>
+<script src="js/modules/fasting-calendar.js?rev=94"></script>
+<script src="js/modules/weekly-tasks.js?rev=94"></script>
+<script src="js/modules/treasure-vault.js?v=mythic80&rev=94"></script>
+<script src="js/modules/card-story-fullscreen.js?v=mythic80&rev=94"></script>
+<script src="js/modules/quran-chechen-reciters.js?v=chechen1&rev=94"></script>
+<script src="js/vendor/madina-lib/dist/quran-madina-html.js?rev=94" data-cdn="./js/vendor/madina-lib/" data-layout="1405H" data-font-size="20"></script>
+<script src="js/modules/quran-word-timings.js?rev=94"></script>
+<script src="js/modules/quran-reader.js?v=reader85&rev=94"></script>
+<script src="js/modules/nickname.js?v=settings2&rev=94"></script>
+<script src="js/modules/card-share.js?v=mythic80&rev=94"></script>
+<script src="js/modules/swipe-back.js?v=nav78&rev=94"></script>
+<script src="js/modules/leaderboard.js?v=rosary79&rev=94"></script>
+<script src="js/modules/friends.js?v=safe-ui1&rev=94"></script>
+<script src="js/modules/duplicates.js?rev=94"></script>
+    <script src="js/modules/group-khatm.js?rev=94"></script>
+<link rel="stylesheet" href="css/companion-stories.css?v=companion1&rev=94">
+<script src="js/modules/companion-stories.js?v=card-facts1&rev=94"></script>
 
 <!-- ========== МОДУЛЬ: ХАТМ (НОВЫЙ ДИЗАЙН) ========== -->
 <!-- Сводные разделы: сохраняют доступ ко всем исходным модулям -->
@@ -563,7 +563,7 @@
     </div>
 </div>
 
-<script src="js/modules/khatm.js?v=reward-flow1&rev=93"></script>
+<script src="js/modules/khatm.js?v=reward-flow1&rev=94"></script>
 <div class="module-screen" id="module-tauba">
     <div class="ios-card">
         <div class="ios-card-title"><i class="fas fa-pen"></i> Журнал покаяния</div>
@@ -609,7 +609,7 @@
     </div>
 </div>
 
-<script src="js/modules/tauba.js?rev=93"></script>
+<script src="js/modules/tauba.js?rev=94"></script>
 
 <!-- ========== МОДУЛЬ: 99 ИМЁН АЛЛАХА (ПОЛНЫЙ, С КАРТОЧКАМИ) ========== -->
 <div class="module-screen" id="module-names">
@@ -625,7 +625,7 @@
     </div>
 </div>
 
-<script src="js/modules/names.js?v=mythic80&rev=93"></script>
+<script src="js/modules/names.js?v=mythic80&rev=94"></script>
 <div class="module-screen" id="module-azkar">
     <div class="ios-card">
         <div class="ios-card-title"><i class="fas fa-hands-praying"></i> Азкары</div>
@@ -708,7 +708,7 @@
     </div>
 </div>
 
-<script src="js/modules/azkar.js?rev=93"></script>
+<script src="js/modules/azkar.js?rev=94"></script>
 
 <!-- ========== МОДУЛЬ: ЗИКР ========== -->
 <div class="module-screen" id="module-zikr">
@@ -718,7 +718,7 @@
     </div>
 </div>
 
-<script src="js/modules/zikr.js?v=zikr86&rev=93"></script>
+<script src="js/modules/zikr.js?v=zikr86&rev=94"></script>
 
 <!-- ========== МОДУЛЬ: ТАСБИХ (С АУДИО) ========== -->
 <div class="module-screen" id="module-tasbih">
@@ -753,7 +753,7 @@
     </div>
 </div>
 
-<script src="js/modules/tasbih.js?v=zikr86&rev=93"></script>
+<script src="js/modules/tasbih.js?v=zikr86&rev=94"></script>
 <div class="module-screen" id="module-fasting">
     <div class="ios-card">
         <div class="ios-card-title"><i class="fas fa-moon"></i> Трекер поста</div>
@@ -815,7 +815,7 @@
     </div>
 </div>
 
-<script src="js/modules/fasting.js?rev=93"></script>
+<script src="js/modules/fasting.js?rev=94"></script>
 
 <!-- ========== МОДУЛЬ: НАМАЗ (НОВЫЙ ДИЗАЙН) ========== -->
 <div class="module-screen" id="module-prayer">
@@ -921,8 +921,8 @@
     </div>
 </div>
 
-<script src="js/modules/prayer.js?rev=93"></script>
-<script src="js/modules/azan.js?rev=93"></script>
+<script src="js/modules/prayer.js?rev=94"></script>
+<script src="js/modules/azan.js?rev=94"></script>
 <div class="module-screen" id="module-juma">
     <div class="ios-card">
         <div class="ios-card-title"><i class="fas fa-mosque"></i> Джума — Пятница</div>
@@ -962,7 +962,7 @@
     </div>
 </div>
 
-<script src="js/modules/juma.js?rev=93"></script>
+<script src="js/modules/juma.js?rev=94"></script>
 
 <!-- ========== МОДУЛЬ: ДОСТИЖЕНИЯ ========== -->
 <div class="module-screen" id="module-achievements">
@@ -976,7 +976,7 @@
     </div>
 </div>
 
-<script src="js/modules/stars.js?v=reward-flow1&rev=93"></script>
+<script src="js/modules/stars.js?v=reward-flow1&rev=94"></script>
 
 <div class="module-screen" id="module-faith">
   <div class="hub-intro"><div class="hub-arabic">أُصُولُ الْإِيمَان</div><h2>Основы веры</h2><p>5 столпов Ислама и 6 столпов Имана</p></div>
@@ -1091,7 +1091,7 @@
   </div>
 </div>
 
-<script src="js/modules/pillars.js?rev=93"></script>
+<script src="js/modules/pillars.js?rev=94"></script>
 <div class="module-screen" id="module-prophet-story">
     <div class="ios-card">
         <div class="ios-card-title"><i class="fas fa-user"></i> Пророк Мухаммад ﷺ</div>
@@ -1203,7 +1203,7 @@
     </div>
     </div>
 </div>
-<script src="js/modules/battles.js?v=card-facts1&rev=93"></script>
+<script src="js/modules/battles.js?v=card-facts1&rev=94"></script>
 
 <!-- ========== АРМИЯ: ИСТОРИЧЕСКАЯ КАМПАНИЯ ========== -->
 <div class="module-screen" id="module-army"><div class="army-v2">
@@ -1232,8 +1232,8 @@
 </main>
 <dialog id="armyV2Details" aria-labelledby="armyV2DetailTitle"><div id="armyV2DetailContent"></div></dialog>
 </div></div>
-<script src="js/modules/army-scenes.js?rev=93"></script>
-<script src="js/modules/army.js?v=rosary79&rev=93"></script>
+<script src="js/modules/army-scenes.js?rev=94"></script>
+<script src="js/modules/army.js?v=rosary79&rev=94"></script>
 <div class="module-screen" id="module-collection">
     <div class="ios-card">
         <div class="ios-card-title"><i class="fas fa-layer-group"></i> Моя коллекция <span style="color: #FFD700;">✨</span></div>
@@ -1279,7 +1279,7 @@
     </div>
 </div>
 
-<script src="js/modules/collection.js?v=nav78&rev=93"></script>
+<script src="js/modules/collection.js?v=nav78&rev=94"></script>
 <!-- ========== МОДУЛЬ: ВИКТОРИНА (50+ ВОПРОСОВ, 12 СЛУЧАЙНЫХ, КНОПКА "НЕ ЗНАЮ") ========== -->
 <div class="module-screen" id="module-quiz">
     <div class="ios-card">
@@ -1321,7 +1321,7 @@
     </div>
 </div>
 
-<script src="js/modules/quiz.js?rev=93"></script>
+<script src="js/modules/quiz.js?rev=94"></script>
 
 <!-- ========== МОДУЛЬ: СЛОВАРЬ ========== -->
 <div class="module-screen" id="module-dictionary">
@@ -1332,7 +1332,7 @@
     </div>
 </div>
 
-<script src="js/modules/dictionary.js?rev=93"></script>
+<script src="js/modules/dictionary.js?rev=94"></script>
 
 <!-- ========== МОДУЛЬ: АЯТ ДНЯ ========== -->
 <div class="module-screen" id="module-quran">
@@ -1347,7 +1347,7 @@
     </div>
 </div>
 
-<script src="js/modules/ayah-day.js?rev=93"></script>
+<script src="js/modules/ayah-day.js?rev=94"></script>
 
 <!-- ========== МОДУЛЬ: НАСТРОЙКИ (ВАРИАНТ B) ========== -->
 <div class="module-screen" id="module-settings">
@@ -1485,35 +1485,35 @@
     </div>
 </div>
 
-<script src="js/modules/settings.js?v=settings2&rev=93"></script>
-<script src="js/modules/prayer-push.js?rev=93"></script>
-<script src="js/modules/v47-features.js?v=emerald2&rev=93"></script>
-<script src="js/modules/i18n-data.js?rev=93"></script>
-<script src="js/modules/fluid-interface.js?v=fluid1&rev=93"></script>
-<script src="js/modules/i18n.js?v=fluid1&rev=93"></script>
+<script src="js/modules/settings.js?v=settings2&rev=94"></script>
+<script src="js/modules/prayer-push.js?rev=94"></script>
+<script src="js/modules/v47-features.js?v=emerald2&rev=94"></script>
+<script src="js/modules/i18n-data.js?rev=94"></script>
+<script src="js/modules/fluid-interface.js?v=fluid1&rev=94"></script>
+<script src="js/modules/i18n.js?v=fluid1&rev=94"></script>
 
 <!-- ========== ГЛОБАЛЬНЫЕ СКРИПТЫ И НАВИГАЦИЯ (С ЗАГРУЗКОЙ ИЗ GITHUB) ========== -->
-<script src="js/modules/nav-globals.js?v=nav78&rev=93"></script>
+<script src="js/modules/nav-globals.js?v=nav78&rev=94"></script>
 
 <!-- 🎴 АНИМИРОВАННЫЕ КАРТОЧКИ -->
-<script src="js/modules/ui-fx-1.js?rev=93"></script>
+<script src="js/modules/ui-fx-1.js?rev=94"></script>
 <!-- 📖🕌🏆👤🎴 АНИМАЦИИ ХАТМ, НАМАЗ, ДОСТИЖЕНИЯ, ПРОФИЛЬ, КОЛЛЕКЦИЯ -->
-<script src="js/modules/ui-fx-2.js?rev=93"></script>
-<script src="js/modules/ui-fx-collection.js?rev=93"></script>
+<script src="js/modules/ui-fx-2.js?rev=94"></script>
+<script src="js/modules/ui-fx-collection.js?rev=94"></script>
 
-<script src="js/modules/home-juma-widget.js?rev=93"></script>
-<script src="js/modules/welcome.js?rev=93"></script>
-<script src="js/modules/ui-sky.js?rev=93"></script>
+<script src="js/modules/home-juma-widget.js?rev=94"></script>
+<script src="js/modules/welcome.js?rev=94"></script>
+<script src="js/modules/ui-sky.js?rev=94"></script>
 <!-- 💧 ВОДНЫЙ ЭФФЕКТ ДЛЯ ИКОНОК -->
-<script src="js/modules/ui-water-icons.js?rev=93"></script>
+<script src="js/modules/ui-water-icons.js?rev=94"></script>
 
 <!-- 📱 ЭКРАН ЗАГРУЗКИ -->
-<script src="js/modules/ui-splash.js?rev=93"></script>
+<script src="js/modules/ui-splash.js?rev=94"></script>
 
 <!-- 📖 КОРАН v3 — СКРИПТ (ФИНАЛЬНЫЙ) -->
-<script src="js/modules/quran.js?rev=93"></script>
-<script src="js/modules/premium-tools.js?rev=93"></script>
-<script src="js/modules/backup.js?rev=93"></script>
+<script src="js/modules/quran.js?rev=94"></script>
+<script src="js/modules/premium-tools.js?rev=94"></script>
+<script src="js/modules/backup.js?rev=94"></script>
 
 <!-- ========== ФУТЕР ========== -->
 <footer style="text-align: center; padding: 20px 16px 100px; color: #8E8E93; font-size: 0.8rem;">
@@ -1522,15 +1522,15 @@
     <p>"Господь наш! Прими от нас, ведь Ты — Слышащий, Знающий" (2:127)</p>
 </footer>
 
-<script src="js/modules/anti-farm.js?rev=93"></script>
-<script src="js/modules/legal-data.js?rev=93"></script>
-<script src="js/modules/legal.js?rev=93"></script>
-<script src="js/modules/collection-cats.js?rev=93"></script>
-<script src="js/modules/ramadan.js?v=card-facts1&rev=93"></script>
+<script src="js/modules/anti-farm.js?rev=94"></script>
+<script src="js/modules/legal-data.js?rev=94"></script>
+<script src="js/modules/legal.js?rev=94"></script>
+<script src="js/modules/collection-cats.js?rev=94"></script>
+<script src="js/modules/ramadan.js?v=card-facts1&rev=94"></script>
 </div> <!-- .app-container -->
-<script src="js/modules/admin-awards.js?v=admin-policy1&rev=93"></script>
-<script src="js/modules/admin-panel.js?v=admin-policy1&rev=93"></script>
-<script src="js/modules/emerald-mountains.js?v=prayer86&rev=93"></script>
+<script src="js/modules/admin-awards.js?v=admin-policy1&rev=94"></script>
+<script src="js/modules/admin-panel.js?v=admin-policy1&rev=94"></script>
+<script src="js/modules/emerald-mountains.js?v=prayer86&rev=94"></script>
 <script>
 (function(){if(!('serviceWorker' in navigator)||location.protocol==='file:')return;
 let lastCheck=0;async function refreshWorker(){const now=Date.now();if(now-lastCheck<30000)return;lastCheck=now;try{const registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await registration.update();}catch(_){}}
