@@ -44,14 +44,18 @@ function showChestSelector() {
     const canAfford = free || stars >= t.cost;
     chestsHtml += `
       <div class="chest-card-select chest-${t.id} ${canAfford ? '' : 'chest-locked-cost'}"
-           ${canAfford ? `onclick="window.openChestOfType('${t.id}')"` : ''}>
+>
         <div class="chest-svg-wrapper">
           ${renderChestSVG(t.id)}
         </div>
         <div class="chest-name-line">${t.name}</div>
         <div class="chest-arabic-line">${t.nameArabic}</div>
         <div class="chest-desc-line">${t.description}</div>
-        <div class="chest-cost-line">${free ? 'Бесплатно · ' + woodenCredits : canAfford ? '★ ' + t.cost : '🔒 ' + t.cost + ' ★'}</div>
+        <details class="chest-odds-details">
+          <summary>Что внутри?</summary>
+          <div class="chest-odds-line" aria-label="Шансы выпадения">${Object.entries(t.chances).filter(([,w])=>w>0).map(([rarity,w])=>`<span>${({common:'Обычная',rare:'Редкая',epic:'Эпическая',legendary:'Легендарная',mythic:'Мифическая'})[rarity]} ${w}%</span>`).join('')}</div>
+        </details>
+        <button type="button" class="chest-cost-line" aria-label="Открыть ${t.name} сундук, ${free ? 'бесплатно' : t.cost+' звёзд'}" ${canAfford ? `onclick="window.openChestOfType('${t.id}')"` : 'disabled'}>${free ? 'Бесплатно · ' + woodenCredits : canAfford ? '★ ' + t.cost : '🔒 ' + t.cost + ' ★'}</button>
       </div>
     `;
   }

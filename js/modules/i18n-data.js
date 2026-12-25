@@ -1,5 +1,14 @@
 /* Словарь интерфейса: ru | en | ar | ky | tg | uz | tr */
 window.KUN_I18N_RAW = `
+Основы веры|Foundations of faith|أسس الإيمان|Ыймандын негиздери|Асосҳои имон|Iymon asoslari|İmanın temelleri
+5 столпов Ислама и 6 столпов Имана|Five pillars of Islam and six articles of faith|أركان الإسلام الخمسة وأركان الإيمان الستة|Исламдын 5 жана ыймандын 6 түркүгү|5 рукни Ислом ва 6 рукни имон|Islomning 5 va iymonning 6 rukni|İslam'ın 5 şartı ve imanın 6 esası
+Ваши результаты и достижения.|Your results and achievements.|نتائجك وإنجازاتك.|Жыйынтыктарыңыз жана жетишкендиктериңиз.|Натиҷаҳо ва дастовардҳои шумо.|Natijalaringiz va yutuqlaringiz.|Sonuçlarınız ve başarılarınız.
+Колесо Фатх|Fath Wheel|عجلة فتح|Фатх дөңгөлөгү|Чархболи Фатҳ|Fath charxi|Fetih çarkı
+Фон главного экрана|Home screen background|خلفية الشاشة الرئيسية|Башкы экрандын фону|Заминаи экрани асосӣ|Bosh ekran foni|Ana ekran arka planı
+Коран и ежедневные практики|Quran and daily practices|القرآن والممارسات اليومية|Куран жана күнүмдүк амалдар|Қуръон ва амалҳои ҳаррӯза|Qur'on va kundalik amallar|Kur'an ve günlük ibadetler
+Ваш личный прогресс|Your personal progress|تقدمك الشخصي|Жеке жетишкендигиңиз|Пешрафти шахсии шумо|Shaxsiy yutuqlaringiz|Kişisel ilerlemeniz
+Знания и настройки|Knowledge and settings|المعرفة والإعدادات|Билим жана жөндөөлөр|Дониш ва танзимот|Bilim va sozlamalar|Bilgi ve ayarlar
+Ежедневные и недельные задания, серия и активность|Daily and weekly tasks, streak and activity|المهام اليومية والأسبوعية والاستمرار والنشاط|Күнүмдүк жана апталык тапшырмалар, серия жана активдүүлүк|Вазифаҳои ҳаррӯза ва ҳафтаина, пайдарпайӣ ва фаъолият|Kunlik va haftalik vazifalar, ketma-ketlik va faollik|Günlük ve haftalık görevler, seri ve etkinlik
 карт|cards|بطاقة|карта|корт|karta|kart
 Основные ежедневные практики собраны вместе.|Main daily practices, all in one place.|الممارسات اليومية الأساسية في مكان واحد.|Негизги күнүмдүк амалдар бир жерде.|Амалҳои асосии ҳаррӯза дар як ҷо.|Asosiy kundalik amallar bir joyda.|Temel günlük ibadetler bir arada.
 Вера, пророки, исламская история и обучение.|Faith, prophets, Islamic history and learning.|الإيمان والأنبياء والتاريخ الإسلامي والتعلّم.|Ишеним, пайгамбарлар, ислам тарыхы жана окуу.|Имон, паёмбарон, таърихи ислом ва омӯзиш.|Iymon, payg'ambarlar, islom tarixi va o'rganish.|İman, peygamberler, İslam tarihi ve öğrenme.

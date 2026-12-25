@@ -1,0 +1,36 @@
+/* Canonical Home routes — existing emerald artwork and themes, accessible controls. */
+.kun-nav-tasbih{display:none;position:relative;min-width:44px;width:44px;height:44px;padding:0;background:transparent;border:0;border-radius:10px;color:#fff4e6;cursor:pointer;touch-action:manipulation}
+body:has(#module-zikr.active) .kun-nav-tasbih{display:grid;place-items:center}
+body.em-design:is(.theme-light,.theme-dark) .kun-nav-tasbih:focus-visible{outline:2px solid #e4c98b;outline-offset:2px}
+body.em-design:is(.theme-light,.theme-dark) #module-prayer .kun-prayer-calendar{width:100%;margin:14px 0 4px;min-height:60px;text-align:start}
+body.em-design:is(.theme-light,.theme-dark) #module-prayer .kun-prayer-calendar .hub-action-icon{width:50px!important;height:50px!important;flex:0 0 50px!important}
+.kun-faith-panel[hidden]{display:none!important}
+.kun-faith-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;margin:8px 0 14px;border-radius:16px;background:var(--em-wash,#27382f);border:1px solid var(--em-stroke,#486558)}
+.kun-faith-tabs button{min-width:0;min-height:48px;padding:8px 5px;border:0;border-radius:12px;background:transparent;color:var(--em-ink,#d7e2d9);font:700 14px/1.2 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.kun-faith-tabs button[aria-selected="true"]{background:#07513f;color:#fff6e4;box-shadow:0 2px 5px #0002}
+.kun-faith-tabs button:focus-visible{outline:2px solid var(--em-gold,#cda960);outline-offset:2px}
+.kun-faith-content{padding:14px 14px 4px}
+body.em-design:is(.theme-light,.theme-dark) #module-faith .kun-faith-content.em-reference-sheet{margin-top:-12px;padding-top:20px}
+body.em-design:is(.theme-light,.theme-dark) #module-faith .kun-faith-panel>.ios-card{margin:0 0 12px!important;padding:10px 0!important;background:transparent!important;box-shadow:none!important}
+body.em-design:is(.theme-light,.theme-dark) #module-faith .kun-faith-panel [onclick^="showPillarStory"]{min-height:66px;box-sizing:border-box;padding:11px 10px!important}
+body.em-design:is(.theme-light,.theme-dark) #module-faith .kun-faith-panel [onclick^="showPillarStory"]>div:nth-child(2){min-width:0;overflow-wrap:anywhere}
+/* App introduction: illustrative, accessible, both themes. Nothing in this screen mutates progress. */
+.kun-onboarding{z-index:1000010!important;background:#061e1be6!important;overscroll-behavior:contain!important;backdrop-filter:none!important;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))!important}
+.kun-onboarding-card{--guide-paper:#131816;--guide-ink:#e7f1e7;--guide-muted:#aab8ad;--guide-line:#35443c;--guide-wash:#203a31;--guide-gold:#dcb873;max-height:calc(100dvh - 30px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;width:min(100%,440px)!important;box-sizing:border-box;background:var(--guide-paper)!important;border:1px solid var(--guide-line)!important;border-radius:24px!important;color:var(--guide-ink)!important;padding:18px 17px!important}
+body.theme-light .kun-onboarding-card{--guide-paper:#faf5eb;--guide-ink:#073c30;--guide-muted:#59665d;--guide-line:#dfd9cb;--guide-wash:#dcebdd;--guide-gold:#9f792d}
+.kun-onboarding-top{color:var(--guide-muted)!important;font-size:10px!important;letter-spacing:.8px!important;text-align:start}
+.kun-onboarding-top button{min-height:44px;min-width:64px;color:var(--guide-ink)!important;font-size:13px!important;border-radius:12px;touch-action:manipulation}
+.kun-onboarding-progress{height:5px!important;background:var(--guide-wash)!important;margin:5px 0 12px!important}
+.kun-onboarding-progress i{background:var(--guide-gold)!important}
+.kun-onboarding-visual{height:clamp(125px,36vw,185px)!important;background:var(--em-hero-image) var(--em-hero-pos,center)/200% 200% no-repeat!important;border:1px solid var(--guide-line)!important;border-radius:17px!important;margin-bottom:14px!important;overflow:hidden}
+.kun-onboarding-count{color:var(--guide-muted)!important;font-size:12px!important;font-weight:700}
+.kun-onboarding-card h2{color:var(--guide-ink)!important;font:700 24px/1.22 Georgia,serif!important;margin:8px 0 11px!important}
+.kun-onboarding-card p{color:var(--guide-muted)!important;font-size:14px!important;line-height:1.6!important;min-height:0!important;text-align:start;margin:0 0 12px!important}
+.kun-onboarding-dots{margin:10px 0 13px!important}
+.kun-onboarding-dots i{background:var(--guide-line)!important}
+.kun-onboarding-dots i.active{background:var(--guide-gold)!important}
+.kun-onboarding-controls button{min-height:46px;color:var(--guide-ink)!important;background:var(--guide-wash)!important;border:1px solid var(--guide-line)!important;touch-action:manipulation}
+.kun-onboarding-controls button:last-child{background:#07513f!important;color:#fff4df!important;border-color:#07513f!important}
+.kun-onboarding button:focus-visible{outline:2px solid var(--guide-gold);outline-offset:2px}
+@media(max-height:660px){.kun-onboarding-card{padding:12px 14px!important}.kun-onboarding-visual{height:110px!important}.kun-onboarding-card h2{font-size:21px!important}.kun-onboarding-card p{font-size:13px!important;line-height:1.45!important}}
+@media(prefers-reduced-motion:reduce){.kun-onboarding-progress i{transition:none!important}}

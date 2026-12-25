@@ -173,3 +173,30 @@ setTimeout(() => {
         document.body.removeEventListener('click', initSound);
     }, { once: true });
 }, 300);
+
+// Swipe changes the existing preset only; the session count is never reset.
+(function initTasbihPager(){
+    const select=document.getElementById('tasbihSelect');
+    const card=select?.closest('.ios-card');
+    if(!select||!card||select.closest('.kun-tasbih-picker'))return;
+    const picker=document.createElement('div');
+    picker.className='kun-tasbih-picker';
+    const label=document.createElement('label');
+    label.className='kun-dhikr-label';label.htmlFor='tasbihSelect';label.textContent='Выбрать зикр или салават';
+    const row=document.createElement('div');row.className='kun-tasbih-navigation';
+    const previous=document.createElement('button'), next=document.createElement('button');
+    previous.type=next.type='button';previous.textContent='‹';next.textContent='›';
+    previous.setAttribute('aria-label','Предыдущий зикр');next.setAttribute('aria-label','Следующий зикр');
+    const hint=document.createElement('small');hint.textContent='Листайте влево или вправо';
+    const currentCount=document.getElementById('tasbihCount');
+    (currentCount||select).before(picker);picker.append(label,row,hint);row.append(previous,select,next);
+    const change=step=>{
+        if(!select.options.length)return;
+        select.selectedIndex=(select.selectedIndex+step+select.options.length)%select.options.length;
+        select.dispatchEvent(new Event('change',{bubbles:true}));
+        const count=document.getElementById('tasbihCount');
+        if(count){count.classList.remove('kun-dhikr-next','kun-dhikr-prev');void count.offsetWidth;count.classList.add(step>0?'kun-dhikr-next':'kun-dhikr-prev');}
+    };
+    previous.addEventListener('click',()=>change(-1));next.addEventListener('click',()=>change(1));
+    window.kunBindDhikrSwipe?.(card,()=>document.getElementById('module-tasbih')?.classList.contains('active'),change);
+})();

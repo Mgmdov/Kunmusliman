@@ -8,11 +8,11 @@
 
   // Дневные лимиты звёзд по категориям (по префиксу claimKey)
   var STAR_CAPS = [
-    { re: /^zikr:milestone/,      cat: 'zikr',    cap: 8 },
-    { re: /^salawat:milestone/,   cat: 'salawat', cap: 8 },
-    { re: /^quran:page-read/,     cat: 'quran',   cap: 12, minGapMs: 25000 },
-    { re: /^quiz:/,               cat: 'quiz',    cap: 10 },
-    { re: /^azkar:/,              cat: 'azkar',   cap: 10 }
+    { re: /^zikr:milestone/,      cat: 'zikr',    cap: 3 },
+    { re: /^salawat:milestone/,   cat: 'salawat', cap: 3 },
+    { re: /^quran:page-read/,     cat: 'quran',   cap: 5, minGapMs: 25000 },
+    { re: /^quiz:/,               cat: 'quiz',    cap: 3 },
+    { re: /^azkar:/,              cat: 'azkar',   cap: 6 }
   ];
   // Дневные лимиты XP по источникам
   var XP_CAPS = { zikr: 300, salawat: 400, quran: 400, quiz: 300 };
@@ -32,7 +32,7 @@
   }
 
   var origAward = window.awardStars;
-  window.awardStars = function (amount, source, claimKey) {
+  window.awardStars = function (amount, source, claimKey, options) {
     var key = String(claimKey || '');
     var rule = null;
     for (var i = 0; i < STAR_CAPS.length; i++) if (STAR_CAPS[i].re.test(key)) { rule = STAR_CAPS[i]; break; }
@@ -45,7 +45,7 @@
       amount = Math.min(Math.floor(Number(amount) || 0), rule.cap - used);
       if (amount <= 0) return false;
     }
-    var ok = origAward ? origAward.call(this, amount, source, claimKey) : false;
+    var ok = origAward ? origAward.call(this, amount, source, claimKey, options) : false;
     if (ok && rule && b) { b.stars[rule.cat] = (b.stars[rule.cat] || 0) + amount; b.last[rule.cat] = Date.now(); }
     // Автоматические пасхалки, покупки и стартовые награды не считаем практикой.
     if (ok && /^(quran:page-read:|azkar:|quiz:correct:|daily-task:|zikr:milestone:|salawat:milestone:)/.test(key) &&

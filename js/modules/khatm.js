@@ -70,6 +70,7 @@ function advanceKhatmPages(count) {
     const previous = (Number(k.completedKhatms) || 0) * 604 + old;
     k.totalPagesRead = Math.max(previous, Number(k.totalPagesRead) || 0) + added;
     window.completeDailyTask?.('read_quran');
+    window.kunRecordWeeklyQuran?.(Number(k.completedKhatms)||0,from,added);
     const end = from + added - 1;
     trackKhatmCompletedSurahs(from, Math.min(604,end));
     if (end > 604) trackKhatmCompletedSurahs(1,end - 604);
@@ -117,61 +118,55 @@ async function fetchKhatmPageRows(page, cache) {
     } finally { clearTimeout(timer); }
 }
 
-async function trackKhatmCompletedSurahs(firstPage, lastPage) {
-    let pending = readKhatmJSON(KHATM_PENDING_KEY, []);
-    if (!Array.isArray(pending)) pending = [];
-    // Без аргументов только обрабатываем очередь (возврат сети, открытие хатма).
-    if (firstPage != null) {
-        const from = Math.max(1, Math.min(604, Number(firstPage) || 1));
-        const to = Math.max(from, Math.min(604, Number(lastPage) || from));
-        for (let page = from; page <= to; page++) pending.push(page);
+// Only a complete set of marked ayahs earns a surah card. A final page
+// by itself cannot unlock a multi-page surah. Covers out-of-order reading,
+// including pages shared by several surahs, without assuming previous pages.
+function mergeKhatmPageCoverage(profile, rows){
+    const coverage=profile.surahReadCoverage ||= {};
+    const touched=new Set();
+    for(const row of rows||[]){
+        const n=Number(row.surah),a=Number(row.ayah),total=Number(row.total);
+        if(!Number.isInteger(n)||n<1||n>114||!Number.isInteger(total)||total<1||total>286||!Number.isInteger(a)||a<1||a>total)continue;
+        let entry=coverage[n];if(!entry||entry.total!==total)entry=coverage[n]={total,ayahs:[]};
+        entry.ayahs ||= [];if(!entry.ayahs.includes(a))entry.ayahs.push(a);
+        touched.add(n);
     }
-    pending = [...new Set(pending.map(Number).filter(n => n >= 1 && n <= 604))].sort((a, b) => a - b);
-    writeKhatmJSON(KHATM_PENDING_KEY, pending);
-    if (!pending.length) return;
-    if (khatmTrackBusy) { khatmTrackAgain = true; return; }
-    khatmTrackBusy = true;
-    try {
-        do {
-            khatmTrackAgain = false;
-            const cache = readKhatmJSON(KHATM_CACHE_KEY, {});
-            let queue = readKhatmJSON(KHATM_PENDING_KEY, []).map(Number).filter(n => n >= 1 && n <= 604);
-            const completed = new Set();
-            const failed = [];
-            for (let i = 0; i < queue.length; i += 4) {
-                const batch = queue.slice(i, i + 4);
-                const settled = await Promise.allSettled(batch.map(page => fetchKhatmPageRows(page, cache)));
-                settled.forEach((res, idx) => {
-                    if (res.status === 'fulfilled') res.value.forEach(a => { if (a.ayah === a.total) completed.add(a.surah); });
-                    else failed.push(batch[idx]);
-                });
-                if (failed.length >= 4) break; // сети нет — не долбим API десятки раз
+    return [...touched].filter(n=>{const e=coverage[n],seen=new Set(e.ayahs);return seen.size===e.total&&Array.from({length:e.total},(_,i)=>i+1).every(a=>seen.has(a));});
+}
+async function trackKhatmCompletedSurahs(firstPage,lastPage){
+    const profile=window.userData;if(!profile)return;
+    // Pending read claims are owned by the profile; old device-global pending
+    // keys are left untouched rather than awarded to an unverified profile.
+    let pending=Array.isArray(profile.surahPendingPages)?profile.surahPendingPages:[];
+    if(firstPage!=null){const from=Math.max(1,Math.min(604,Math.trunc(Number(firstPage)||1))),to=Math.max(from,Math.min(604,Math.trunc(Number(lastPage)||from)));for(let page=from;page<=to;page++)pending.push(page);}
+    profile.surahPendingPages=[...new Set(pending.map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=604))].sort((a,b)=>a-b);
+    if(!profile.surahPendingPages.length)return;
+    if(firstPage!=null)saveUserData();
+    if(khatmTrackBusy){khatmTrackAgain=true;return;}
+    khatmTrackBusy=true;
+    try{
+        do{
+            khatmTrackAgain=false;
+            if(window.userData!==profile)break;
+            const cache=readKhatmJSON(KHATM_CACHE_KEY,{}),completed=new Set(),processed=new Set(),failed=[];
+            const queue=profile.surahPendingPages.slice();
+            for(let i=0;i<queue.length;i+=4){
+                const batch=queue.slice(i,i+4),settled=await Promise.allSettled(batch.map(page=>fetchKhatmPageRows(page,cache)));
+                if(window.userData!==profile)return;
+                settled.forEach((res,idx)=>{if(res.status==='fulfilled'){processed.add(batch[idx]);for(const n of mergeKhatmPageCoverage(profile,res.value))completed.add(n);}else failed.push(batch[idx]);});
+                if(failed.length>=4)break;
             }
-            // В очереди остаются страницы, которые не удалось получить или до которых не дошли:
-            // успешно полученные страницы лежат в кэше.
-            // Пока шла загрузка, читатель мог отметить ещё несколько страниц.
-            const finalPending = readKhatmJSON(KHATM_PENDING_KEY, queue).filter(pg => !(Array.isArray(cache[pg]) && cache[pg].length));
-            writeKhatmJSON(KHATM_CACHE_KEY, cache);
-            writeKhatmJSON(KHATM_PENDING_KEY, finalPending);
-
-            const unlocked = [];
-            [...completed].sort((a, b) => a - b).forEach(num => {
-                try { if (unlockSurahAchievement(num)) unlocked.push(num); }
-                catch (e) { console.warn('Не удалось выдать карточку суры', num, e); }
-            });
-            if (unlocked.length && typeof window.kunQueueReward === 'function') window.checkAllAchievements?.();
-            else if (unlocked.length && typeof window.showNotification === 'function') {
-                window.showNotification(`📖 Завершена сура${unlocked.length > 1 ? 'ы' : ''}: ${unlocked.map(n => SURA_NAMES_RU[n-1]).join(', ')}. Карточки добавлены в коллекцию.`);
-            }
-            if (finalPending.length && !khatmOfflineNoticeShown && typeof window.showNotification === 'function') {
-                khatmOfflineNoticeShown = true;
-                window.showNotification('📡 Не удалось проверить завершённые суры. Карточки будут выданы автоматически, когда появится интернет.');
-            }
-            if (!finalPending.length) khatmOfflineNoticeShown = false;
-        } while (khatmTrackAgain);
-    } catch (error) {
-        console.warn('Автоматическая выдача карточек сур отложена:', error);
-    } finally { khatmTrackBusy = false; }
+            writeKhatmJSON(KHATM_CACHE_KEY,cache);
+            profile.surahPendingPages=(profile.surahPendingPages||[]).filter(n=>!processed.has(n));
+            const unlocked=[];
+            [...completed].sort((a,b)=>a-b).forEach(n=>{try{if(unlockSurahAchievement(n))unlocked.push(n);}catch(e){console.warn('Не удалось выдать карточку суры',n,e);}});
+            if(unlocked.length&&typeof window.kunQueueReward==='function')window.checkAllAchievements?.();
+            else if(unlocked.length&&typeof window.showNotification==='function')window.showNotification('Карточки завершённых сур добавлены в коллекцию.');
+            if(profile.surahPendingPages.length&&!khatmOfflineNoticeShown&&typeof window.showNotification==='function'){khatmOfflineNoticeShown=true;window.showNotification('Не удалось проверить отмеченные страницы. Проверка продолжится при подключении к интернету.');}
+            if(!profile.surahPendingPages.length)khatmOfflineNoticeShown=false;
+            saveUserData();
+        }while(khatmTrackAgain&&window.userData===profile);
+    }catch(error){console.warn('Проверка отмеченных страниц отложена:',error);}finally{khatmTrackBusy=false;}
 }
 window.addEventListener('online', () => trackKhatmCompletedSurahs());
 setTimeout(() => trackKhatmCompletedSurahs(), 4000);

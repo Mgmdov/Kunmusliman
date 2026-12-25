@@ -55,20 +55,9 @@
 
     // УВЕЛИЧЕННЫЕ ПОРОГИ XP ДЛЯ УРОВНЕЙ
     const XP_LEVELS = [0, 200, 500, 1000, 2000, 3500, 5500, 8000, 11000, 15000, 20000, 26000, 33000, 41000, 50000, 60000, 75000, 90000, 110000, 130000, 155000, 185000, 220000, 260000, 300000, 350000, 400000, 460000, 530000, 600000];
-    const LEVEL_NAMES = ["Новичок", "Ученик", "Практик", "Усердный", "Знающий", "Мудрец", "Просветлённый", "Благословенный", "Наместник", "Наследник", "Сиддик", "Вали", "Муджахид", "Мухсин", "Ариф", "Садик", "Шахид", "Рашидун", "Мухлис", "Салих", "Авлия", "Кутб", "Гавс", "Фарук", "Сиддик Акбар", "Халилуллах", "Калимуллах", "Рухуллах", "Хабибуллах", "Саййидуль-Мурсалин"];
 
-    const STAR_RANKS = [
-        { stars: 0, title: '🌱 Новичок', icon: '🌱', color: '#8E8E93' },
-        { stars: 50, title: '⭐ Усердный', icon: '⭐', color: '#34C759' },
-        { stars: 150, title: '🌟🌟 Продвинутый', icon: '🌟🌟', color: '#007AFF' },
-        { stars: 300, title: '💫 Знающий', icon: '💫', color: '#AF52DE' },
-        { stars: 500, title: '🌟 Мастер', icon: '🌟', color: '#FF9500' },
-        { stars: 1000, title: '👑 Элитный', icon: '👑', color: '#FFD700' },
-        { stars: 2000, title: '🏆 Легенда', icon: '🏆', color: '#FF3B30' },
-        { stars: 5000, title: '💎 Мифический', icon: '💎', color: '#d4af37' }
-    ];
 
-    let xpPopupTimer = null, currentModule = 'khatm';
+    let currentModule = 'khatm';
     let specialDaysCounters = { arafa: 0, ashura: 0, baraat: 0, laylatulqadr: 0, shawwal: 0 };
     let lastZikrStarMilestone = 0;
 
@@ -382,48 +371,25 @@ const TOTAL_PAGES = 604;
         for (let i = XP_LEVELS.length - 1; i >= 0; i--) {
             if (userData.xp >= XP_LEVELS[i]) { newLevel = i + 1; break; }
         }
-        if (newLevel > (userData.level || 1)) {
+        const levelChanged = newLevel > (userData.level || 1);
+        if (levelChanged) {
             userData.level = newLevel;
-            if (!quiet) showNotification(`🎉 Уровень ${newLevel} — ${LEVEL_NAMES[newLevel-1] || 'Мастер'}!`);
             PROPHETS_DATA.forEach(p => { if (newLevel >= p.unlockLevel && !(userData.unlockedProphets || []).includes(p.id)) unlockProphet(p.id); });
         }
-        if (!quiet) showXPPopup();
+        // The unified notice is only presentation; never issue or change a reward here.
+        if (typeof window.kunQueueReward === 'function' && Number.isFinite(amount) && amount > 0) {
+            window.kunQueueReward({xp:amount, level:levelChanged ? newLevel : 0});
+        } else if (levelChanged && !quiet) showNotification('Новый уровень: '+newLevel);
         saveUserData(); updateHomeWidgets();
     }
 
     function showXPPopup() {
-    const popup = document.getElementById('xpPopup'); 
-    if (!popup) return;
-    
-    const level = userData.level || 1;
-    const xp = userData.xp || 0;
-    const currentXP = XP_LEVELS[level - 1] || 0;
-    const nextXP = XP_LEVELS[level] || XP_LEVELS[XP_LEVELS.length - 1];
-    const percent = Math.min(100, Math.max(0, ((xp - currentXP) / (nextXP - currentXP)) * 100));
-    
-    // Обновляем текст и прогресс
-    document.getElementById('popupLevel').textContent = '⭐ Ур. ' + level;
-    document.getElementById('popupXpText').textContent = xp + ' / ' + nextXP + ' XP';
-    document.getElementById('popupXpFill').style.width = percent + '%';
-    
-    // Убираем класс hiding если есть
-    popup.classList.remove('hiding');
-    
-    // Показываем с анимацией
-    popup.classList.add('show');
-    
-    // Авто-скрытие через 3.5 секунды
-    if (xpPopupTimer) clearTimeout(xpPopupTimer);
-    xpPopupTimer = setTimeout(function() {
-        popup.classList.add('hiding');
-        popup.classList.remove('show');
-    }, 3500);
-}
+        // Restore/refresh is not a new reward. Do not announce XP on account load.
+        window.kunRenderProgress?.(userData, XP_LEVELS);
+    }
 
     function showNotification(text) {
-        const n = document.createElement('div');
-        n.style.cssText = `position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#1C1C1E;color:white;padding:12px 20px;border-radius:30px;z-index:10000;max-width:280px;font-size:0.9rem;box-shadow:0 5px 20px rgba(0,0,0,0.3);text-align:center;`;
-        n.innerHTML = text; document.body.appendChild(n); setTimeout(() => n.remove(), 3000);
+        if (typeof window.kunNotify === 'function') window.kunNotify(String(text));
     }
 
     function unlockProphet(id) {
@@ -537,7 +503,47 @@ const TOTAL_PAGES = 604;
         await signInAnonymously();
     };
     document.getElementById('kunEntryEmail')?.addEventListener('click', openAuthModal);
-    document.getElementById('kunEntryGuest')?.addEventListener('click', () => window.startKunGuestEntry());
+    // GUEST_WARNING_START
+    // Warn only for a deliberate selection; session recovery still uses signInAnonymously.
+    let guestWarningOrigin = null;
+    let guestWarningDecision = false;
+    function requestKunGuestEntry(event) {
+        event?.preventDefault?.();
+        const dialog = document.getElementById('kunGuestWarning');
+        if (!dialog || dialog.open) return;
+        guestWarningOrigin = document.activeElement;
+        guestWarningDecision = false;
+        if (typeof dialog.showModal === 'function') dialog.showModal();
+        else dialog.setAttribute('open','');
+        document.getElementById('kunGuestAccount')?.focus();
+    }
+    function closeKunGuestWarning() {
+        const dialog = document.getElementById('kunGuestWarning');
+        if (!dialog?.open) return false;
+        if (typeof dialog.close === 'function') dialog.close();
+        else dialog.removeAttribute('open');
+        return true;
+    }
+    document.getElementById('kunEntryGuest')?.addEventListener('click', requestKunGuestEntry);
+    document.getElementById('continueAsGuest')?.addEventListener('click', requestKunGuestEntry);
+    document.getElementById('kunGuestWarning')?.addEventListener('close', () => {
+        if (!guestWarningDecision) guestWarningOrigin?.focus?.();
+        guestWarningOrigin = null;
+    });
+    document.getElementById('kunGuestAccount')?.addEventListener('click', () => {
+        guestWarningDecision = true;
+        if (!closeKunGuestWarning()) return;
+        const modal = document.getElementById('authModal');
+        if (modal) modal.style.display = 'none';
+        showEntryGate();
+        document.getElementById('kunEntryGoogle')?.focus();
+    });
+    document.getElementById('kunGuestContinue')?.addEventListener('click', () => {
+        guestWarningDecision = true;
+        if (!closeKunGuestWarning()) return;
+        window.startKunGuestEntry();
+    });
+    // GUEST_WARNING_END
 
     // GOOGLE_ENTRY_START
     let googleEntryPending = false;
@@ -742,6 +748,15 @@ const TOTAL_PAGES = 604;
         }
         userData.jumaCards = [...new Map([...(cloud.jumaCards||[]),...(local.jumaCards||[])].map(c=>[c.id,c])).values()];
         userData.lastJumaClaim = [cloud.lastJumaClaim, local.lastJumaClaim].filter(Boolean).sort().pop() || '';
+        userData.jumaKhutbaClaims={...(local.jumaKhutbaClaims||{}),...(cloud.jumaKhutbaClaims||{})};
+        const coverage={};
+        for(const candidate of [local.surahReadCoverage,cloud.surahReadCoverage])for(const [id,e] of Object.entries(candidate||{})){
+            const n=Number(id);if(!Number.isInteger(n)||n<1||n>114||!Number.isInteger(e?.total)||e.total<1||e.total>286||!Array.isArray(e.ayahs))continue;
+            if(!coverage[n]||coverage[n].total!==e.total)coverage[n]={total:e.total,ayahs:[]};
+            coverage[n].ayahs=[...new Set([...coverage[n].ayahs,...e.ayahs].filter(a=>Number.isInteger(a)&&a>=1&&a<=e.total))];
+        }
+        userData.surahReadCoverage=coverage;
+        userData.surahPendingPages=[...new Set([local.surahPendingPages,cloud.surahPendingPages].filter(Array.isArray).flat().filter(p=>Number.isInteger(p)&&p>=1&&p<=604))];
         userData.muhammadSecretRitualClaimed = !!(local.muhammadSecretRitualClaimed || cloud.muhammadSecretRitualClaimed);
         userData.easterEggs = {...local.easterEggs,...cloud.easterEggs};
         if (local.lastSalawatDate && (local.lastSalawatDate > (cloud.lastSalawatDate||'') ||
@@ -935,7 +950,8 @@ const TOTAL_PAGES = 604;
         const xp = userData.xp || 0;
         const currentXP = XP_LEVELS[level - 1] || 0;
         const nextXP = XP_LEVELS[level] || XP_LEVELS[XP_LEVELS.length - 1];
-        const progress = Math.min(100, Math.max(0, ((xp - currentXP) / (nextXP - currentXP)) * 100));
+        const progress = level >= XP_LEVELS.length ? 100 : Math.min(100, Math.max(0, ((xp - currentXP) / (nextXP - currentXP)) * 100));
+        window.kunRenderProgress?.(userData, XP_LEVELS);
         
         // Элементы главной могут отсутствовать в вёрстке (блок «Мой день» заменил часть из них),
         // поэтому каждое обращение защищено: иначе ошибка обрывает addXP и updateAllUI.
@@ -971,6 +987,8 @@ const TOTAL_PAGES = 604;
             ayahWidget.hidden = !!userData.settings?.hideAyahWidget;
         }
     }
+
+    document.addEventListener('DOMContentLoaded',()=>window.kunRenderProgress?.(userData, XP_LEVELS),{once:true});
 
     function updateAllUI() {
         showXPPopup();
@@ -1085,11 +1103,6 @@ const TOTAL_PAGES = 604;
         document.getElementById('forgotPasswordForm').style.display = 'none'; 
         document.getElementById('registerTabBtn').style.background = '#007AFF'; 
         document.getElementById('loginTabBtn').style.background = '#F2F2F7'; 
-    });
-    
-    document.getElementById('continueAsGuest')?.addEventListener('click', (e) => { 
-        e.preventDefault();
-        window.startKunGuestEntry();
     });
     
     window.onclick = (e) => { if (e.target === authModal) closeAuthModal(); };

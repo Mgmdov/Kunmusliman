@@ -117,6 +117,27 @@ const ACHIEVEMENT_STAR_REWARDS = {
 };
 
 
+// Future payouts only. The original table above is retained for existing card
+// rarity and IDs; XP, ownership and already earned star balances do not change.
+const BALANCED_ACHIEVEMENT_STARS = Object.freeze({
+  firstPage:15, juz1:30, halfQuran:150, khatm1:700, khatm5:1000, khatm10:1500, khatm20:2000, khatm50:3000, khatm100:4000,
+  zikr100:10, zikr1000:40, zikr10000:100, zikr20000:150, zikr50000:250, zikr100000:400, zikr500000:1000, zikr1000000:1800,
+  salawat100:10, salawat1000:40, salawat10000:120, salawat50000:300, salawat100000:500,
+  names10:15, names50:60, names99:150,
+  battle1:10, battle3:20, battleAll:80,
+  morningAzkar100:150, eveningAzkar100:150, fasting30:150, ramadanComplete:300, juma10:100, juma25:200,
+  pages1000:100, pages5000:300, pages10000:500, collection50:50, collection100:100, collection200:200,
+  quiz10streak:20, quiz50streak:50, quiz100streak:100, level7:15, level15:30, level25:60, level30:80,
+  tasbih10000:50, tasbih50000:150, tasbih100000:250,
+  firstAzkar:10, firstSalawat:10, firstCard:10, firstBattleRead:10, firstQuiz:10, firstFast:10, steady7:25,
+  ramFirst:15, ramWeek:35, ramHalf:75, ramStreak:50, ramQadr:25, ramYears:150
+});
+function achievementStars(ach) {
+    if (!ach) return 0;
+    if (ach.category === 'stars') return 0;
+    if (ach.category === 'surah' || ach.category === 'prophet') return 10;
+    return BALANCED_ACHIEVEMENT_STARS[ach.id] ?? 10;
+}
 // ========== ВЫДАЧА КАРТОЧЕК ЗА ДОСТИЖЕНИЯ ==========
 const ACHIEVEMENT_CARDS = {
     // Зикры
@@ -221,7 +242,7 @@ function renderAchievements() {
     rows.forEach(({ ach, isUnlocked, current, target, progress }) => {
         const col = CAT[ach.category] || ['#8a8a92', '#3a3a40'];
         const title = String(ach.title).replace(/^[^A-Za-zА-Яа-яЁё0-9]+/, '').trim() || ach.title;
-        const star = ACHIEVEMENT_STAR_REWARDS[ach.id] || 45;
+        const star = achievementStars(ach);
         const pct = Math.floor(progress);
         h += `<article class="ach-row ${isUnlocked ? 'is-unlocked' : (pct === 0 ? 'is-new' : '')}" style="--c1:${col[0]};--c2:${col[1]}" onclick="showAchievementRewardDetails('${ach.id}')">
             <div class="ach-badge"><span>${ach.icon}</span>${isUnlocked ? '<i class="ach-check">✓</i>' : ''}</div>
@@ -229,7 +250,7 @@ function renderAchievements() {
                 <div class="ach-top"><b>${title}</b><em>${isUnlocked ? 'Получено' : pct + '%'}</em></div>
                 <div class="ach-desc">${ach.desc}</div>
                 <div class="ach-bar"><span style="width:${progress}%"></span></div>
-                <div class="ach-foot"><small>${isUnlocked ? target.toLocaleString('ru-RU') : current.toLocaleString('ru-RU')} / ${target.toLocaleString('ru-RU')}</small><span class="ach-rw"><u>+${ach.xp} XP</u><u>+${star} ★</u></span></div>
+                <div class="ach-foot"><small>${isUnlocked ? target.toLocaleString('ru-RU') : current.toLocaleString('ru-RU')} / ${target.toLocaleString('ru-RU')}</small><span class="ach-rw"><u>+${ach.xp} XP</u>${star?`<u>+${star} ★</u>`:''}</span></div>
             </div>
         </article>`;
     });
@@ -243,8 +264,8 @@ function showAchievementRewardDetails(id) {
     const isUnlocked = (userData.achievements || []).includes(id);
     const card = ACHIEVEMENT_CARDS[id];
     document.getElementById('storyIcon').innerHTML = ach.icon; document.getElementById('storyTitle').textContent = ach.title;
-    const stars = ACHIEVEMENT_STAR_REWARDS[id] || 45;
-    document.getElementById('storyText').innerHTML = isUnlocked ? `<p><strong>${ach.desc}</strong></p><p style="margin-top:15px;">✅ Достижение получено · +${ach.xp} XP · +${stars} ★</p>${card ? `<button type="button" id="openAchievementCardBtn" style="margin-top:16px;padding:12px 22px;border:1px solid #d8b65a;border-radius:14px;background:linear-gradient(135deg,#8b681d,#d8b65a);color:#17120a;font-weight:700;">🎴 Открыть карточку</button>` : '<p style="margin-top:12px;color:#aaa;">Для этого достижения отдельная карточка пока не предусмотрена.</p>'}` : `<p>${ach.desc}</p><p style="margin-top:15px;color:#8E8E93;">Прогресс: ${ach.current()} / ${ach.target}</p><p style="color:#d8b65a;">Награда: ${stars} ★${card ? ' и карточка коллекции' : ''}</p>`;
+    const stars = achievementStars(ach);
+    document.getElementById('storyText').innerHTML = isUnlocked ? `<p><strong>${ach.desc}</strong></p><p style="margin-top:15px;">✅ Достижение получено · +${ach.xp} XP</p>${card ? `<button type="button" id="openAchievementCardBtn" style="margin-top:16px;padding:12px 22px;border:1px solid #d8b65a;border-radius:14px;background:linear-gradient(135deg,#8b681d,#d8b65a);color:#17120a;font-weight:700;">🎴 Открыть карточку</button>` : '<p style="margin-top:12px;color:#aaa;">Для этого достижения отдельная карточка пока не предусмотрена.</p>'}` : `<p>${ach.desc}</p><p style="margin-top:15px;color:#8E8E93;">Прогресс: ${ach.current()} / ${ach.target}</p><p style="color:#d8b65a;">Награда: ${ach.xp} XP${stars?' · '+stars+' ★':''}${card ? ' и карточка коллекции' : ''}</p>`;
     document.getElementById('storyModal').style.display = 'flex';
     if (isUnlocked && card) setTimeout(() => { const b=document.getElementById('openAchievementCardBtn'); if(b) b.onclick=()=>{ const m=document.getElementById('storyModal'); if(m)m.style.display='none'; if(typeof window.showCardStory==='function')window.showCardStory(card.id,card.name,card.emoji,card.story); }; }, 0);
 }
@@ -275,14 +296,14 @@ function checkAllAchievements() {
         if (!unlocked.includes(a.id) && a.check()) { 
             userData.achievements.push(a.id); 
             if (a.xp > 0) addXP(a.xp,{quiet:sequential});
-            const starReward = ACHIEVEMENT_STAR_REWARDS[a.id] || 45;
-            const earned = window.awardStars?.(starReward, 'Достижение: '+a.title, 'achievement:'+a.id,{quiet:sequential});
+            const starReward = achievementStars(a);
+            const earned = starReward>0 && window.awardStars?.(starReward, 'Достижение: '+a.title, 'achievement:'+a.id,{quiet:sequential});
             if (sequential) {
                 if (earned === true) batch.stars += starReward;
                 batch.achievements.push({id:a.id,name:a.title});
             } else {
                 showFirework(`🏆 ${a.title}!`);
-                showNotification(`🏆 ${a.title}! +${a.xp} XP · +${starReward} ★`);
+                showNotification(`🏆 ${a.title}! +${a.xp} XP${starReward?' · +'+starReward+' ★':''}`);
             }
             const card = ACHIEVEMENT_CARDS[a.id];
             if (card) {
@@ -305,23 +326,18 @@ function checkAllAchievements() {
     }
 }
 
-const RANKS_FULL = [
-    { stars: 1, title: '🌟 Новичок', starsIcon: '⭐', sahabi: 'Абу Бакр ас-Сиддик' }, { stars: 10, title: '🌟🌟 Усердный', starsIcon: '⭐⭐', sahabi: 'Умар ибн аль-Хаттаб' },
-    { stars: 25, title: '🌟🌟🌟 Настойчивый', starsIcon: '⭐⭐⭐', sahabi: 'Усман ибн Аффан' }, { stars: 50, title: '🏅 Преданный', starsIcon: '🏅', sahabi: 'Али ибн Абу Талиб' },
-    { stars: 100, title: '🏅🏅 Постоянный', starsIcon: '🏅🏅', sahabi: 'Абдуррахман ибн Ауф' }, { stars: 200, title: '⭐⭐ Платиновый', starsIcon: '⭐⭐', sahabi: 'Абу Убайда' },
-    { stars: 300, title: '👑 Бриллиантовый', starsIcon: '👑', sahabi: 'Халид ибн Валид' }, { stars: 500, title: '👑👑 Легендарный', starsIcon: '👑👑', sahabi: 'Билял ибн Рабах' },
-    { stars: 1000, title: '🕋 Аль-Фарук', starsIcon: '🕋', sahabi: 'Десять обещанных Рая' }
-];
-
+// These milestones reflect virtual currency only, not religious standing.
+const STAR_BALANCE_MILESTONES = Object.freeze([50,200,500,1200,2500,5000]);
 function updateStarsUI() {
-    const stars = userData.stars || { totalStars: 0 }; const total = stars.totalStars || 0;
-    const countEl=document.getElementById('starCountDisplay'); if(countEl) countEl.innerHTML = `⭐ ${total}`;
-    let cur = RANKS_FULL[0], next = null;
-    for (let i = 0; i < RANKS_FULL.length; i++) { if (total >= RANKS_FULL[i].stars) { cur = RANKS_FULL[i]; next = RANKS_FULL[i+1] || null; } }
-    const rt=document.getElementById('rankTitle'), rs=document.getElementById('rankStars'), rd=document.getElementById('rankDesc'); if(rt)rt.textContent=cur.title; if(rs)rs.textContent=cur.starsIcon; if(rd)rd.innerHTML=`📖 ${cur.sahabi}`;
-    const pc = document.getElementById('rankProgressContainer'); if(!pc){ if(typeof window.refreshStarBalances==='function')window.refreshStarBalances(); return; }
-    if (next) pc.innerHTML = `<div style="background:#3A3A3C;border-radius:100px;height:6px;margin-bottom:8px;"><div style="width:${Math.min(100,(total/next.stars)*100)}%;background:#FFD700;height:100%;border-radius:100px;"></div></div><div style="display:flex;justify-content:space-between;font-size:0.7rem;"><span>⭐ ${total}</span><span>До «${next.title}»: ${next.stars-total} ⭐</span></div>`;
-    else pc.innerHTML = '<div style="text-align:center;color:#FFD700;padding:10px;"><i class="fas fa-crown"></i> Максимальный ранг!</div>';
+    const total = Math.max(0,Number(userData.stars?.totalStars)||0);
+    const countEl=document.getElementById('starCountDisplay'); if(countEl) countEl.textContent = '⭐ '+total.toLocaleString('ru-RU');
+    const next = STAR_BALANCE_MILESTONES.find(value=>value>total);
+    const rt=document.getElementById('rankTitle'),rs=document.getElementById('rankStars'),rd=document.getElementById('rankDesc');
+    if(rt)rt.textContent='Накопления';
+    if(rs)rs.textContent='★';
+    if(rd)rd.textContent=next?'Следующая отметка: '+next.toLocaleString('ru-RU')+' ★':'Все отметки накоплений пройдены';
+    const pc=document.getElementById('rankProgressContainer');
+    if(pc)pc.innerHTML=next?`<div style="background:#3A3A3C;border-radius:100px;height:6px;margin-bottom:8px"><div style="width:${Math.min(100,total/next*100)}%;background:#FFD700;height:100%;border-radius:100px"></div></div><div style="display:flex;justify-content:space-between;font-size:.78rem"><span>★ ${total.toLocaleString('ru-RU')}</span><span>Осталось ${(next-total).toLocaleString('ru-RU')} ★</span></div>`:'';
     if(typeof window.refreshStarBalances==='function')window.refreshStarBalances();
 }
 

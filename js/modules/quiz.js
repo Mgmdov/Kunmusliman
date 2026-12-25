@@ -336,7 +336,10 @@ document.getElementById('quizContainer')?.addEventListener('click', (event) => {
         userData.quizStats.correct = (userData.quizStats.correct || 0) + 1;
         if (typeof window.awardStars === 'function') {
             userData.quizCorrectAnswers = (userData.quizCorrectAnswers || 0) + 1;
-            window.awardStars(1, 'Правильный ответ в викторине', 'quiz:correct:' + userData.quizCorrectAnswers);
+            const day=window.kunLocalDay?.() || new Date().toISOString().slice(0,10);
+            const questionKey=encodeURIComponent(String(q.q).trim().normalize('NFC'));
+            window.awardStars(1, 'Правильный ответ в викторине', 'quiz:correct:'+day+':'+questionKey);
+            window.kunRecordWeeklyQuiz?.(questionKey);
         }
         userData.quizStreak = (userData.quizStreak || 0) + 1;
         if (userData.quizStreak === 20) window.checkEasterEggs?.();
@@ -345,8 +348,7 @@ document.getElementById('quizContainer')?.addEventListener('click', (event) => {
         btn.style.color = '#FFFFFF';
         showNotification(`✅ Правильно! +${q.xp} XP (Серия: ${userData.quizStreak})`);
         if (userData.quizStreak >= 5 && userData.quizStreak % 5 === 0) {
-            if (typeof window.awardStars === 'function') window.awardStars(5, 'Бонус за 5 правильных ответов подряд', 'quiz:streak:' + userData.quizStreak);
-            setTimeout(() => showNotification('🌟 5 правильных подряд! +5 ★'), 700);
+            setTimeout(() => showNotification('🌟 5 правильных подряд!'), 700);
         }
     } else {
         quizWrong++;

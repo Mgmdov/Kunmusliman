@@ -23,7 +23,7 @@ function app(zone='Europe/Moscow') {
     addEventListener:(k,fn)=>{(events[k]||=[]).push(fn);}, saveData(){},
     awardStars:(n,l,k)=>{if(rewards.has(k))return false; rewards.set(k,n);return true;},
     CHEST_CARDS:['rare','legendary','mythic'].map(r=>({rarity:r,id:r})),
-    getUserChestCards:()=>u.chestCards??={}});
+    getUserChestCards:()=>u.chestCards??={},fathAddBonusSpins:n=>storage.set('fath_bonus_spins',String(Number(storage.get('fath_bonus_spins')||0)+n))});
   ctx.window=ctx;
   vm.runInContext(src('daily-tasks'),ctx);
   const on=(v)=>{now=Date.parse(v);}, signal=()=>{for(const f of events['kun:entry-ready']||[]) f();};
@@ -118,6 +118,9 @@ test('rechecking visits and completed daily tasks cannot inflate weekly progress
   ctx.updateWeeklyProgress=(...args)=>{increments.push(args);};
   ready();
   ctx.checkAndUpdateStreak();ctx.checkAndUpdateStreak();
-  ctx.completeDailyTask('read_quran');ctx.completeDailyTask('read_quran');
-  assert.deepEqual(increments,[['w_login_7',1],['w_quran_5',1]]);
+  assert.deepEqual(increments,[]);
+  ctx.kunMarkActivity();ctx.kunMarkActivity();
+  ctx.kunRecordWeeklyQuran(0,1,1);ctx.kunRecordWeeklyQuran(0,1,1);
+  ctx.kunRecordWeeklyQuiz('q');ctx.kunRecordWeeklyQuiz('q');
+  assert.deepEqual(increments,[['w_login_7',1],['w_quran_5',1],['w_quiz_10',1]]);
 });

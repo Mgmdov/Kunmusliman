@@ -1,25 +1,23 @@
-/* Kunmusliman — первое знакомство и повторное обучение из раздела «Ещё». */
+/* Kunmusliman — первое знакомство и повторное обучение из настроек. */
 (function(){
   const KEY = 'kunmusliman_onboarding_v1';
   const slides = [
-    {icon:'☪',title:'Добро пожаловать в Kunmusliman',text:'Это личный помощник для поклонения и изучения исламских знаний. Основные разделы находятся в нижней панели: Главная, Коран, Ибадат, Прогресс и Ещё. Начните с нужного вам дела — игровые механики не обязательны.'},
-    {icon:'📖',title:'Основные разделы',text:'В разделе «Коран» можно читать Коран и вести Хатм. В «Ибадат» находятся инструменты для намаза, азкаров, зикра и салавата. Отмечайте только то, что действительно выполнили: приложение помогает вести личный учёт.'},
-    {icon:'⭐',title:'Как начисляются звёзды и XP',text:'Звёзды профиля начисляются за выполненные ежедневные и недельные задания, достижения, серии входа, отдельные этапы армии и открытие наградных сундуков. Размер награды зависит от конкретного задания; часть наград выдаётся только один раз. В викторине за правильные ответы начисляется XP. Звёзды и XP — игровые показатели приложения: они не измеряют веру, искренность или ценность поклонения.'},
-    {icon:'⚔️',title:'Как работает армия',text:'Отряд пополняется за подключённые действия: чтение Корана — +5 воинов; азкары, зикр или салават — +3. Защита от накрутки ограничивает начисления: не чаще одного раза в 5 секунд и не более 10 начислений в сутки. Исторические события открываются по порядку и при достижении нужной численности отряда. После прохождения события открываются его история и коллекционная карточка.'},
-    {icon:'🎁',title:'Задания и сокровищница',text:'Ежедневные и недельные задания показывают, что можно выполнить и какой игровой приз предусмотрен. В «Ещё» и разделе прогресса доступны дополнительные награды и сокровищница. У сокровищницы есть собственный ежедневный счётчик — он не заменяет общий баланс звёзд профиля.'},
-    {icon:'🎴',title:'Карточки, коллекция и достижения',text:'За предусмотренные действия и этапы можно открывать карточки, достижения и новые истории. Редкость карточки обозначает её место в коллекционной системе, а не религиозную значимость человека или события. Уже открытые карточки можно просматривать в коллекции.'},
-    {icon:'🧭',title:'Где найти это обучение снова',text:'Если забудете, как устроены звёзды, армия или награды, откройте нижнюю вкладку «Ещё» → «Обучение по приложению». Обучение можно запускать повторно в любое время. Теперь можно переходить к использованию приложения.'}
+    {art:'quran',title:'Коран и ежедневные практики',text:'На главной странице — ближайший намаз, чтение Корана и Хатм, зикр и салават, пост и Джума. Время намаза открывается по виджету, а тасбих — кнопкой сверху в разделе зикра. Азкары всегда доступны в нижней панели.'},
+    {art:'x-achievements-hero',title:'Ваш личный прогресс',text:'В «Мой прогресс» хранится уровень, достигнутые этапы, статистика и Армия. XP и звёзды — только игровые показатели приложения; они не измеряют веру, искренность или ценность поклонения. Коллекционные карточки находятся в нижней вкладке «Коллекция».'},
+    {art:'x-treasury-hero',title:'Награды и сокровищница',text:'Задания дня и недели помогают планировать привычки. Здесь можно открыть сундуки и Колесо Фатх за игровые звёзды, посмотреть условия получения наград и вероятность выпадения карточек. Редкость карточки — часть коллекционной системы, а не оценка религиозной значимости.'},
+    {art:'x-knowledge-hero',title:'Знания и настройки',text:'В «Знания и история» собраны Основы веры, 99 имён, словарь, сира, истории сподвижников, походы и викторина. Исламский календарь находится в расписании намаза. Повторить обучение, выбрать оформление или сохранить резервную копию можно в «Настройки».'}
   ];
-  let index = 0;
+  let index = 0, previousFocus = null, previousOverflow = '';
   const el = id => document.getElementById(id);
   function close(markSeen=true){
     const modal=el('kunOnboarding'); if(!modal)return;
-    modal.style.display='none'; document.body.style.overflow='';
-    if(markSeen) localStorage.setItem(KEY,'1');
+    modal.style.display='none'; document.body.style.overflow=previousOverflow;
+    if(previousFocus?.isConnected) previousFocus.focus();
+    if(markSeen) { try{localStorage.setItem(KEY,'1');}catch(_){} }
   }
   function render(){
     const slide=slides[index];
-    el('kunOnboardingVisual').textContent=slide.icon;
+    el('kunOnboardingVisual').dataset.emHero=slide.art;
     el('kunOnboardingTitle').textContent=slide.title;
     el('kunOnboardingText').textContent=slide.text;
     el('kunOnboardingCount').textContent=(index+1)+' / '+slides.length;
@@ -30,17 +28,29 @@
   }
   window.openKunmuslimanTutorial=function(){
     const modal=el('kunOnboarding'); if(!modal)return;
+    if(modal.style.display==='flex')return;
+    previousFocus=document.activeElement;previousOverflow=document.body.style.overflow;
     index=0; render(); modal.style.display='flex'; document.body.style.overflow='hidden';
+    el('kunOnboardingNext')?.focus();
   };
   function maybeStart(){
     if(document.getElementById('authModal')?.style.display==='flex')return;
     if(document.getElementById('kunOnboarding')?.style.display==='flex')return;
-    if(localStorage.getItem(KEY)==='1')return;
+    try{if(localStorage.getItem(KEY)==='1')return;}catch(_){}
     window.openKunmuslimanTutorial();
   }
   el('kunOnboardingBack')?.addEventListener('click',()=>{if(index>0){index--;render();}});
   el('kunOnboardingNext')?.addEventListener('click',()=>{if(index<slides.length-1){index++;render();}else close(true);});
   el('kunOnboardingSkip')?.addEventListener('click',()=>close(true));
+  el('kunOnboarding')?.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){event.preventDefault();close(true);}
+    if(event.key==='Tab'){
+      const controls=[el('kunOnboardingSkip'),el('kunOnboardingBack'),el('kunOnboardingNext')].filter(c=>c&&!c.disabled);
+      const first=controls[0],last=controls[controls.length-1];
+      if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}
+      if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
+    }
+  });
   window.addEventListener('kun:entry-ready',maybeStart);
   if(window.__kunEntryReady) maybeStart();
 })();

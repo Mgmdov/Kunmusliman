@@ -1,9 +1,9 @@
 // ========== СЕРИИ ВХОДА + ЕЖЕДНЕВНЫЕ ЗАДАНИЯ + ДОСТИЖЕНИЯ СУНДУКА ==========
 
 // ========== СЕРИИ ВХОДА ==========
-// Экономика серии входа v2: каждый день — небольшая награда (растёт до 10 ★),
+// Экономика серии входа v2: каждый день — небольшая награда (растёт до 3 ★),
 // на вехах — бонус звёзд + сундук / колесо / карта.
-window.STREAK_BASE = function (day) { return Math.min(2 + Math.floor((Math.max(1, day) - 1) / 2), 10); };
+window.STREAK_BASE = function (day) { return Math.min(2 + Math.floor((Math.max(1, day) - 1) / 2), 3); };
 window.STREAK_REWARDS = [
   { day: 3,   type: 'chest', amount: 1,  bonus: 5,   label: 'Деревянный сундук' },
   { day: 5,   type: 'wheel', amount: 3,  bonus: 0,   label: '3 прокрута колеса' },
@@ -61,7 +61,10 @@ window.checkAndUpdateStreak = function() {
     if (localStorage.getItem(popupKey)) return true;
     localStorage.setItem(popupKey, '1');
   } catch (e) {}
-  showStreakReward(data.streak);
+  // Login is not a grant. A small queued message waits until the introduction
+  // is closed; the existing day and payout rule remain intact.
+  if (typeof window.kunQueueReward === 'function') window.kunQueueReward({notice:'День '+data.streak+' · награда после первого действия'});
+  else showStreakReward(data.streak);
   return true;
 };
 
@@ -78,6 +81,7 @@ window.kunMarkActivity = function () {
   var d = getStreakData();
   if (d.rewardPaid || d.lastDate !== today || d.streak < 1) return;
   d.rewardPaid = true;
+  window.kunRecordWeeklyActivity?.(today);
   // Старый профиль мог уже получить награду на другом устройстве.
   if (!d.rewardClaims?.[today] && !window.userData.starRewardClaims?.includes('streak:base:' + today)) {
     d.rewardClaims ||= {};
@@ -161,7 +165,7 @@ function giveStreakReward(reward, day, dateKey) {
       break;
     case 'wheel':
       // Разрешаем 3 бесплатных прокрута
-      try { localStorage.setItem('fath_bonus_spins', String((parseInt(localStorage.getItem('fath_bonus_spins') || '0', 10) || 0) + reward.amount)); } catch (e) {}
+      try { if (typeof window.fathAddBonusSpins==='function') window.fathAddBonusSpins(reward.amount); } catch (e) {}
       break;
     case 'card':
       var pool = (window.CHEST_CARDS || []).filter(function(c) { return c.rarity === reward.rarity; });
@@ -183,9 +187,9 @@ function giveStreakReward(reward, day, dateKey) {
 
 // ========== ЕЖЕДНЕВНЫЕ ЗАДАНИЯ ==========
 window.DAILY_TASKS = [
-  { id: 'read_azkar',   title: 'Прочитать утренние азкары',    reward: 7,  icon: '📿' },
-  { id: 'read_quran',   title: 'Прочитать страницу Корана',    reward: 7,  icon: '📖' },
-  { id: 'do_zikr',      title: 'Сделать 33 зикра',             reward: 7,  icon: '🤲' }
+  { id: 'read_azkar',   title: 'Прочитать утренние азкары',    reward: 3,  icon: '📿' },
+  { id: 'read_quran',   title: 'Прочитать страницу Корана',    reward: 3,  icon: '📖' },
+  { id: 'do_zikr',      title: 'Сделать 33 зикра',             reward: 3,  icon: '🤲' }
 ];
 
 window.isDailyTaskCompleted = function(taskId) {
@@ -221,6 +225,7 @@ window.completeDailyTask = function(taskId) {
 };
 
 function showTaskCompleteNotification(task) {
+  if (typeof window.kunNotify === 'function') { window.kunNotify('Задание выполнено: '+task.title); return; }
   var notif = document.createElement('div');
   notif.style.cssText = 'position:fixed;top:60px;left:50%;transform:translateX(-50%);background:linear-gradient(180deg,#1a3020,#0a1810);border:1px solid #5dcaa5;border-radius:14px;padding:12px 20px;z-index:999995;display:flex;align-items:center;gap:10px;animation:slideDown 0.3s ease-out;box-shadow:0 4px 20px rgba(0,0,0,0.5);';
   notif.innerHTML =
@@ -276,11 +281,11 @@ window.renderDailyTasksWidget = function() {
 
 // ========== ДОСТИЖЕНИЯ ЗА СУНДУК ==========
 window.CHEST_ACHIEVEMENTS = [
-  { id: 'chest_10',  cards: 10, reward: 100, label: 'Собрано 10 карт',  title: 'Начинающий коллекционер' },
-  { id: 'chest_20',  cards: 20, reward: 200, label: 'Собрано 20 карт',  title: 'Опытный коллекционер' },
-  { id: 'chest_30',  cards: 30, reward: 300, label: 'Собрано 30 карт',  title: 'Мастер коллекции' },
-  { id: 'chest_50',  cards: 50, reward: 500, label: 'Собрано 50 карт',  title: 'Мастер коллекции' },
-  { id: 'chest_65',  cards: 65, reward: 1000, label: 'Все 65 карт!',  title: 'Полная коллекция' }
+  { id: 'chest_10',  cards: 10, reward: 25, label: 'Собрано 10 карт',  title: 'Начинающий коллекционер' },
+  { id: 'chest_20',  cards: 20, reward: 50, label: 'Собрано 20 карт',  title: 'Опытный коллекционер' },
+  { id: 'chest_30',  cards: 30, reward: 80, label: 'Собрано 30 карт',  title: 'Мастер коллекции' },
+  { id: 'chest_50',  cards: 50, reward: 150, label: 'Собрано 50 карт',  title: 'Мастер коллекции' },
+  { id: 'chest_65',  cards: 65, reward: 250, label: 'Все 65 карт!',  title: 'Полная коллекция' }
 ];
 
 window.ownedChestCardCount = function() {
@@ -429,7 +434,7 @@ console.log('📅 Серии входа + задания + достижения 
 window.checkDailyTasks = function() {
   // Засчитываем азкары только после отметки всех пунктов текущего списка.
   var checks = Array.prototype.slice.call(document.querySelectorAll('#module-azkar .azkar-check'));
-  if (checks.length && checks.every(function(cb) { return cb.checked; })) window.completeDailyTask('read_azkar');
+  if (checks.length && checks.every(function(cb) { return cb.checked && cb.dataset.time === 'morning'; })) window.completeDailyTask('read_azkar');
 };
 
 // Мост для зикра — проверяем общий счётчик зикра

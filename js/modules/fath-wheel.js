@@ -1,6 +1,7 @@
 // ========== КОЛЕСО ФАТХ — UI И ЛОГИКА (ИСПРАВЛЕНО) ==========
 
 window.openFathWheel = function() {
+  if(!window.fathState())return;
   document.body.style.overflow = 'hidden';
   const existing = document.getElementById('fathWheelOverlay');
   if (existing) existing.remove();
@@ -8,20 +9,25 @@ window.openFathWheel = function() {
 
   const overlay = document.createElement('div');
   overlay.id = 'fathWheelOverlay';
-  overlay.className = 'fath-overlay neon-wheel';
+  overlay.className = 'fath-overlay emerald-wheel';
+  overlay.setAttribute('role','dialog');
+  overlay.setAttribute('aria-modal','true');
+  overlay.setAttribute('aria-labelledby','fathTitle');
 
   overlay.innerHTML = `
     <div class="fath-bg"></div>
-    <div class="nw-grid"></div>
     <div class="fath-content">
-      <div class="overlay-header" style="position:sticky;top:0;z-index:100;"><button class="overlay-back-btn" onclick="closeFathWheel()">← Назад</button><span class="overlay-title">Колесо наград</span><span style="width:60px;"></span></div>
-      <div class="nw-stars">★ <span id="fathStars">0</span></div>
-      <div class="nw-stage">
-        <div class="nw-pointer"></div>
-        <div class="nw-rotator" id="fathWheelRotator">${renderFathWheel()}</div>
-        <div class="nw-center"><span>فتح</span></div>
+      <div class="overlay-header fath-overlay-header"><button type="button" class="overlay-back-btn" aria-label="Назад" onclick="closeFathWheel()"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span id="fathTitle" class="overlay-title">Колесо Фатх</span><span aria-hidden="true"></span></div>
+      <div class="fath-intro">
+        <div class="nw-stars"><span class="fath-balance-label">Ваш баланс</span><span class="fath-balance-value"><span aria-hidden="true">★</span> <span id="fathStars">0</span></span></div>
+        <div class="fath-message" id="fathMessage" role="status" aria-live="polite"></div>
       </div>
-      <div class="fath-message" id="fathMessage"></div>
+      <div class="nw-stage">
+        <svg class="nw-pointer" viewBox="0 0 32 36" aria-hidden="true"><path d="M3 3h26L16 32Z" fill="#d6b775" stroke="#7b5c28" stroke-width="1.8" stroke-linejoin="round"/><path d="M6 6h20L16 14Z" fill="#fff0c7" opacity=".66"/></svg>
+        <div class="nw-rotator" id="fathWheelRotator">${renderFathWheel(currentSpin?.prizes || window.fathPrizes(fathMode().mode))}</div>
+        <div class="nw-center"><span>فتح</span><small>ФАТХ</small></div>
+      </div>
+      <div id="fathOdds" class="fath-odds" aria-live="polite"></div>
       <div class="fath-actions" id="fathActions"></div>
       <div class="fath-history-section">
         <div class="fath-history-title">Последние выигрыши</div>
@@ -36,6 +42,7 @@ window.openFathWheel = function() {
 // Состояние кнопки: бесплатный → бонусный → платный (с дневным лимитом)
 function fathMode() {
   const stars = parseInt(((window.userData && window.userData.stars) || {}).totalStars || 0);
+  if (!window.fathState()) return {mode:'loading',stars};
   if (window.canSpinFathFree()) return { mode: 'free', stars };
   if (window.fathBonusSpins() > 0) return { mode: 'bonus', stars };
   if (window.fathPaidToday() >= window.FATH_PAID_PER_DAY) return { mode: 'limit', stars };
@@ -48,16 +55,22 @@ function refreshFathUI() {
   const msg = document.getElementById('fathMessage');
   const act = document.getElementById('fathActions');
   if (!act) return;
+  if (isSpinning) { act.innerHTML='<button class="fath-btn-disabled" disabled>Крутится…</button>';return; }
   let btn = '';
   let hint = '';
   const bonus = window.fathBonusSpins();
-  if (m.mode === 'free') { hint = '🎁 Бесплатный прокрут на сегодня'; btn = '<button class="fath-btn-primary" id="fathSpinBtn" onclick="spinFathWheel()">Крутить · бесплатно</button>'; }
-  else if (m.mode === 'bonus') { hint = '🎟 Бонусных прокрутов: ' + bonus; btn = '<button class="fath-btn-primary" id="fathSpinBtn" onclick="spinFathWheel()">Крутить · бонусный</button>'; }
-  else if (m.mode === 'paid') { hint = 'Платных сегодня: ' + window.fathPaidToday() + ' / ' + window.FATH_PAID_PER_DAY; btn = `<button class="fath-btn-primary" id="fathSpinBtn" onclick="spinFathWheel()">Крутить · ${window.FATH_WHEEL_COST} ★</button>`; }
+  if (m.mode === 'loading') {hint='Профиль загружается';btn='<button class="fath-btn-disabled" disabled>Подождите</button>'; }
+  else if (m.mode === 'free') { hint = 'Бесплатная попытка сегодня'; btn = '<button class="fath-btn-primary" id="fathSpinBtn" onclick="spinFathWheel()">Крутить · бесплатно</button>'; }
+  else if (m.mode === 'bonus') { hint = 'Бонусных попыток: ' + bonus; btn = '<button class="fath-btn-primary" id="fathSpinBtn" onclick="spinFathWheel()">Крутить · бонусный</button>'; }
+  else if (m.mode === 'paid') { hint = 'Платных попыток сегодня: ' + window.fathPaidToday() + ' / ' + window.FATH_PAID_PER_DAY; btn = `<button class="fath-btn-primary" id="fathSpinBtn" onclick="spinFathWheel()">Крутить · ${window.FATH_WHEEL_COST} ★</button>`; }
   else if (m.mode === 'limit') { hint = 'Лимит платных прокрутов на сегодня исчерпан. Бесплатный — завтра после 00:00.'; btn = '<button class="fath-btn-disabled" disabled>Завтра снова</button>'; }
   else { hint = 'Бесплатный прокрут — завтра'; btn = `<button class="fath-btn-disabled" disabled>Нужно ${window.FATH_WHEEL_COST} ★ (у вас ${m.stars})</button>`; }
   act.innerHTML = btn;
-  if (msg && !isSpinning && !msg.dataset.lock) { msg.textContent = hint; msg.style.color = ''; }
+  const prizes=window.fathPrizes(m.mode), odds=document.getElementById('fathOdds');
+  if(odds)odds.innerHTML=renderFathOdds(m.mode,prizes);
+  const rotator=document.getElementById('fathWheelRotator');
+  if(rotator){rotator.style.transition='none';rotator.style.transform='rotate(0deg)';currentRotation=0;rotator.innerHTML=renderFathWheel(prizes);}
+  if (msg && !isSpinning && !msg.dataset.lock) { msg.textContent = hint; delete msg.dataset.result; }
 }
 window.refreshFathUI = refreshFathUI;
 
@@ -70,211 +83,133 @@ window.closeFathWheel = function() {
   }
 };
 
-// Неоновое колесо: сектор i центрирован на угле i*45° от верха по часовой стрелке (как на эскизе).
-function renderFathWheel() {
-  const prizes = window.FATH_WHEEL_PRIZES;
+// Колесо Фатх: одинаковый угол секторов, реальные вероятности показаны отдельно.
+function renderFathOdds(mode,prizes){
+  const cash=mode==='paid'||mode==='poor'||mode==='limit';
+  const grouped=new Map();
+  for(const prize of prizes){
+    const name=prize.type==='chest'?'Деревянный сундук':prize.type==='card'?'Обычная или редкая карта':prize.label;
+    grouped.set(name,(grouped.get(name)||0)+prize.weight);
+  }
+  return `<header class="fath-odds-heading"><div class="fath-odds-kicker">ВЕРОЯТНОСТИ НАГРАД</div><strong>${cash?'Платный прокрут · 60 ★':'Бесплатный / бонусный прокрут'}</strong></header>
+    <div class="fath-odds-note">${cash?'До 3 платных прокрутов в день. Возможен проигрыш звёзд.':'Осталось звёзд с бесплатных прокрутов сегодня: '+window.fathFreeStarsRemaining()+' / 5.'}</div>
+    <ul>${[...grouped].sort(([a],[b])=>Number(b.endsWith(' ★'))-Number(a.endsWith(' ★'))).map(([label,pct])=>`<li class="${label.endsWith(' ★')?'is-stars':'is-item'}"><span>${label}</span><b>${pct}%</b></li>`).join('')}</ul>
+    <small>Размеры секторов декоративные. Вероятности указаны выше.</small>`;
+}
+function renderFathWheel(prizes) {
   const n = prizes.length, A = 360 / n;
-  const R = 150, r0 = 62;
+  const R = 150, r0 = 55;
   const pt = (ang, rad) => { const t = (ang - 90) * Math.PI / 180; return [(Math.cos(t) * rad), (Math.sin(t) * rad)]; };
   let svg = `<svg viewBox="-170 -170 340 340" width="100%" height="100%" aria-hidden="true">
   <defs>
-    <filter id="nwGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-    <filter id="nwGlowSoft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
-    <radialGradient id="nwBg" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#0a1230"/><stop offset="100%" stop-color="#03040d"/></radialGradient>
+    <linearGradient id="fathEmerald" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#1c7158"/><stop offset="100%" stop-color="#073f33"/></linearGradient>
+    <linearGradient id="fathGold" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f6e8bd"/><stop offset="100%" stop-color="#cfb073"/></linearGradient>
+    <linearGradient id="fathRim" x1="0%" y1="0%" x2="75%" y2="100%"><stop offset="0%" stop-color="#ead9a5"/><stop offset="45%" stop-color="#b49653"/><stop offset="100%" stop-color="#f0dbac"/></linearGradient>
   </defs>
-  <circle r="166" fill="none" stroke="#7a3cff" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="2 5"/>
-  <circle r="160" fill="url(#nwBg)" stroke="#2fe6ff" stroke-width="2.4" filter="url(#nwGlow)"/>
-  <circle r="155" fill="none" stroke="#c04bff" stroke-opacity=".7" stroke-width="1" stroke-dasharray="14 6"/>`;
+  <circle r="166" fill="#1c493d" stroke="#af9258" stroke-width="1.5"/>
+  <circle r="161" fill="url(#fathRim)" stroke="#775d31" stroke-width="1.5"/>
+  <circle r="155" fill="#123e33" stroke="#fff0c7" stroke-opacity=".7" stroke-width="1"/>`;
   for (let i = 0; i < n; i++) {
-    const p = prizes[i], c = p.neon;
-    const a0 = i * A - A / 2 + 1.2, a1 = i * A + A / 2 - 1.2;
+    const p = prizes[i], gold = (i % 2 !== 0);
+    const a0 = i * A - A / 2 + .35, a1 = i * A + A / 2 - .35;
     const [x1, y1] = pt(a0, R), [x2, y2] = pt(a1, R), [x3, y3] = pt(a1, r0), [x4, y4] = pt(a0, r0);
     const d = `M${x1.toFixed(2)},${y1.toFixed(2)} A${R},${R} 0 0,1 ${x2.toFixed(2)},${y2.toFixed(2)} L${x3.toFixed(2)},${y3.toFixed(2)} A${r0},${r0} 0 0,0 ${x4.toFixed(2)},${y4.toFixed(2)} Z`;
-    svg += `<path d="${d}" fill="${c}" fill-opacity=".10"/>`;
-    svg += `<path d="${d}" fill="none" stroke="${c}" stroke-width="2" filter="url(#nwGlow)"/>`;
-    // «схемные» линии внутри сектора
-    const [m1x, m1y] = pt(i * A, R - 10), [m2x, m2y] = pt(i * A, r0 + 8);
-    svg += `<line x1="${m1x.toFixed(1)}" y1="${m1y.toFixed(1)}" x2="${m2x.toFixed(1)}" y2="${m2y.toFixed(1)}" stroke="${c}" stroke-opacity=".16" stroke-width="1" stroke-dasharray="1 5"/>`;
-    // подпись
-    const [tx, ty] = pt(i * A, 108);
-    const isStar = p.type === 'stars';
-    const label = isStar ? `${p.amount} <tspan font-size="15">★</tspan>` : p.label;
-    svg += `<g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) rotate(${((i * A > 90 && i * A < 270) ? i * A + 180 : i * A).toFixed(2)})">
-      <text text-anchor="middle" dominant-baseline="middle" font-family="Rubik,Montserrat,system-ui,sans-serif" font-weight="700" font-size="${isStar ? 22 : 18}" fill="${c}" filter="url(#nwGlow)">${label}</text>
-      <text text-anchor="middle" dominant-baseline="middle" font-family="Rubik,Montserrat,system-ui,sans-serif" font-weight="700" font-size="${isStar ? 22 : 18}" fill="#fff" fill-opacity=".55">${label}</text>
-    </g>`;
+    const ink = gold ? '#163d30' : '#fff2d0';
+    svg += `<path data-sector="${i}" d="${d}" fill="url(#${gold?'fathGold':'fathEmerald'})" stroke="#bda267" stroke-width=".8"/>`;
+    const [tx, ty] = pt(i*A, 111);
+    const isStar=p.type==='stars';
+    const label=isStar?`${p.amount} ★`:p.label;
+    const textRotation=(i*A>90&&i*A<270)?i*A+180:i*A;
+    svg += `<g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) rotate(${textRotation.toFixed(2)})">
+      <text text-anchor="middle" dominant-baseline="middle" font-family="system-ui,sans-serif" font-weight="${isStar?750:650}" font-size="${isStar?21:16}" fill="${ink}">${label}</text></g>`;
   }
-  // деления обода
-  for (let k = 0; k < 48; k++) {
-    const [ax, ay] = pt(k * 7.5, 158), [bx, by] = pt(k * 7.5, k % 2 ? 154 : 151);
-    svg += `<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="#2fe6ff" stroke-opacity=".5" stroke-width="1"/>`;
+  for (let k=0;k<32;k++) {
+    const [ax,ay]=pt(k*11.25,164), [bx,by]=pt(k*11.25,k%2?161:159);
+    svg += `<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="#72572c" stroke-opacity=".75" stroke-width="1"/>`;
   }
-  svg += `<circle r="${r0}" fill="#02030a" stroke="#2fe6ff" stroke-width="2" filter="url(#nwGlow)"/><circle r="${r0 - 6}" fill="none" stroke="#7a3cff" stroke-opacity=".6" stroke-dasharray="3 4"/>`;
-  svg += `</svg>`;
+  svg += `<circle r="${r0}" fill="#0d4738" stroke="#ebd7a0" stroke-width="2.5"/><circle r="${r0-5}" fill="none" stroke="#ad9259" stroke-width="1"/></svg>`;
   return svg;
 }
 
 let isSpinning = false;
 let currentRotation = 0;
+let currentSpin = null;
 
 window.spinFathWheel = function() {
-  if (isSpinning) return;
-  const m = fathMode();
-  if (m.mode === 'limit' || m.mode === 'poor') return;
-  isSpinning = true;
-  const msg0 = document.getElementById('fathMessage');
-  if (msg0) { msg0.dataset.lock = '1'; msg0.textContent = '…'; }
-  const act = document.getElementById('fathActions'); if (act) act.innerHTML = '<button class="fath-btn-disabled" disabled>Крутится…</button>';
-
-  // Оплата
-  if (m.mode === 'free') window.markFathFreeSpinUsed();
-  else if (m.mode === 'bonus') window.fathUseBonusSpin();
-  else {
-    const so = window.userData.stars || { totalStars: 0 };
-    so.totalStars = Math.max(0, parseInt(so.totalStars || 0) - window.FATH_WHEEL_COST);
-    window.userData.stars = so;
-    window.fathMarkPaid();
-    if (typeof window.updateStarsDisplay === 'function') window.updateStarsDisplay();
-    if (typeof window.refreshStarBalances === 'function') window.refreshStarBalances();
+  if(isSpinning)return;
+  const m=fathMode();
+  if(!['free','bonus','paid'].includes(m.mode))return;
+  const prizes=window.fathPrizes(m.mode);
+  const record=window.fathPrepareSpin(m.mode);
+  if(!record)return;
+  isSpinning=true;currentSpin={...record,prizes};
+  const msg0=document.getElementById('fathMessage');
+  if(msg0){msg0.dataset.lock='1';msg0.textContent='Колесо вращается…';delete msg0.dataset.result;}
+  const act=document.getElementById('fathActions');if(act)act.innerHTML='<button class="fath-btn-disabled" disabled>Крутится…</button>';
+  const st=document.getElementById('fathStars');if(st)st.textContent=Number(window.userData.stars?.totalStars)||0;
+  window.updateStarsDisplay?.();window.refreshStarBalances?.();
+  const sectorAngle=360/prizes.length,targetAngle=(360-record.index*sectorAngle)%360;
+  currentRotation=currentRotation+6*360+(targetAngle-(currentRotation%360)+360)%360;
+  const stageEl=document.querySelector('#fathWheelOverlay .nw-stage');
+  if(stageEl)stageEl.classList.add('spinning');
+  const rotator=document.getElementById('fathWheelRotator');
+  const duration=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?0.18:5.6;
+  const layer=document.getElementById('fathWheelOverlay');
+  if(stageEl&&layer&&typeof stageEl.getBoundingClientRect==='function'&&typeof layer.scrollTo==='function'){
+    const wheelRect=stageEl.getBoundingClientRect(), layerRect=layer.getBoundingClientRect();
+    const header=layer.querySelector('.fath-overlay-header')?.offsetHeight||0;
+    if(wheelRect.top<layerRect.top+header||wheelRect.bottom>layerRect.bottom){
+      layer.scrollTo({top:Math.max(0,layer.scrollTop+wheelRect.top-layerRect.top-header-14),behavior:duration<1?'auto':'smooth'});
+    }
   }
-  const st = document.getElementById('fathStars'); if (st) st.textContent = parseInt((window.userData.stars || {}).totalStars || 0);
-
-  const result = window.rollFathWheel();
-  const prize = result.prize;
-  // сохраняем приз ДО анимации: если закрыть приложение посреди прокрута — он не пропадёт
-  try { localStorage.setItem('fath_pending_v1', JSON.stringify({ idx: result.index, ts: Date.now() })); } catch (e) {}
-  if (typeof window.saveData === 'function') window.saveData();
-
-  const prizes = window.FATH_WHEEL_PRIZES;
-  const sectorAngle = 360 / prizes.length;
-  // сектор i центрирован на i*sectorAngle от верха; чтобы он оказался под указателем, крутим на -(i*A)
-  const targetAngle = (360 - result.index * sectorAngle) % 360;
-  const jitter = (Math.random() - 0.5) * (sectorAngle * 0.6);
-  currentRotation = currentRotation + 6 * 360 + (targetAngle - (currentRotation % 360) + 360) % 360 + jitter;
-  const stageEl = document.querySelector('#fathWheelOverlay .nw-stage');
-  if (stageEl) stageEl.classList.add('spinning');
-  const rotator = document.getElementById('fathWheelRotator');
-  if (rotator) {
-    rotator.style.transition = 'transform 5.6s cubic-bezier(0.12, 0.62, 0.12, 1)';
-    rotator.style.transform = `rotate(${currentRotation}deg)`;
-  }
-  setTimeout(() => {
-    try { localStorage.removeItem('fath_pending_v1'); } catch (e) {}
-    if (stageEl) stageEl.classList.remove('spinning');
-    // после остановки докручиваем к центру сектора (jitter убираем плавно)
-    currentRotation -= jitter;
-    if (rotator) { rotator.style.transition = 'transform .35s ease-out'; rotator.style.transform = `rotate(${currentRotation}deg)`; }
-    const w = document.querySelector('#fathWheelOverlay .nw-stage'); if (w) { w.classList.add('win'); setTimeout(() => w.classList.remove('win'), 1600); }
-    handleFathPrize(prize);
-    if (typeof window.saveData === 'function') window.saveData();
-    isSpinning = false;
-    const msg = document.getElementById('fathMessage'); if (msg) delete msg.dataset.lock;
-    setTimeout(() => { const mm = document.getElementById('fathMessage'); if (mm) { const keep = mm.textContent; mm.dataset.lock = '1'; setTimeout(() => { delete mm.dataset.lock; }, 2500); } refreshFathUI(); }, 50);
-  }, 5700);
+  if(rotator){rotator.style.transition=`transform ${duration}s cubic-bezier(0.12,0.62,0.12,1)`;rotator.style.transform=`rotate(${currentRotation}deg)`;}
+  setTimeout(()=>{
+    stageEl?.classList.remove('spinning');
+    const claimed=window.fathTakePending(record.owner,record.id);
+    // A profile may have changed while the animation was running.
+    if(claimed){handleFathPrize(claimed);window.saveData?.();}
+    isSpinning=false;currentSpin=null;
+    const msg=document.getElementById('fathMessage');if(msg)delete msg.dataset.lock;
+    setTimeout(()=>{if(!isSpinning){const mm=document.getElementById('fathMessage');if(mm){mm.dataset.lock='1';setTimeout(()=>{delete mm.dataset.lock;},2500);}refreshFathUI();}},1200);
+  },duration*1000+100);
 };
 
 // Выдать приз, который не был получен (приложение закрыли во время прокрута)
 window.fathClaimPending = function () {
-  let o = null;
-  try { o = JSON.parse(localStorage.getItem('fath_pending_v1') || 'null'); } catch (e) {}
-  if (!o || isSpinning) return;
-  try { localStorage.removeItem('fath_pending_v1'); } catch (e) {}
-  const prize = window.FATH_WHEEL_PRIZES[o.idx];
-  if (prize && prize.type !== 'chest' && prize.type !== 'card') handleFathPrize(prize);
-  else if (prize) handleFathPrize(prize);
+  if(isSpinning)return false;
+  const s=window.fathState(),p=s?.pending;
+  if(!p)return false;
+  const claimed=window.fathTakePending(s.owner,p.id);
+  if(!claimed)return false;
+  handleFathPrize(claimed);window.saveData?.();return true;
 };
 
-function handleFathPrize(prize) {
-  let msg = '';
-  let historyLabel = '';
-  const starsObj = window.userData.stars || { totalStars: 0 };
-
-  switch (prize.type) {
-    case 'stars':
-      if (typeof window.awardStars === 'function') window.awardStars(prize.amount, 'Награда колеса Фатх', 'fath-wheel:'+Date.now()+':'+Math.random().toString(36).slice(2,7)); else { starsObj.totalStars = parseInt(starsObj.totalStars || 0) + prize.amount; window.userData.stars = starsObj; }
-      msg = `🎉 Получено: ${prize.amount} ★`;
-      historyLabel = prize.amount + ' ★';
-      if (typeof window.updateStarsDisplay === 'function') window.updateStarsDisplay();
-      const fEl = document.getElementById('fathStars');
-      if (fEl) fEl.textContent = starsObj.totalStars;
-      break;
-    case 'chest':
-      msg = '🎁 Бесплатный сундук!';
-      historyLabel = 'Деревянный сундук';
-      // Прямо открываем карту бесплатно
-      setTimeout(() => {
-        closeFathWheel();
-        setTimeout(() => {
-          window._freeChestFromWheel = true;
-          if (typeof window.openChestOfType === 'function') {
-            // Прямой розыгрыш без списания звёзд
-            var card = window.rollChestCard('wooden');
-            var userChest = window.getUserChestCards ? window.getUserChestCards() : {};
-            if (!userChest[card.id]) userChest[card.id] = { firstOpened: Date.now(), count: 1 };
-            else userChest[card.id].count++;
-            window.addRewardToHistory({ source: 'wheel', type: 'card', label: card.name, rarity: card.rarity, chestType: 'Бесплатный' });
-            if (typeof window.saveData === 'function') window.saveData();
-            if (typeof window.showChestCardDetail === 'function') window.showChestCardDetail(card.id);
-          }
-        }, 400);
-      }, 1500);
-      break;
-    case 'card': {
-      const pool = window.CHEST_CARDS.filter(c => c.rarity === 'common' || c.rarity === 'rare');
-      const card = pool[Math.floor(Math.random() * pool.length)];
-      const userChest = window.getUserChestCards();
-      if (!userChest[card.id]) {
-        userChest[card.id] = { firstOpened: Date.now(), count: 1 };
-      } else {
-        userChest[card.id].count++;
-      }
-      msg = `🎴 Карта: ${card.name}`;
-      historyLabel = card.name;
-      window.addRewardToHistory({
-        source: 'wheel', type: 'card', label: card.name, rarity: card.rarity
-      });
-      setTimeout(() => {
-        closeFathWheel();
-        setTimeout(() => {
-          if (typeof window.showChestCardDetail === 'function') window.showChestCardDetail(card.id);
-        }, 400);
-      }, 1500);
-      // Возвращаемся раньше — не пишем повторно в историю
-      const messageEl = document.getElementById('fathMessage');
-      if (messageEl) {
-        messageEl.textContent = msg;
-        messageEl.style.color = '#f4d03f';
-        messageEl.style.fontWeight = '600';
-      }
-      updateFathButton();
-      return;
-    }
-    case 'nothing':
-      msg = '🌙 Пусто. Завтра попробуй ещё раз.';
-      historyLabel = 'Пусто';
-      break;
+function handleFathPrize(record) {
+  const prize=record.prize;
+  let msg='',historyLabel='';
+  const owner=record.owner;
+  if(prize.type==='stars'){
+    const earned=window.awardStars?.(prize.amount,'Награда колеса Фатх','fath-wheel:'+record.id);
+    msg=earned===false?'Награда уже учтена':`🎉 Получено: ${prize.amount} ★`;
+    historyLabel=prize.amount+' ★';
+    window.updateStarsDisplay?.();window.refreshStarBalances?.();
+    const fEl=document.getElementById('fathStars');if(fEl)fEl.textContent=Number(window.userData.stars?.totalStars)||0;
+  } else if(prize.type==='chest'||prize.type==='card'){
+    const card=(window.CHEST_CARDS||[]).find(c=>c.id===record.cardId);
+    if(!card)return;
+    const userChest=window.getUserChestCards();
+    if(!userChest[card.id])userChest[card.id]={firstOpened:Date.now(),count:1};else userChest[card.id].count++;
+    msg=prize.type==='chest'?'🎁 Бесплатный сундук!':`🎴 Карта: ${card.name}`;
+    historyLabel=card.name;
+    // Grant synchronously; only the visual reveal waits.
+    window.addRewardToHistory?.({source:'wheel',type:'card',label:card.name,rarity:card.rarity,...(prize.type==='chest'?{chestType:'Бесплатный'}:{})});
+    window.saveData?.();
+    setTimeout(()=>{if(window.fathOwner()!==owner)return;closeFathWheel();setTimeout(()=>{if(window.fathOwner()===owner)window.showChestCardDetail?.(card.id);},400);},1500);
+  } else {
+    msg='🌙 Пусто.';historyLabel='Пусто';
   }
-
-  // Записать в историю (если ещё не записали)
-  if (prize.type !== 'card') {
-    window.addRewardToHistory({
-      source: 'wheel', type: prize.type, label: historyLabel
-    });
-  }
-
-  // Обновим отображённую историю в окне колеса
-  const list = document.getElementById('fathHistoryList');
-  if (list) list.innerHTML = window.renderRewardsHistoryHTML('wheel');
-
-  const messageEl = document.getElementById('fathMessage');
-  if (messageEl) {
-    messageEl.textContent = msg;
-    messageEl.style.color = '#f4d03f';
-    messageEl.style.fontWeight = '600';
-  }
-  updateFathButton();
+  if(prize.type==='stars'||prize.type==='nothing')window.addRewardToHistory?.({source:'wheel',type:prize.type,label:historyLabel});
+  const list=document.getElementById('fathHistoryList');if(list)list.innerHTML=window.renderRewardsHistoryHTML('wheel');
+  const messageEl=document.getElementById('fathMessage');if(messageEl){messageEl.textContent=msg;messageEl.dataset.result='1';}
 }
-
-function updateFathButton() { refreshFathUI(); }
-
-console.log('🎡 Колесо Фатх готово (исправлено)');
+console.log('🎡 Колесо Фатх: отдельные шансы бесплатной и платной игры');

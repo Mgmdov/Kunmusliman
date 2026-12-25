@@ -107,46 +107,9 @@ window.renderJumaCard = function(card, isOwned) {
 
 // Fullscreen при нажатии на карточку Джума
 window.showJumaCardDetail = function(cardId) {
-  const original = window.JUMA_STORIES[cardId];
-  if (!original) return;
-  const jumaData = window.kunVerifiedCard?.({id: cardId, ...original}) || original;
-
-  const overlay = document.createElement('div');
-  overlay.className = 'juma-detail-overlay';
-  overlay.id = 'jumaDetailOverlay';
-
-  overlay.innerHTML = `
-    <div class="juma-detail-bg"></div>
-    <div class="juma-detail-content">
-      <div class="juma-detail-label">ЛЕГЕНДАРНАЯ · ДЖУМА</div>
-
-      <div class="juma-detail-card">
-        <div class="juma-detail-card-inner juma-card-animated">
-          <div class="juma-card-badge">ДЖУМА</div>
-          <div class="juma-card-illustration">${window.JUMA_MOSQUE_SVG}</div>
-          <div class="juma-card-bottom">
-            <div class="juma-card-title" style="font-size:16px;">${jumaData.title}</div>
-          </div>
-          <div class="juma-card-orbit"><span>✦</span><span>✦</span><span>✦</span></div>
-        </div>
-      </div>
-
-      <div class="juma-detail-name">${jumaData.title}</div>
-
-      <div class="juma-detail-story">${jumaData.story}</div>
-
-      ${jumaData.ayah ? '<div class="juma-detail-ayah">'+jumaData.ayah+'</div>' : ''}
-      ${jumaData.hadith ? '<div class="juma-detail-hadith">'+jumaData.hadith+'</div>' : ''}
-      ${window.kunCardSourcesHTML?.(jumaData) || ''}
-
-      <div class="juma-detail-actions">
-        <button class="juma-detail-btn" onclick="closeJumaDetail()">Закрыть</button>
-      </div>
-    </div>
-  `;
-
-  document.body.appendChild(overlay);
-  requestAnimationFrame(() => overlay.classList.add('active'));
+  // A single owned-card detail pipeline uses the published collection illustration,
+  // verified story/source, and the same ownership gate as the collection.
+  window.showChestCardDetail?.(cardId);
 };
 
 window.closeJumaDetail = function() {

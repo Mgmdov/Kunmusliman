@@ -190,7 +190,7 @@ function renderNamesOfAllah() {
                 if (!userData.rewardedNames.includes(num)) {
                     userData.rewardedNames.push(num);
                     addXP(20);
-                    window.awardStars?.(10, 'Выучено имя', 'names:learned:' + num);
+                    window.awardStars?.(2, 'Выучено имя', 'names:learned:' + num);
                 }
             }
         } else {
