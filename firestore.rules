@@ -243,9 +243,22 @@ service cloud.firestore {
         getAfter(/databases/$(database)/documents/admin_reward_wallets/$(request.resource.data.uid)).data.lastGrant == id;
     }
 
+    // Private illustrations: the server-owned allowlist is separate from the editable profile.
+    match /kun_secret_art_v1/{cardId} {
+      allow get: if signedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        exists(/databases/$(database)/documents/kun_secret_art_access_v1/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/kun_secret_art_access_v1/$(request.auth.uid)).data.cards.get(cardId,false) == true;
+      allow list, create, update, delete: if false;
+    }
+    match /kun_secret_art_access_v1/{uid} {
+      allow delete: if owner(uid);
+      allow get, list, create, update: if false;
+    }
+
     // Preserve the deployed fallback elsewhere, but never let it widen private users or the leaderboard.
     match /{collection}/{record}/{nested=**} {
-      allow read, write: if !(collection in ['users','leaderboard','khatm_rooms','khatm_groups','admin_roles','admin_directory','admin_email_index','admin_reward_wallets','admin_reward_log']) &&
+      allow read, write: if !(collection in ['users','leaderboard','khatm_rooms','khatm_groups','admin_roles','admin_directory','admin_email_index','admin_reward_wallets','admin_reward_log','kun_secret_art_v1','kun_secret_art_access_v1']) &&
         signedIn() && request.auth.uid == resource.data.uid;
     }
   }

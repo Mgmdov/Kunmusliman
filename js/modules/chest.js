@@ -511,7 +511,7 @@ function renderChestCardArtwork(card, compact = false) {
   // Only vetted app-relative paths from a local export; fallback is the old vector art.
   const path = Object.hasOwn(window.KUN_COLLECTION_ILLUSTRATIONS || {}, id)
     ? window.KUN_COLLECTION_ILLUSTRATIONS[id] : '';
-  const src = typeof path === 'string' && /^(?:visible|hidden)\/[a-zA-Z0-9_-]+\.webp$/.test(path) ? path : '';
+  const src = typeof path === 'string' && /^visible\/[a-zA-Z0-9_-]+\.webp$/.test(path) ? path : '';
   const illustrated = src
     ? `<img class="collection-illustration" src="./images/collection-illustrations/${src}" width="418" height="418" ${compact ? 'loading="lazy"' : 'fetchpriority="high"'} alt="" decoding="async" draggable="false">`
     : '';
@@ -533,7 +533,7 @@ window.renderChestCardLarge = function(card) {
   return `
     <div class="chest-card chest-card-${rarity} ${(card.id === 'p24' || card.id === 'prophet_story') ? 'chest-card-prophet-seal' : ''} ${isAnimated ? 'chest-card-animated' : ''}" onclick="event.stopPropagation();">
       <div class="chest-card-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-      <div class="chest-card-topline"><span class="chest-card-series">КОЛЛЕКЦИЯ · ${escapeChestText(card.id || '') .toUpperCase()}</span><div class="chest-card-rarity-badge">${(card.id === 'p24' || card.id === 'prophet_story') ? 'УНИКАЛЬНАЯ' : rarityLabel(rarity)}</div></div>
+      <div class="chest-card-topline"><span class="chest-card-series">${window.kunSecretArt?.isSecret(card.id) ? 'СЕКРЕТНАЯ' : 'КОЛЛЕКЦИЯ · ' + escapeChestText(card.id || '').toUpperCase()}</span><div class="chest-card-rarity-badge">${(card.id === 'p24' || card.id === 'prophet_story') ? 'УНИКАЛЬНАЯ' : rarityLabel(rarity)}</div></div>
       ${renderChestCardArtwork(visual)}
       <div class="chest-card-medallion" aria-hidden="true"><span>۞</span></div>
       <div class="chest-card-arabic">${escapeChestText(visual.arabic)}</div>
@@ -551,7 +551,7 @@ window.renderChestCardSmall = function(card, isOwned) {
   return `
     <button type="button" class="chest-card-mini chest-card-${rarity} ${(card.id === 'p24' || card.id === 'prophet_story') ? 'chest-card-prophet-seal' : ''} ${isAnimated ? 'chest-card-animated' : ''}" data-card-motion-id="${String(card.id || '').replace(/[^a-zA-Z0-9_-]/g,'')}" onclick="window.showChestCardDetail('${String(card.id || '').replace(/[^a-zA-Z0-9_-]/g,'')}',{source:this})" aria-label="Открыть историю: ${escapeChestText(card.name || 'карточка')}">
       <span class="chest-card-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      <span class="chest-card-topline"><span class="chest-card-series">${escapeChestText(card.id || '').toUpperCase()}</span><span class="chest-card-rarity-badge">${(card.id === 'p24' || card.id === 'prophet_story') ? 'УНИКАЛЬНАЯ' : rarityLabel(rarity)}</span></span>
+      <span class="chest-card-topline"><span class="chest-card-series">${window.kunSecretArt?.isSecret(card.id) ? 'СЕКРЕТНАЯ' : escapeChestText(card.id || '').toUpperCase()}</span><span class="chest-card-rarity-badge">${(card.id === 'p24' || card.id === 'prophet_story') ? 'УНИКАЛЬНАЯ' : rarityLabel(rarity)}</span></span>
       ${renderChestCardArtwork(visual, true)}
       <span class="chest-card-medallion" aria-hidden="true"><span>۞</span></span>
       <span class="chest-card-arabic">${escapeChestText(visual.arabic)}</span>

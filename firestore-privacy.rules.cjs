@@ -179,3 +179,32 @@ test('administrator grants require a different recipient',async()=>{
   b.set(doc(self,'admin_reward_wallets/'+uid),{stars:100,cards:{},lastGrant:rid});
   await assertFails(b.commit());
 });
+test('private artwork is readable only by explicitly entitled account, not editable profile or listing',async()=>{
+ await env.withSecurityRulesDisabled(async c=>{
+  const d=c.firestore();
+  await setDoc(doc(d,'users/alice'),{unlockedCards:['p24']},{merge:true});
+  await setDoc(doc(d,'users/guest'),{unlockedCards:['ee_firstday']},{merge:true});
+  await setDoc(doc(d,'kun_secret_art_v1','p24'),{image:'fixture',uid:'bob'});
+  await setDoc(doc(d,'kun_secret_art_v1','ee_firstday'),{image:'fixture2'});
+  await setDoc(doc(d,'kun_secret_art_access_v1','alice'),{cards:{p24:true}});
+  await setDoc(doc(d,'kun_secret_art_access_v1','guest'),{cards:{ee_firstday:true}});
+ });
+ await assertSucceeds(getDoc(doc(alice,'kun_secret_art_v1','p24')));
+ await assertFails(getDoc(doc(alice,'kun_secret_art_v1','ee_firstday')));
+ await assertFails(getDoc(doc(bob,'kun_secret_art_v1','p24')));
+ await assertFails(getDocs(collection(alice,'kun_secret_art_v1')));
+ await assertFails(getDoc(doc(none,'kun_secret_art_v1','p24')));
+ await assertSucceeds(getDoc(doc(guest,'kun_secret_art_v1','ee_firstday')));
+ await assertFails(getDoc(doc(guest,'kun_secret_art_v1','p24')));
+ await assertSucceeds(setDoc(doc(bob,'users/bob'),{unlockedCards:['p24']},{merge:true}));
+ await assertFails(getDoc(doc(bob,'kun_secret_art_v1','p24')));
+ await assertFails(setDoc(doc(bob,'kun_secret_art_access_v1','bob'),{cards:{p24:true}}));
+ await assertFails(setDoc(doc(alice,'kun_secret_art_access_v1','alice'),{cards:{ee_firstday:true}},{merge:true}));
+ await assertFails(setDoc(doc(bob,'kun_secret_art_v1','p24'),{image:'bad'},{merge:true}));
+ await assertFails(getDoc(doc(alice,'kun_secret_art_access_v1','alice')));
+ await assertFails(getDocs(collection(alice,'kun_secret_art_access_v1')));
+ await env.withSecurityRulesDisabled(async c=>{await deleteDoc(doc(c.firestore(),'users/guest'));});
+ await assertFails(getDoc(doc(guest,'kun_secret_art_v1','ee_firstday')));
+ await assertSucceeds(deleteDoc(doc(alice,'kun_secret_art_access_v1','alice')));
+ await assertFails(getDoc(doc(alice,'kun_secret_art_v1','p24')));
+});
