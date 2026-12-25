@@ -432,9 +432,10 @@ console.log('📅 Серии входа + задания + достижения 
 
 // Мост для азкаров — вызывается из azkar.js через checkDailyTasks()
 window.checkDailyTasks = function() {
-  // Засчитываем азкары только после отметки всех пунктов текущего списка.
-  var checks = Array.prototype.slice.call(document.querySelectorAll('#module-azkar .azkar-check'));
-  if (checks.length && checks.every(function(cb) { return cb.checked && cb.dataset.time === 'morning'; })) window.completeDailyTask('read_azkar');
+  // v96: Embla no longer uses checkboxes. Only today's full saved morning set
+  // qualifies, regardless of which carousel slide/tab is visible.
+  if (window.kunMorningAzkarComplete?.() === true) return window.completeDailyTask('read_azkar');
+  return false;
 };
 
 // Мост для зикра — проверяем общий счётчик зикра
