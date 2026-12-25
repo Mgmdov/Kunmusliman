@@ -45,3 +45,14 @@
 #qrOverlay .qr-medina-surface quran-madina-html-line{padding-block:var(--medina-line-gap,1.6px)}
 #qrOverlay.qr-medina-full.qr-focus .qr-exit-focus{display:none!important}
 #qrOverlay.qr-medina-full.qr-medina-menu-open .qr-player:not([hidden]){bottom:var(--qr-medina-menu-height,165px)}
+/* v92: reading is vertical, including enlarged/reflowed Medinan pages. */
+#qrOverlay.qr-medina-full .qr-medina-fit{overflow-x:hidden!important;overflow-y:auto!important;direction:rtl}
+#qrOverlay .qr-medina-reflow{inset:0 12px!important;direction:rtl;overscroll-behavior:contain}
+#qrOverlay .qr-medina-flow{line-height:var(--medina-flow-line,2.05);color:var(--qr-ink,var(--qr-fg));min-width:0;width:100%;padding:16px 3px 25px;word-break:normal;overflow-wrap:normal}
+#qrOverlay .qr-medina-flow .qr-flow{line-height:var(--medina-flow-line,2.05)!important;text-align:right;text-align-last:right;white-space:normal;word-spacing:0;margin:0 0 7px}
+#qrOverlay .qr-medina-flow .qr-ay{white-space:normal;word-break:normal;overflow-wrap:normal}
+#qrOverlay .qr-medina-flow .qr-banner{margin-top:5px}
+#qrOverlay.qr-medina-full .qr-body:not(.qr-medina-body){padding:calc(env(safe-area-inset-top,0px) + 10px) 13px calc(env(safe-area-inset-bottom,0px) + 47px)!important}
+#qrOverlay.qr-medina-full .qr-medina-menuhead{display:none}
+#qrOverlay.qr-medina-full.qr-medina-menu-open .qr-medina-menuhead{display:flex}
+#qrOverlay.qr-medina-full .qr-medina-folio{background:var(--qr-bg);border-radius:8px;padding:2px 6px}
