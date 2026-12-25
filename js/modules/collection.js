@@ -26,10 +26,10 @@ function renderCollectionInner() {
     const openCount = document.getElementById('collectionOpenCount'), closedCount = document.getElementById('collectionClosedCount');
     if (openCount) openCount.textContent = ownedCount; if (closedCount) closedCount.textContent = Math.max(0,all.length-ownedCount);
     if (pct) pct.textContent = `${percent}%`; if (ring) ring.style.setProperty('--collection-progress', `${percent}%`);
-    if (tab === 'dupes' && typeof window.renderDuplicatesInto === 'function') { window.renderDuplicatesInto(grid); updateCollectionBadge(); return; }
+    if (tab === 'dupes' && typeof window.renderDuplicatesInto === 'function') { window.kunCollectionCarousel?.destroy(grid); window.renderDuplicatesInto(grid); updateCollectionBadge(); return; }
     let cards = all;
     if (tab === 'rare') cards = all.filter(c => ['legendary','epic'].includes(c.rarity));
-    else if (tab === 'mythic') cards = all.filter(c => c.rarity === 'mythic');
+    else if (['mythic','epic','legendary','common','rareOnly'].includes(tab)) cards = all.filter(c => c.rarity === (tab === 'rareOnly' ? 'rare' : tab));
     else if (tab === 'secret') cards = all.filter(isSecretCard);
     else if (tab === 'recent') {
       // «Новые»: последние полученные карточки — сверху
@@ -52,8 +52,9 @@ function renderCollectionInner() {
     });
     if (!cards.length) {
       const emptyText = tab === 'recent' ? 'Пока нет полученных карточек. Откройте сундук или изучите историю!' : tab === 'secret' ? 'Секретные карты скрыты, пока вы их не откроете. Продолжайте — кто знает, что найдёте…' : ownership === 'open' ? 'Пока нет открытых карточек в этой категории.' : ownership === 'closed' ? 'Все карточки этой категории уже открыты.' : 'В этой категории пока нет карточек.';
-      grid.innerHTML = `<div class="collection-empty-state">${emptyText}</div>`; updateCollectionBadge(); return;
+      window.kunCollectionCarousel?.destroy(grid); grid.innerHTML = `<div class="collection-empty-state">${emptyText}</div>`; updateCollectionBadge(); return;
     }
+    if(window.kunCollectionCarousel?.mount(grid,cards,unlocked,tab+'|'+ownership+'|'+sortMode)){updateCollectionBadge();return;}
     const LIMIT = window._collectionLimit = window._collectionLimit || 48;
     const totalCards = cards.length;
     cards = cards.slice(0, LIMIT);
@@ -68,11 +69,11 @@ function renderCollectionInner() {
 }
 function renderCollection() {
     if (!document.getElementById('module-collection')?.classList.contains('active')) return;
-    try { return renderCollectionInner(); }
+    try { const result=renderCollectionInner(); window.kunLimitedCollection?.renderSlot(); return result; }
     catch (e) {
         console.error('renderCollection', e);
         const grid = document.getElementById('collectionGrid');
-        if (grid) grid.innerHTML = '<div class="collection-empty-state">Не удалось показать коллекцию. Потяните вниз и попробуйте ещё раз.</div>';
+        if (grid) { window.kunCollectionCarousel?.destroy(grid); grid.innerHTML = '<div class="collection-empty-state">Не удалось показать коллекцию. Потяните вниз и попробуйте ещё раз.</div>'; }
     }
 }
 function escapeCardText(value) { return String(value || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }

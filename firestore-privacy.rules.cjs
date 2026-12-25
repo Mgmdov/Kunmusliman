@@ -1,3 +1,4 @@
+const assert=require('node:assert/strict');
 const {test,before,after}=require('node:test');
 const fs=require('node:fs');
 const {initializeTestEnvironment,assertFails,assertSucceeds}=require('@firebase/rules-unit-testing');
@@ -207,4 +208,47 @@ test('private artwork is readable only by explicitly entitled account, not edita
  await assertFails(getDoc(doc(guest,'kun_secret_art_v1','ee_firstday')));
  await assertSucceeds(deleteDoc(doc(alice,'kun_secret_art_access_v1','alice')));
  await assertFails(getDoc(doc(alice,'kun_secret_art_v1','p24')));
+});
+
+test('limited series: ten atomic unique serials, certified registered owners only, immutable engraving and private artwork', async()=>{
+  const col='kun_limited_claims_v1', counter='kun_limited_counter_v1/first', config='kun_limited_config_v1/first', elig='kun_limited_eligibility_v1/', art='kun_limited_art_v1/test-piece';
+  const uid=i=>'limited-fixture-'+i;
+  const client=i=>env.authenticatedContext(uid(i),{firebase:{sign_in_provider:'password'}}).firestore();
+  const claim=(serial,word='اقرأ')=>({series:'first',serial,word,claimedAt:serverTimestamp(),unpacked:false,engraving:''});
+  const get=(db,i)=>doc(db,col+'/'+uid(i));
+  const issue=(db,i)=>runTransaction(db,async tx=>{
+    const ref=get(db,i),prev=await tx.get(ref);if(prev.exists())return prev.data().serial;
+    const count=await tx.get(doc(db,counter)),next=count.data().issued+1;
+    tx.set(ref,claim(next));tx.update(doc(db,counter),{issued:next});return next;
+  });
+  await env.withSecurityRulesDisabled(async c=>{
+    const d=c.firestore();await setDoc(doc(d,config),{enabled:true,artReady:true,revision:1});await setDoc(doc(d,counter),{issued:0});
+    await setDoc(doc(d,art),{data:'fixture'});
+    for(let i=1;i<=11;i++)await setDoc(doc(d,elig+uid(i)),{qualified:true,revision:1});
+  });
+  const a=client(1), b=client(2), unknown=client(12);
+  await assertFails(setDoc(doc(unknown,elig+uid(12)),{qualified:true,revision:1}));
+  await assertFails(setDoc(doc(unknown,'kun_limited_verified_cards_v1/'+uid(12)),{uid:uid(12),source:'server-earned-cards-v1',cards:{}}));
+  await assertFails(issue(unknown,12));
+  await assertFails(getDoc(doc(none,art)));await assertFails(getDoc(doc(a,art)));
+  await assertFails(setDoc(get(a,1),claim(1)));await assertFails(setDoc(doc(a,counter),{issued:1}));
+  const bad=writeBatch(a);bad.set(get(a,1),claim(1,'رأاق'));bad.update(doc(a,counter),{issued:1});await assertFails(bad.commit());
+  const skip=writeBatch(a);skip.set(get(a,1),claim(2));skip.update(doc(a,counter),{issued:2});await assertFails(skip.commit());
+  for(let i=1;i<=8;i++)assert.equal(await issue(client(i),i),i);
+  const {claimLimited}=await import('./js/modules/limited-series-v100.mjs');
+  const compat=(db)=>({collection:c=>({doc:id=>({ref:doc(db,c+'/'+id),get:async()=>{const x=await getDoc(doc(db,c+'/'+id));return {exists:x.exists(),data:()=>x.data()}}})}),runTransaction:fn=>runTransaction(db,tx=>fn({get:async k=>{const s=await tx.get(k.ref);return {exists:s.exists(),data:()=>s.data()}},set:(k,v)=>tx.set(k.ref,v),update:(k,v)=>tx.update(k.ref,v)}))});
+  const realClaim=i=>claimLimited({db:compat(client(i)),uid:uid(i),word:'اقرأ',timestamp:serverTimestamp,alive:()=>true});
+  const concurrent=await Promise.allSettled([realClaim(9),realClaim(10),realClaim(11)]);
+  const accepted=concurrent.filter(x=>x.status==='fulfilled').map(x=>x.value.serial).sort((a,b)=>a-b);assert.deepEqual(accepted,[9,10]);
+  assert.equal(concurrent.filter(x=>x.status==='rejected').length,1);
+  const loser=concurrent.findIndex(x=>x.status==='rejected')+9;
+  assert.equal(await issue(a,1),1);await assertFails(issue(client(loser),loser));
+  await assertFails(getDoc(get(b,1)));await assertFails(getDocs(collection(a,col)));
+  await assertSucceeds(getDoc(doc(a,art)));await assertFails(getDocs(collection(a,'kun_limited_art_v1')));
+  await assertFails(setDoc(get(a,1),{engraving:'Ислам'},{merge:true}));
+  await assertSucceeds(setDoc(get(a,1),{unpacked:true},{merge:true}));
+  await assertFails(setDoc(get(a,1),{engraving:'name@example.test'},{merge:true}));
+  await assertSucceeds(setDoc(get(a,1),{engraving:'Ислам'},{merge:true}));
+  await assertFails(setDoc(get(a,1),{engraving:'Другое'},{merge:true}));
+  await assertFails(setDoc(get(a,1),{serial:9},{merge:true}));await assertFails(deleteDoc(get(a,1)));
 });
