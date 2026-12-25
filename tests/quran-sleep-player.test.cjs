@@ -174,7 +174,7 @@ test('quiet current verse indicator follows only the playing ayah, honors scroll
  const e={classList:{add:k=>classes.add(k),remove:k=>classes.delete(k)},setAttribute:(k,v)=>attribs[k]=v,removeAttribute:k=>delete attribs[k],getBoundingClientRect:()=>({top:900,height:90})};
  const b={scrollTop:0,querySelectorAll:()=>classes.has('playing')?[e]:[],querySelector:()=>e,getBoundingClientRect:()=>({top:100,height:600}),scrollTo:o=>scrolls.push(o)};
  const au={readyState:0,paused:false,ended:false};
- const ctx={body:()=>b,P:{i:0,q:[{n:1}]},au,clipWaiting:false,st:{sheet:null},setting:()=>true,window:{matchMedia:()=>({matches:false})},Math};
+ const ctx={body:()=>b,P:{i:0,q:[{n:1}]},au,clipWaiting:false,st:{sheet:null},setting:()=>true,window:{matchMedia:()=>({matches:false})},clearWordFollow:()=>{},updateWordFollow:()=>false,Math};
  vm.runInNewContext(f+';globalThis.markPlaying=markPlaying;',ctx);
  ctx.markPlaying(true);assert.equal(classes.has('playing'),false);
  au.readyState=4;ctx.markPlaying(true);assert.equal(classes.has('playing'),true);assert.equal(attribs['aria-current'],'true');assert.equal(scrolls[0].behavior,'smooth');

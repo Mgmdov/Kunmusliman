@@ -23,7 +23,7 @@ test('Medina uses a separate page layout without changing previous mode, and pre
  assert.match(js,/if\(setting\('mode','medina'\)==='medina'\)\{renderMedina\(focus\);return;/);
  assert.match(js,/renderMedina\(null\)/);
  assert.match(js,/Math.min\(base,base\*size\/40\)/);assert.match(js,/--medina-line-gap/);
- assert.match(js,/var delta=d\.dx>0\?1:-1/);assert.match(js,/go\(target,\{carryMedina:true\}\)/);
+ assert.match(js,/d\.delta=dx>0\?1:-1/);assert.match(js,/go\(target,\{carryMedina:true\}\)/);
  assert.match(js,/case 'read':markRead\(\)/);
  assert.match(css,/qr-medina-full:not\(\.qr-medina-menu-open\) \.qr-bottom\{display:none!important\}/);
  assert.match(css,/qr-medina-full \.qr-medina-gear/);assert.match(css,/qr-medina-full \.qr-top\{display:none!important\}/);

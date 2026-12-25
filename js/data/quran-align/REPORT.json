@@ -1,0 +1,68 @@
+[
+  {
+    "sourceAyahs": 6236,
+    "canonicalAyahs": 6236,
+    "acceptedAyahs": 6209,
+    "omissions": {
+      "accepted": 6209,
+      "nonmonotonic_or_invalid_time": 21,
+      "noncontiguous_or_count_mismatch": 6
+    },
+    "folder": "Alafasy_128kbps",
+    "source": "https://github.com/cpfair/quran-align/releases/tag/release-2016-11-24",
+    "mirror": "https://github.com/Nasr-905/Quranki/blob/main/Alafasy_128kbps.json",
+    "mirrorBlob": "c1bf302d876d416ca77b09eed86474d7e5fa4c37",
+    "licence": "CC BY 4.0",
+    "format": "{verseKey:[[wordStart0,wordEndExclusive,startMs,endMs],...]}",
+    "singleWordSegments": 76894,
+    "mergedSegments": 23,
+    "ayahsContainingMergedSegments": 21,
+    "acceptedNonzeroStatsWhereAvailable": 1620,
+    "sizeBytes": 1400229,
+    "sha256": "2fffdd9c20260508cc389a088b6d35bf0037eb5a12ebb10cdb0c29b29f1d4a45"
+  },
+  {
+    "sourceAyahs": 6236,
+    "canonicalAyahs": 6236,
+    "acceptedAyahs": 6207,
+    "omissions": {
+      "accepted": 6207,
+      "noncontiguous_or_count_mismatch": 8,
+      "nonmonotonic_or_invalid_time": 21
+    },
+    "folder": "Abdurrahmaan_As-Sudais_192kbps",
+    "source": "https://github.com/cpfair/quran-align/releases/tag/release-2016-11-24",
+    "mirror": "https://github.com/utsmannn/floating-ayah/blob/b8e1a6d6cbaae065911092dce5c66d38e37feab1/Sources/FloatingAyah/Resources/Abdurrahmaan_As-Sudais_192kbps-timings.json",
+    "mirrorBlob": "aa38807ad8c86c956715b0726f1aef217b9c72a7",
+    "licence": "CC BY 4.0",
+    "format": "{verseKey:[[wordStart0,wordEndExclusive,startMs,endMs],...]}",
+    "singleWordSegments": 76741,
+    "mergedSegments": 9,
+    "ayahsContainingMergedSegments": 9,
+    "acceptedNonzeroStatsWhereAvailable": null,
+    "sizeBytes": 1379912,
+    "sha256": "1d4c53cd1414b7015b6bb344120d7ba6dbdaf5226500a24dc2c9c6b0efeb4856"
+  },
+  {
+    "sourceAyahs": 6236,
+    "canonicalAyahs": 6236,
+    "acceptedAyahs": 6202,
+    "omissions": {
+      "accepted": 6202,
+      "nonmonotonic_or_invalid_time": 19,
+      "noncontiguous_or_count_mismatch": 15
+    },
+    "folder": "Minshawy_Murattal_128kbps",
+    "source": "https://github.com/cpfair/quran-align/releases/tag/release-2016-11-24",
+    "mirror": "https://github.com/utsmannn/floating-ayah/blob/b8e1a6d6cbaae065911092dce5c66d38e37feab1/Sources/FloatingAyah/Resources/Minshawy_Murattal_128kbps-timings.json",
+    "mirrorBlob": "e7c3dbad47d4654452700ab83ad7247b9ffce1e9",
+    "licence": "CC BY 4.0",
+    "format": "{verseKey:[[wordStart0,wordEndExclusive,startMs,endMs],...]}",
+    "singleWordSegments": 76841,
+    "mergedSegments": 19,
+    "ayahsContainingMergedSegments": 19,
+    "acceptedNonzeroStatsWhereAvailable": null,
+    "sizeBytes": 1411145,
+    "sha256": "fedc679e3e0566d802d37d72b4a128b02c453460521253d724486630b6a0710f"
+  }
+]

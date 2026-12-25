@@ -56,3 +56,18 @@
 #qrOverlay.qr-medina-full .qr-medina-menuhead{display:none}
 #qrOverlay.qr-medina-full.qr-medina-menu-open .qr-medina-menuhead{display:flex}
 #qrOverlay.qr-medina-full .qr-medina-folio{background:var(--qr-bg);border-radius:8px;padding:2px 6px}
+/* v93: symmetric preloaded paper curl and measured word-follow. */
+#qrOverlay .qr-medina-stage.qr-leaf-curling{isolation:isolate;overflow:hidden}
+#qrOverlay .qr-leaf-front{z-index:3;background:var(--qr-bg)!important;will-change:clip-path}
+#qrOverlay .qr-leaf-under{z-index:2;background:var(--qr-bg)!important;will-change:transform}
+#qrOverlay .qr-leaf-ribbon{position:absolute;inset-block:0;pointer-events:none;z-index:4;border-radius:4px 0 0 4px;box-shadow:-10px 0 15px #10160933;background:linear-gradient(90deg,rgba(0,0,0,.24),var(--qr-bg) 34%,rgba(255,255,255,.32) 67%,rgba(0,0,0,.14));transform-origin:center;background-color:var(--qr-bg)}
+#qrOverlay .qr-leaf-ribbon[data-direction="-1"]{border-radius:0 4px 4px 0;box-shadow:10px 0 15px #10160933;background:linear-gradient(270deg,rgba(0,0,0,.24),var(--qr-bg) 34%,rgba(255,255,255,.32) 67%,rgba(0,0,0,.14))}
+#qrOverlay .qr-leaf-ribbon[hidden]{display:none}
+#qrOverlay .qr-word-follow{background:#d6b96955!important;border-radius:.12em!important;box-shadow:0 0 0 1px #d6b96935!important;text-decoration:none!important}
+#qrOverlay[data-reader-theme="dark"] .qr-word-follow{background:#e2c47d3e!important;box-shadow:0 0 0 1px #e2c47d44!important}
+#qrOverlay .qr-word-range-layer{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+#qrOverlay .qr-word-range-layer i{display:block;position:absolute;background:#d6b96945;border-radius:4px;box-shadow:0 0 0 1px #d6b96935;pointer-events:none}
+#qrOverlay[data-reader-theme="dark"] .qr-word-range-layer i{background:#e2c47d3e;box-shadow:0 0 0 1px #e2c47d44}
+#qrOverlay .qr-ay.qr-precise-word.playing{color:inherit!important;background:none!important;box-shadow:none!important;text-decoration:none!important}
+#qrOverlay .qr-ay.qr-precise-word.playing .qr-end{color:inherit!important}
+#qrOverlay .qr-word-follow{color:inherit!important}
