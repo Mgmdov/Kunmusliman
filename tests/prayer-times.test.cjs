@@ -187,3 +187,18 @@ test('wrong city and invalid calendar rows are not presented as local data', asy
   assert.equal(a.el('fajrTime').textContent, '05:52');
   assert.match(a.el('locationText').textContent, /остальные по расчёту ДУМ РФ/);
 });
+
+test('visual context uses the actual selected coordinates and timezone without scheduling side effects', async () => {
+  const a = app('2026-12-18T12:00:00+03:00');
+  assert.equal(a.window.kunPrayerVisualContext(), null);
+  await a.fetchPrayerByCoords('43.3180','45.6980','Грозный','Россия');
+  const before = a.nextPrayerAt().time;
+  const visual = a.window.kunPrayerVisualContext();
+  assert.equal(visual.lat, 43.318);
+  assert.equal(visual.lng, 45.698);
+  assert.equal(visual.tz, 'Europe/Moscow');
+  visual.lat = 12;
+  assert.equal(a.window.kunPrayerVisualContext().lat, 43.318);
+  assert.equal(a.nextPrayerAt().time, before);
+  assert.equal(a.el('homeDhuhr').textContent, '12:30');
+});

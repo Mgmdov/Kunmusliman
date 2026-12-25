@@ -5,15 +5,15 @@ test('every local stylesheet/script uses the same new release revision and is a 
  assert.ok(refs.length>80);
  const core=sw.slice(sw.indexOf('const coreFiles = ['),sw.indexOf('await cache.addAll'));
  for(const ref of refs){
-  assert.match(ref,/[?&]rev=94(?:&|$)/,ref);
+  assert.match(ref,/[?&]rev=95(?:&|$)/,ref);
   assert.ok(core.includes("'./"+ref+"'"),'missing core '+ref);
   assert.ok(fs.existsSync(ref.split('?')[0]),ref);
  }
- assert.match(html,/<meta name="kun-release" content="94">/);
- assert.match(sw,/kunmusliman-v94-atomic/);
+ assert.match(html,/<meta name="kun-release" content="95">/);
+ assert.match(sw,/kunmusliman-v95-atomic/);
 });
 test('new shell is not activated until full precache and matching revision; navigation only overwrites matching index shell',()=>{
  assert.match(sw,/await cache\.addAll[\s\S]*?shell\.text\(\)[\s\S]*?kun-release[\s\S]*?skipWaiting/);
  assert.match(sw,/fetch\(request, \{cache:'no-store'\}\)/);
- assert.match(sw,/isIndex[\s\S]*?content="94"/);
+ assert.match(sw,/isIndex[\s\S]*?content="95"/);
 });

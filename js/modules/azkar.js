@@ -152,50 +152,161 @@ function checkAndResetAzkarDate() {
     }
 }
 
-function renderAzkar() {
-    const c = document.getElementById('azkarContent'); if (!c) return;
-    checkAndResetAzkarDate();
-    const isM = currentAzkarList === MORNING_AZKAR_FULL, timeKey = isM ? 'morning' : 'evening', checks = userData.azkarChecks?.[timeKey] || {};
-    let h = '';
-    currentAzkarList.forEach((a, i) => {
-        const ch = checks[i] || false;
-        h += `<div style="background: ${ch ? '#E8F5E9' : '#FFFFFF'}; border-radius: 16px; padding: 16px; margin-bottom: 12px; border: 1px solid ${ch ? '#34C759' : '#E5E5EA'};">
-            <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
-                <label style="display: flex; align-items: center; gap: 8px;">
-                    <input type="checkbox" class="azkar-check" data-time="${timeKey}" data-idx="${i}" ${ch ? 'checked disabled' : ''} style="width: 22px; height: 22px; accent-color: #34C759;">
-                    <span style="font-weight: 600;">${a.name}</span>
-                </label>
-                <span style="background: #F2F2F7; padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; color: #8E8E93;">${a.rec}</span>
-            </div>
-            <div style="font-family: 'Amiri', serif; font-size: ${arabicLarge ? '2rem' : '1.5rem'}; direction: rtl; margin-bottom: 12px; line-height: 1.8; text-align: right;">${a.arabic}</div>
-            ${!ruHidden ? `<div style="color: #8E8E93; margin-bottom: 8px; font-size: 0.85rem; padding: 8px; background: #F2F2F7; border-radius: 12px;"><i class="fas fa-microphone"></i> ${a.translit}</div>` : ''}
-            <div style="color: #3A3A3C; margin-bottom: 8px;">📖 ${a.translation}</div>
-            <div style="font-size: 0.75rem; color: #8E8E93;">📚 ${a.source}</div>
-        </div>`;
-    });
-    c.innerHTML = h;
-    document.querySelectorAll('.azkar-check:not([disabled])').forEach(cb => cb.addEventListener('change', () => {
-        checkAndResetAzkarDate();
-        const time = cb.dataset.time, idx = parseInt(cb.dataset.idx);
-        if (!cb.checked || userData.azkarChecks[time]?.[idx]) return;
-        const checks = userData.azkarChecks;
-        checks[time] ||= {};
-        checks[time][idx] = true;
-        const date = checks[time+'Date'];
-        const list = time === 'morning' ? MORNING_AZKAR_FULL : EVENING_AZKAR_FULL;
-        if (checks[time+'CompletedOn'] !== date && list.every((_, i) => checks[time][i])) {
-            checks[time+'CompletedOn'] = date;
-            checks[time+'Count'] = (Number(checks[time+'Count']) || 0) + 1;
-            window.awardStars?.(3, 'Завершён комплект азкаров', 'azkar:complete:'+time+':'+date);
-            window.kunRecordWeeklyAzkar?.(time,date);
-            window.checkAllAchievements?.();
-        }
-        window.addArmyMerit?.('azkar');
-        addXP(5);
-        saveUserData(); renderAzkar(); 
-        if (typeof checkDailyTasks === 'function') checkDailyTasks();
-    }));
+// v95: partial repetition counts are device-local and isolated by verified profile and day.
+let azkarApi=null, azkarTimer=null, azkarResize=null, azkarOwnerKey=null, azkarPartial={}, azkarPositions={morning:0,evening:0};
+let azkarAuto=true, azkarRendering=false, azkarScope=null, azkarIndex=0;
+function azkarOwner(){
+    const u=window._currentUser;
+    if(window.__kunEntryReady!==true || window.__kunEntryUid!==u?.uid || window.kunDeletingAccount) return null;
+    return u?.uid ? 'uid:'+u.uid : 'guest:offline';
 }
+function azkarTarget(item){ return Math.max(1,parseInt(item.rec,10)||1); }
+function azkarListKey(){return currentAzkarList===MORNING_AZKAR_FULL?'morning':'evening';}
+function azkarCancel(){if(azkarTimer!==null){clearTimeout(azkarTimer);azkarTimer=null;}}
+function azkarLoadPartial(){
+    const owner=azkarOwner(), day=window.kunLocalDay(), key=owner?JSON.stringify([owner,day]):null;
+    if(key===azkarOwnerKey)return;
+    azkarCancel();azkarOwnerKey=key;azkarPositions={morning:0,evening:0};azkarPartial={morning:{},evening:{}};
+    if(!key)return;
+    try{const saved=JSON.parse(localStorage.getItem('kunAzkarPartialsV95:'+owner)||'null');
+        if(saved?.day===day){azkarPartial.morning=saved.morning||{};azkarPartial.evening=saved.evening||{};}}
+    catch(_){}
+}
+function azkarSavePartial(){
+    const owner=azkarOwner(),day=window.kunLocalDay();
+    if(!owner||azkarOwnerKey!==JSON.stringify([owner,day]))return;
+    try{localStorage.setItem('kunAzkarPartialsV95:'+owner,JSON.stringify({day,...azkarPartial}));}catch(_){}
+}
+function azkarRepetitions(time,idx,item){
+    const target=azkarTarget(item);
+    return userData.azkarChecks?.[time]?.[idx]?target:Math.max(0,Math.min(target-1,Number(azkarPartial[time]?.[idx])||0));
+}
+function completeAzkar(time,idx,owner,date){
+    // Identical completion/rewards to v94. Only newly completed, valid, same-day items qualify.
+    if(!owner||owner!==azkarOwner()||date!==window.kunLocalDay())return false;
+    checkAndResetAzkarDate();
+    const list=time==='morning'?MORNING_AZKAR_FULL:time==='evening'?EVENING_AZKAR_FULL:null;
+    if(!list||!Number.isInteger(idx)||!list[idx]||userData.azkarChecks[time]?.[idx])return false;
+    const checks=userData.azkarChecks;
+    checks[time] ||= {};
+    checks[time][idx]=true;
+    if(checks[time+'CompletedOn']!==date&&list.every((_,i)=>checks[time][i])){
+        checks[time+'CompletedOn']=date;
+        checks[time+'Count']=(Number(checks[time+'Count'])||0)+1;
+        window.awardStars?.(3,'Завершён комплект азкаров','azkar:complete:'+time+':'+date);
+        window.kunRecordWeeklyAzkar?.(time,date);
+        window.checkAllAchievements?.();
+    }
+    window.addArmyMerit?.('azkar');
+    addXP(5);
+    saveUserData();
+    if(typeof checkDailyTasks==='function')checkDailyTasks();
+    return true;
+}
+function azkarRecordRepeat(time,idx,owner,date,all=false){
+    if(!owner||owner!==azkarOwner()||date!==window.kunLocalDay())return {changed:false,complete:false};
+    azkarLoadPartial();checkAndResetAzkarDate();
+    const list=time==='morning'?MORNING_AZKAR_FULL:time==='evening'?EVENING_AZKAR_FULL:null,item=list?.[idx];
+    if(!item||!Number.isInteger(idx)||userData.azkarChecks[time]?.[idx])return {changed:false,complete:false};
+    const target=azkarTarget(item),next=all?target:azkarRepetitions(time,idx,item)+1;
+    if(next>=target){
+        if(!completeAzkar(time,idx,owner,date))return {changed:false,complete:false};
+        delete azkarPartial[time][idx];azkarSavePartial();return {changed:true,complete:true};
+    }
+    azkarPartial[time][idx]=next;azkarSavePartial();
+    return {changed:true,complete:false};
+}
+function azkarVisible(){const module=document.getElementById('module-azkar');return !!(module?.classList.contains('active')&&['morning','evening'].includes(module.querySelector('.azkar-tab.active')?.dataset.tab));}
+function azkarUI(){
+    const c=document.getElementById('azkarContent');if(!c||!azkarScope)return;
+    const time=azkarScope.time,list=currentAzkarList,idx=azkarIndex,item=list[idx];if(!item)return;
+    const checks=userData.azkarChecks?.[time]||{},done=list.filter((_,i)=>checks[i]).length,goal=azkarTarget(item),count=azkarRepetitions(time,idx,item);
+    const set=(sel,value)=>{const e=c.querySelector(sel);if(e&&e.textContent!==String(value))e.textContent=value;};
+    set('.az95-progress-label',done+' из '+list.length);set('.az95-slide-index',String(idx+1).padStart(2,'0')+' / '+list.length);
+    const meter=c.querySelector('progress');if(meter){meter.max=list.length;meter.value=done;}
+    set('.az95-count',count);set('.az95-goal','/ '+goal);set('.az95-active-name',item.name);
+    const fill=c.querySelector('.az95-fill');if(fill)fill.style.width=(count/goal*100)+'%';
+    for(const button of c.querySelectorAll('[data-az95-command="repeat"],[data-az95-command="all"]'))button.disabled=!!checks[idx]||!azkarScope.owner;
+    set('[data-az95-command="repeat"]',checks[idx]?'✓ Прочитано':'+1  Отметить');
+    const prev=c.querySelector('[data-az95-command="prev"]'),next=c.querySelector('[data-az95-command="next"]');
+    if(prev)prev.disabled=idx===0;if(next)next.disabled=idx===list.length-1;
+    const select=c.querySelector('.az95-picker');if(select){select.value=String(idx);for(const option of select.options){const i=Number(option.value);const label=(checks[i]?'✓ ':'')+(i+1)+'. '+list[i].name;if(option.textContent!==label)option.textContent=label;}}
+    for(const slide of c.querySelectorAll('.az95-slide')){
+        const i=Number(slide.dataset.index),complete=!!checks[i];
+        slide.classList.toggle('az95-complete',complete);slide.setAttribute('aria-hidden',String(i!==idx));
+        const badge=slide.querySelector('.az95-repeats');if(badge){const label=complete?'✓ Прочитано':list[i].rec;if(badge.textContent!==label)badge.textContent=label;}
+    }
+}
+function azkarFit(){
+    const c=document.getElementById('azkarContent'),viewport=c?.querySelector('.az95-viewport'),slide=c?.querySelector('.az95-slide[data-index="'+azkarIndex+'"]');
+    if(!viewport||!slide)return;
+    const height=slide.getBoundingClientRect().height;if(height>0&&azkarApi)viewport.style.height=Math.ceil(height)+2+'px';
+}
+function azkarWatchHeight(){
+    azkarResize?.disconnect();
+    const slide=document.querySelector('#azkarContent .az95-slide[data-index="'+azkarIndex+'"]');
+    if(slide&&typeof ResizeObserver==='function'){azkarResize=new ResizeObserver(azkarFit);azkarResize.observe(slide);}
+    requestAnimationFrame(azkarFit);
+}
+function azkarGo(i){
+    azkarCancel();i=Math.max(0,Math.min(currentAzkarList.length-1,i));
+    if(azkarApi){azkarApi.scrollTo(i,window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false);}
+    else {
+        const c=document.getElementById('azkarContent');
+        c?.querySelector('.az95-viewport')?.scrollTo({left:c.querySelector('.az95-slide[data-index="'+i+'"]')?.offsetLeft||0,behavior:'auto'});
+        azkarIndex=i;azkarPositions[azkarListKey()]=i;azkarUI();
+    }
+}
+function renderAzkar() {
+    const c=document.getElementById('azkarContent');if(!c||azkarRendering)return;
+    azkarRendering=true;
+    try {
+        azkarLoadPartial();checkAndResetAzkarDate();
+        azkarCancel();azkarResize?.disconnect();azkarApi?.destroy();azkarApi=null;
+        const time=azkarListKey(),list=currentAzkarList,owner=azkarOwner(),date=window.kunLocalDay();
+        azkarScope={time,owner,date};azkarIndex=Math.min(list.length-1,azkarPositions[time]||0);
+        for(const [key,items] of [['morning',MORNING_AZKAR_FULL],['evening',EVENING_AZKAR_FULL]]){
+            const tab=document.querySelector('#module-azkar .azkar-tab[data-tab="'+key+'"]');
+            if(tab)for(const n of tab.childNodes)if(n.nodeType===3&&/\(\d+\)/.test(n.textContent)){const value=n.textContent.replace(/\(\d+\)/,'('+items.length+')');if(value!==n.textContent)n.textContent=value;}
+        }
+        const esc=(val)=>String(val??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        const slides=list.map((a,i)=>'<div class="az95-slide" data-index="'+i+'" role="group" aria-label="'+(i+1)+' из '+list.length+'"><article class="az95-card"><div class="az95-heading"><h3>'+esc(a.name)+'</h3><span class="az95-repeats">'+esc(a.rec)+'</span></div><div class="az95-divider">✦</div><div class="az95-arabic'+(arabicLarge?' large':'')+'" lang="ar" dir="rtl">'+esc(a.arabic)+'</div><p class="az95-translation">'+esc(a.translation)+'</p>'+(!ruHidden?'<p class="az95-translit"><b>ТРАНСКРИПЦИЯ</b>'+esc(a.translit)+'</p>':'')+'<p class="az95-source"><b>ИСТОЧНИК · </b>'+esc(a.source)+'</p></article></div>').join('');
+        c.innerHTML='<section class="az95-shell"><div class="az95-overview"><div><small>ПРОЧИТАНО</small><b class="az95-progress-label"></b></div><progress max="'+list.length+'" value="0" aria-label="Прочитано азкаров"></progress><label class="az95-picker-label">Все азкары<select class="az95-picker" aria-label="Выбрать азкар">'+list.map((a,i)=>'<option value="'+i+'">'+(i+1)+'. '+esc(a.name)+'</option>').join('')+'</select></label></div><div class="az95-nav"><button type="button" data-az95-command="prev" aria-label="Предыдущий азкар">‹</button><div><b class="az95-slide-index"></b><small>ПРОВЕДИТЕ ПАЛЬЦЕМ</small></div><button type="button" data-az95-command="next" aria-label="Следующий азкар">›</button></div><div class="az95-counter"><div><b class="az95-active-name"></b><div><strong class="az95-count">0</strong><span class="az95-goal"></span></div><div class="az95-track"><i class="az95-fill"></i></div></div><button type="button" class="az95-count-button" data-az95-command="repeat">+1 Отметить</button></div><div class="az95-viewport"><div class="az95-slides">'+slides+'</div></div><div class="az95-actions"><button type="button" data-az95-command="all">Все повторы прочитаны</button><label class="az95-toggle">Автопереход <input type="checkbox" class="az95-auto" '+(azkarAuto?'checked':'')+'></label></div><small class="az95-note">Частичные повторы хранятся на этом устройстве. Отметки завершения сохраняются как раньше.</small><span class="az95-status" role="status" aria-live="polite"></span></section>';
+        const viewport=c.querySelector('.az95-viewport');
+        if(typeof window.EmblaCarousel==='function'){
+            azkarApi=window.EmblaCarousel(viewport,{align:'start',loop:false,containScroll:'trimSnaps',slidesToScroll:1,dragFree:false,duration:28,startIndex:azkarIndex,breakpoints:{'(prefers-reduced-motion: reduce)':{duration:0}}});
+            const sync=()=>{const i=azkarApi.selectedScrollSnap();if(i!==azkarIndex){azkarCancel();azkarIndex=i;azkarPositions[time]=i;}azkarUI();azkarWatchHeight();};
+            azkarApi.on('select',sync).on('reInit',sync).on('pointerDown',azkarCancel);
+            azkarWatchHeight();
+        }else{
+            viewport.classList.add('az95-native');viewport.addEventListener('scroll',()=>{const children=[...viewport.querySelectorAll('.az95-slide')];let i=0,dist=Infinity;children.forEach((s,j)=>{const delta=Math.abs(s.offsetLeft-viewport.scrollLeft);if(delta<dist){dist=delta;i=j;}});if(i!==azkarIndex){azkarCancel();azkarIndex=i;azkarPositions[time]=i;azkarUI();}},{passive:true});
+            if(azkarIndex)requestAnimationFrame(()=>azkarGo(azkarIndex));
+        }
+        azkarUI();
+    } finally {azkarRendering=false;}
+}
+document.getElementById('azkarContent')?.addEventListener('click',event=>{
+    const button=event.target.closest?.('[data-az95-command]');if(!button||button.disabled||!azkarScope)return;
+    const cmd=button.dataset.az95Command;if(cmd==='prev'||cmd==='next'){azkarGo(azkarIndex+(cmd==='prev'?-1:1));return;}
+    if(cmd!=='repeat'&&cmd!=='all')return;
+    if(!azkarVisible()||azkarScope.owner!==azkarOwner()||azkarScope.date!==window.kunLocalDay()){renderAzkar();return;}
+    if(cmd==='all'&&!window.confirm('Подтвердите, что вы прочитали все '+azkarTarget(currentAzkarList[azkarIndex])+' повторений этого азкара.'))return;
+    const scope=azkarScope,idx=azkarIndex,result=azkarRecordRepeat(scope.time,idx,scope.owner,scope.date,cmd==='all');
+    if(!result.changed){azkarUI();return;}
+    azkarUI();
+    if(result.complete){
+        const status=document.querySelector('#azkarContent .az95-status');if(status)status.textContent='Азкар отмечен полностью';
+        if(azkarAuto&&idx<currentAzkarList.length-1){
+            azkarCancel();azkarTimer=setTimeout(()=>{azkarTimer=null;if(azkarScope===scope&&azkarIndex===idx&&azkarVisible()&&scope.owner===azkarOwner()&&scope.date===window.kunLocalDay()&&azkarAuto)azkarGo(idx+1);},380);
+        }
+    }
+});
+document.getElementById('azkarContent')?.addEventListener('change',event=>{
+    if(event.target.matches?.('.az95-picker'))azkarGo(Number(event.target.value));
+    if(event.target.matches?.('.az95-auto')){azkarAuto=event.target.checked;if(!azkarAuto)azkarCancel();}
+});
+window.addEventListener('kun:entry-ready',()=>{azkarLoadPartial();if(azkarVisible())renderAzkar();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)azkarCancel();else if(azkarVisible())renderAzkar();});
 
 function fetchRandomHadith() { 
     const h = HADITHS_FULL[Math.floor(Math.random()*HADITHS_FULL.length)]; 

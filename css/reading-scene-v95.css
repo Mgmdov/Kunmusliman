@@ -1,0 +1,27 @@
+/* Optional artistic scene, not applied to sacred text or any actual Quran page. */
+body.em-design .hub-action.krs-open .krs-art{width:62px!important;height:62px!important;flex:0 0 62px!important;overflow:hidden;border-radius:12px!important;background:var(--em-panel)}
+.krs-art img{width:100%;height:100%;object-fit:cover;display:block}
+dialog.kun-reading-scene95{width:min(calc(100% - 24px),470px);max-width:470px;max-height:calc(100dvh - 26px - env(safe-area-inset-top) - env(safe-area-inset-bottom));box-sizing:border-box;overflow:auto;overscroll-behavior:contain;border:1px solid var(--em-stroke,#42574a);border-radius:24px;padding:17px;color:var(--em-ink,#e8eee1);background:var(--em-paper,#17352c);box-shadow:0 22px 65px #0006;isolation:isolate}
+dialog.kun-reading-scene95::backdrop{background:#071b16aa;backdrop-filter:blur(8px)}
+.kun-reading-scene95 header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+.kun-reading-scene95 header h2{color:inherit;font-size:21px;margin:0;font-weight:700;letter-spacing:-.4px}
+.kun-reading-scene95 header p{color:var(--em-quiet,#a8c3b4);font-size:12px;margin:3px 0 0}
+.kun-reading-scene95 button{cursor:pointer;touch-action:manipulation;font:inherit;color:inherit}
+.kun-reading-scene95 button:focus-visible,.kun-reading-scene95 input:focus-visible,.krs-view:focus-visible{outline:2px solid var(--em-gold,#d9bc80);outline-offset:3px}
+.kun-reading-scene95 .krs-close{width:36px;height:36px;border-radius:50%;border:1px solid var(--em-stroke,#547467);background:var(--em-panel,#294c3c);color:var(--em-ink,#e9efe1);font-size:25px;line-height:1;display:grid;place-items:center}
+.krs-modes{display:flex;gap:3px;padding:4px;border:1px solid var(--em-stroke);border-radius:15px;background:var(--em-panel);margin-bottom:10px}
+.krs-modes button{flex:1;min-height:36px;border:0;border-radius:10px;background:transparent;color:var(--em-quiet);font-size:13px;font-weight:650}
+.krs-modes button[aria-pressed=true]{background:var(--em-wash);color:var(--em-ink);box-shadow:0 2px 6px #0001}
+.kun-reading-scene95 button:disabled,.kun-reading-scene95 input:disabled{opacity:.5;pointer-events:none}
+.krs-view{position:relative;aspect-ratio:1;overflow:hidden;border-radius:18px;background:#193b31;touch-action:none;cursor:grab;isolation:isolate}
+.krs-view:active{cursor:grabbing}.krs-view img,.krs-view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;display:block}
+.krs-view canvas{opacity:0}.krs-view.ready[data-mode=depth] canvas{opacity:1}.krs-view.ready[data-mode=depth] img{visibility:hidden}
+.krs-hint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:3;font-size:11px;padding:6px 12px;border-radius:13px;color:#fff4db;background:#122e24aa;border:1px solid #fff3;backdrop-filter:blur(10px);pointer-events:none}
+.kun-reading-scene95 .krs-reset{position:absolute;right:11px;bottom:11px;z-index:4;border-radius:50%;height:34px;width:34px;background:#122e24b9;border:1px solid #fff3;color:#f6ebd7;font-size:20px;backdrop-filter:blur(10px)}
+.krs-controls{display:flex;align-items:center;gap:12px;padding-top:13px}
+.kun-reading-scene95 .krs-auto{font-size:12px;font-weight:650;padding:9px 10px;border:1px solid var(--em-stroke);background:var(--em-panel);color:var(--em-ink);border-radius:13px;white-space:nowrap}
+.kun-reading-scene95 .krs-auto[aria-pressed=true]{border-color:var(--em-gold);color:var(--em-gold)}
+.krs-slider{flex:1;min-width:0;font-size:12px;font-weight:600;display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;color:var(--em-ink)}
+.krs-slider output{font-variant-numeric:tabular-nums;color:var(--em-gold);font-weight:750}.krs-slider input{grid-column:1/-1;width:100%;height:6px;accent-color:var(--em-green)}
+.krs-note{font-size:11px;line-height:1.45;color:var(--em-quiet);margin:13px 0 0}.krs-status{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+.kun-reading-scene95 [hidden]{display:none!important}
