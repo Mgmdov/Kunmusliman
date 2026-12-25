@@ -1,0 +1,35 @@
+/* Guest choice: native modal, accessible and theme-aware on the entry and authentication screens. */
+#kunGuestWarning {
+  --gw-paper:#fbf7ed;--gw-ink:#143d32;--gw-muted:#5e6b62;--gw-accent:#8b6931;--gw-line:#dfd5be;
+  --gw-wash:#edf1e6;--gw-button:#0b5843;--gw-border:#cdbb98;
+  box-sizing:border-box;width:min(calc(100% - 32px),420px);max-width:420px;max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  margin:auto;padding:23px 21px 20px;border:1px solid var(--gw-line);border-radius:27px;background:var(--gw-paper);color:var(--gw-ink);
+  font:400 14px/1.5 system-ui,-apple-system,sans-serif;box-shadow:0 22px 55px #061c1660;overflow:auto;overscroll-behavior:contain;
+}
+body[class*="theme-"]:not(.theme-light) #kunGuestWarning,body.theme-dark #kunGuestWarning{
+ --gw-paper:#14211b;--gw-ink:#ecf1e5;--gw-muted:#bfccbd;--gw-accent:#e1c17b;--gw-line:#344b3b;--gw-wash:#1e3528;--gw-button:#26795b;--gw-border:#4b654f;
+}
+#kunGuestWarning:not([open]){display:none!important}
+#kunGuestWarning[open]{position:fixed;inset:0;display:block;z-index:100100}
+#kunGuestWarning::backdrop{background:rgba(4,18,14,.74)}
+#kunGuestWarning .kun-guest-warning-icon{
+ display:grid;place-items:center;width:62px;height:62px;border-radius:20px;border:1px solid var(--gw-line);background:var(--gw-wash);color:var(--gw-accent);
+ margin:0 auto 14px;
+}
+#kunGuestWarning h2{margin:0 0 12px;text-align:center;font-size:21px;line-height:1.27;font-weight:800;color:var(--gw-ink)}
+#kunGuestWarning p{color:var(--gw-muted);margin:0 0 14px;font-size:14px;line-height:1.5;text-align:left}
+#kunGuestWarning .kun-guest-account-benefits{padding:13px 14px;margin:0 0 14px;background:var(--gw-wash);border:1px solid var(--gw-line);border-radius:15px}
+#kunGuestWarning .kun-guest-account-benefits strong{color:var(--gw-ink);font-weight:750;font-size:14px}
+#kunGuestWarning .kun-guest-account-benefits ul{padding:0 0 0 17px;margin:8px 0 0;list-style:disc;color:var(--gw-ink)}
+#kunGuestWarning .kun-guest-account-benefits li{font-size:12px;line-height:1.45;margin:5px 0;padding:0}
+#kunGuestWarning .kun-guest-account-benefits li::marker{color:var(--gw-accent)}
+#kunGuestWarning .kun-guest-note{font-size:12px;line-height:1.45}
+#kunGuestWarning .kun-guest-warning-actions{display:grid;gap:9px}
+#kunGuestWarning .kun-guest-warning-actions button{
+ min-height:48px;border-radius:15px;padding:12px 9px;font:750 14px/1.3 system-ui,-apple-system,sans-serif;cursor:pointer;touch-action:manipulation;
+ width:100%;box-sizing:border-box;box-shadow:none
+}
+#kunGuestWarning #kunGuestAccount{background:var(--gw-button);border:1px solid var(--gw-button);color:#fff8e8}
+#kunGuestWarning #kunGuestContinue{background:transparent;color:var(--gw-ink);border:1px solid var(--gw-border)}
+#kunGuestWarning button:focus-visible{outline:2px solid var(--gw-accent);outline-offset:3px}
+@media(max-width:360px){#kunGuestWarning{padding:18px 16px 16px;border-radius:22px}#kunGuestWarning h2{font-size:19px}}

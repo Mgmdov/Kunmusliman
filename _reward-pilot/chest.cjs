@@ -4,10 +4,10 @@ const {randomInt}=require('node:crypto');
 const MAX_BALANCE=9007199254740991;
 const COOLDOWN_MS=1000;
 const chestPolicies=Object.freeze({
- wooden:Object.freeze({cost:50,chances:Object.freeze({common:70,rare:25,epic:5,legendary:0,mythic:0})}),
- silver:Object.freeze({cost:200,chances:Object.freeze({common:0,rare:50,epic:35,legendary:13,mythic:2})}),
- gold:Object.freeze({cost:500,chances:Object.freeze({common:0,rare:0,epic:60,legendary:30,mythic:10})}),
- emerald:Object.freeze({cost:5000,chances:Object.freeze({common:0,rare:0,epic:0,legendary:75,mythic:25})})
+ wooden:Object.freeze({cost:50,chances:Object.freeze({common:75,rare:20,epic:5,legendary:0,mythic:0})}),
+ silver:Object.freeze({cost:200,chances:Object.freeze({common:0,rare:55,epic:35,legendary:9,mythic:1})}),
+ gold:Object.freeze({cost:500,chances:Object.freeze({common:0,rare:0,epic:60,legendary:35,mythic:5})}),
+ emerald:Object.freeze({cost:1200,chances:Object.freeze({common:0,rare:0,epic:0,legendary:85,mythic:15})})
 });
 const uidPattern=/^[A-Za-z0-9_-]{1,128}$/;
 const receiptPattern=/^[a-f0-9]{32}$/;

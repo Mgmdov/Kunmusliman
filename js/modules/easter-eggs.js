@@ -28,6 +28,12 @@ if (typeof ALL_CARDS !== 'undefined') {
   });
 }
 
+// New stars only; preserve cards and original unlock conditions.
+const EASTER_STAR_REWARDS = Object.freeze({
+  ee_midnight:15, ee_fajr:15, ee_friday13:25, ee_ramadan:25, ee_streak7:30,
+  ee_streak30:80, ee_1000zikr:25, ee_quiz20:20, ee_allnames:100, ee_quran114:150,
+  ee_100days:150, ee_newyear:25, ee_collector:100, ee_firstday:0, ee_tasbih1000:20
+});
 // Проверка условий пасхалок
 window.checkEasterEggs = function() {
   if (!window.userData) return;
@@ -101,7 +107,7 @@ window.checkEasterEggs = function() {
       const ownedVisual=typeof collectionOwnedCardIds==='function'&&collectionOwnedCardIds().has(egg.id);
       window.userData.easterEggs[egg.id] = Date.now();
       if (typeof window.unlockCardIfNotHave === 'function') window.unlockCardIfNotHave(egg.id);
-      if (typeof window.awardStars === 'function') window.awardStars(500, 'Секретная карта: '+egg.name, 'easter-egg:'+egg.id);
+      if (typeof window.awardStars === 'function') window.awardStars(EASTER_STAR_REWARDS[egg.id] || 0, 'Секретная карта: '+egg.name, 'easter-egg:'+egg.id);
       if (typeof window.saveData === 'function') window.saveData(); else if (typeof window.saveUserData === 'function') window.saveUserData();
       showEasterEggPopup(egg);
       if(!ownedVisual)window.kunMythicGrant?.(egg.id);

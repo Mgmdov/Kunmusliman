@@ -948,3 +948,9 @@
 .kun-card-sources a{display:inline-block;color:inherit;text-decoration:underline;text-underline-offset:2px;padding:4px 1px}
 .chest-opening .kun-card-sources,.names-detail-overlay .kun-card-sources,.kun-card-sources:where(#cardStoryOverlay *){color:#f2deb0}
 .juma-detail-overlay .kun-card-sources{color:#543e15}
+.chest-odds-line{font-size:10px;line-height:1.35;display:flex;flex-wrap:wrap;justify-content:center;gap:2px 6px;color:inherit;opacity:.85}
+.chest-odds-line span{white-space:nowrap}
+body.em-design #chestSelectorOverlay .chest-card-select .chest-odds-line{grid-column:2/4;grid-row:4;justify-content:flex-start;align-self:start;padding:2px 0}
+
+.chest-odds-details{font-size:12px;color:inherit;text-align:left;width:100%}.chest-odds-details summary{cursor:pointer;min-height:32px;display:flex;align-items:center;gap:6px;list-style:none;text-decoration:underline;text-underline-offset:2px}.chest-odds-details summary::after{content:'›';font-size:16px;transition:transform .15s}.chest-odds-details[open] summary::after{transform:rotate(90deg)}.chest-odds-details .chest-odds-line{padding:7px 0;justify-content:flex-start}.chest-cost-line{cursor:pointer}.chest-cost-line:disabled{cursor:default}
+body.em-design #chestSelectorOverlay .chest-card-select .chest-odds-details{grid-column:2/4;grid-row:4;align-self:start;color:var(--em-ink)}

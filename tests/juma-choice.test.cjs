@@ -1,0 +1,19 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('js/modules/juma.js','utf8');
+const mapping=JSON.parse(fs.readFileSync('js/modules/collection-illustrations.js','utf8').match(/Object.freeze\((\{.*?\})\);/)[1]);
+function harness(day='2026-12-25T10:00:00Z',owned=[]){
+  const cards=Array.from({length:10},(_,i)=>({id:'j'+(i+1),type:'juma',title:'secret-title-'+i,ayah:'secret-ayah-'+i}));
+  const callbacks={},els={};let currentDate=day;
+  const get=id=>els[id]||=( {id,checked:true,innerHTML:'',style:{},handlers:{},classList:{add(){this.active=true},remove(){this.active=false},contains(){return !!this.active}},addEventListener(e,f){this.handlers[e]=f}});
+  const userData={jumaCards:[],unlockedCards:owned.slice()};
+  let details=[],saves=0;
+  const context={window:{showChestCardDetail:(...a)=>details.push(a),kunJumaKhutbaComplete:()=>new Date(currentDate).getDay()===5},document:{getElementById:get,querySelectorAll:()=>[],addEventListener(){}},userData,ALL_CARDS:cards,JUMA_LINKS:[{title:'x',url:'#'}],localStorage:{getItem(){return null},setItem(){},removeItem(){}},saveUserData(){saves++},unlockCardIfNotHave(id){if(!userData.unlockedCards.includes(id))userData.unlockedCards.push(id)},setInterval(){},confirm(){return true},alert(){},Date:class extends Date{constructor(...a){super(...(a.length?a:[currentDate]))}}};
+  vm.createContext(context);vm.runInContext(source,context);get('jumaKahfCheck').checked=get('jumaKhutbaCheck').checked=true;vm.runInContext('updateJumaButton()',context);
+  return {context,get,userData,details,cards,setDate(v){currentDate=v;vm.runInContext('refreshJumaDate()',context)},open(){vm.runInContext('showMysteryCards()',context)},choose(i){get('mysteryCards').handlers.click({target:{closest(){return {dataset:{index:String(i)}}}}})},options(){return Array.from(vm.runInContext('currentMysteryCards',context),c=>c.id)}}
+}
+test('closed backs disclose only position; no title, verses, artwork, or card IDs',()=>{let h=harness();h.open();const html=h.get('mysteryCards').innerHTML;assert.equal((html.match(/aria-label="Выбрать карточку [123]"/g)||[]).length,3);assert.doesNotMatch(html,/secret|ayah|<img|j[0-9]/);assert.equal(h.options().length,3);});
+test('single choice grants exact card to both ownership lists; repeated click and reopen same Friday cannot grant',()=>{let h=harness();h.open();const id=h.options()[1];h.choose(1);assert.deepEqual(h.userData.unlockedCards,[id]);assert.deepEqual(h.userData.jumaCards.map(c=>c.id),[id]);assert.equal(h.userData.jumaClaimCount,1);assert.equal(h.details[0][0],id);assert.equal(h.details[0][1].reward,true);h.choose(1);h.open();h.choose(0);assert.equal(h.userData.jumaClaimCount,1);assert.equal(h.details.length,1);});
+test('owned cards excluded until pool complete; legacy IDs not duplicated; all 10 illustrations available',()=>{let h=harness(undefined,['j1','j2','j3','j4','j5','j6','j7']);h.open();assert.deepEqual([...h.options()].sort(),['j10','j8','j9']);for(const id of h.cards.map(c=>c.id)){assert.equal(mapping[id],'visible/'+id+'.webp');assert.ok(fs.statSync('images/collection-illustrations/'+mapping[id]).size>0);}let all=harness(undefined,h.cards.map(c=>c.id));all.userData.jumaCards=h.cards.map(c=>c.id);all.open();all.choose(0);assert.equal(all.userData.unlockedCards.length,10);assert.equal(all.userData.jumaCards.length,10);});
+test('cannot claim on non-Friday or after date rollover; close cancels without a grant',()=>{let h=harness('2026-12-23T10:00:00Z');h.open();assert.equal(h.options().length,0);h=harness();h.open();h.get('mysteryClose').handlers.click();h.choose(1);assert.equal(h.userData.unlockedCards.length,0);h.open();h.setDate('2026-12-26T10:00:00Z');h.choose(1);assert.equal(h.userData.unlockedCards.length,0);});

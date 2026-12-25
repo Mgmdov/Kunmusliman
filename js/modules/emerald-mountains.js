@@ -1,13 +1,13 @@
 /* Presentation-only adaptation of the approved Emerald Mountains design.
- * Prayer state is read from the existing scheduler. No new location or storage access. */
+ * Prayer state is read from the existing scheduler; only the local artwork choice is stored. */
 (function(root){
 'use strict';
 const moduleArt={
  'hub-quran':'quran','hub-worship':'x-zikr-hero','hub-knowledge':'x-knowledge-hero','hub-progress':'x-achievements-hero','hub-rewards':'x-treasury-hero','treasure-vault':'x-treasury-hero','hub-more':'x-settings-hero',
- khatm:'quran',tauba:'x-journal-hero',names:'x-knowledge-hero',azkar:'azkar',zikr:'x-zikr-hero',tasbih:'x-zikr-hero',fasting:'x-fast-hero',prayer:'x-juma-hero',juma:'x-juma-hero',achievements:'x-achievements-hero',stars:'x-stars-hero','pillars-iman':'x-knowledge-hero','pillars-islam':'x-knowledge-hero','prophet-story':'x-knowledge-hero',battles:'x-campaigns-hero',army:'x-campaigns-hero',collection:'collection',quiz:'x-knowledge-hero',dictionary:'x-knowledge-hero',quran:'quran',settings:'x-settings-hero'
+ khatm:'quran',tauba:'x-journal-hero',names:'x-knowledge-hero',azkar:'azkar',zikr:'x-zikr-hero',tasbih:'x-zikr-hero',fasting:'x-fast-hero',prayer:'x-juma-hero',juma:'x-juma-hero',achievements:'x-achievements-hero',stars:'x-stars-hero',faith:'x-knowledge-hero','prophet-story':'x-knowledge-hero',battles:'x-campaigns-hero',army:'x-campaigns-hero',collection:'collection',quiz:'x-knowledge-hero',dictionary:'x-knowledge-hero',quran:'quran',settings:'x-settings-hero'
 };
 const actionArt={
- 'hub-quran':'quran-stand','hub-worship':'beads',juma:'x-mosque-juma','hub-knowledge':'scroll','hub-progress':'progress','hub-more':'tiles',prayer:'mosque',zikr:'beads',tasbih:'x-tasbih',azkar:'x-sunrise',fasting:'x-ramadan','pillars-islam':'x-kaaba','pillars-iman':'x-pillars',names:'x-names-book','prophet-story':'x-sira-mosque',battles:'swords',army:'flag',quiz:'x-quiz',dictionary:'x-dictionary',collection:'cards',achievements:'x-medal','hub-rewards':'x-emerald-chest',khatm:'paper',settings:'x-appearance',quran:'openbook',stars:'x-gold-star',tauba:'x-journal-book'
+ 'hub-quran':'quran-stand','hub-worship':'beads',juma:'x-mosque-juma','hub-knowledge':'scroll','hub-progress':'progress','hub-more':'tiles',prayer:'mosque',zikr:'beads',tasbih:'x-tasbih',azkar:'x-sunrise',fasting:'x-ramadan',faith:'x-kaaba',names:'x-names-book','prophet-story':'x-sira-mosque',battles:'swords',army:'flag',quiz:'x-quiz',dictionary:'x-dictionary',collection:'cards',achievements:'x-medal','hub-rewards':'x-emerald-chest',khatm:'paper',settings:'x-appearance',quran:'openbook',stars:'x-gold-star',tauba:'x-journal-book'
 };
 function phaseForPrayerTimes(timings,tz,now=Date.now()){
  try{
@@ -22,10 +22,89 @@ function phaseForPrayerTimes(timings,tz,now=Date.now()){
   if(n<times[1])return 'fajr';if(n<times[3])return 'sunrise';if(n<times[4])return 'asr';return 'maghrib';
  }catch(_){return 'isha';}
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={phaseForPrayerTimes,moduleArt};return;}
+// Personal artwork only: no location, prayer schedule or theme data is changed.
+const PRAYER_SCENE_KEY='kunPrayerHomeScene';
+function normalizePrayerScene(value){return ['constellation','mosque-night'].includes(value)?value:'auto';}
+function readPrayerScene(storage){try{return normalizePrayerScene(storage?.getItem(PRAYER_SCENE_KEY));}catch(_){return 'auto';}}
+function applyPrayerScene(hero,value,storage){
+ const scene=normalizePrayerScene(value);if(hero)hero.dataset.scene=scene;
+ try{storage?.setItem(PRAYER_SCENE_KEY,scene);}catch(_){}
+ return scene;
+}
+function canPrayerSheetScroll(top,height,visible,delta){
+ return delta>0?top+visible<height-1:delta<0&&top>1;
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={phaseForPrayerTimes,moduleArt,normalizePrayerScene,readPrayerScene,applyPrayerScene,canPrayerSheetScroll};return;}
 const d=root.document;if(!d)return;
 const q=(s,p=d)=>p.querySelector(s);
 function make(tag,cls){const e=d.createElement(tag);e.className=cls;return e;}
+function sceneStorage(){try{return root.localStorage;}catch(_){return null;}}
+function focusWithoutScroll(el){if(!el||!el.isConnected)return;try{el.focus({preventScroll:true});}catch(_){el.focus();}}
+function createPrayerBackgroundGroup(){
+ const group=make('div','em-prayer-setting-group em-prayer-backgrounds');
+ group.id='emPrayerBackgrounds';
+ const title=make('h3','em-prayer-setting-label');title.textContent='Фон главного экрана';group.append(title);
+ const info=make('p','em-prayer-background-note');info.textContent='Выберите одну картину или оставьте автоматическую смену по времени намаза.';group.append(info);
+ const options=make('div','em-prayer-scene-options');
+ const scenes=[['auto','Автоматически','По времени намаза','home-day.webp'],['constellation','Золотое созвездие','Постоянный фон','user-constellation.jpeg'],['mosque-night','Ночь над мечетью','Постоянный фон','user-mosque-night.jpeg']];
+ const refresh=()=>{
+  const value=normalizePrayerScene(q('.em-home-hero')?.dataset.scene);
+  for(const btn of options.querySelectorAll('button[data-prayer-scene]'))btn.setAttribute('aria-pressed',String(btn.dataset.prayerScene===value));
+ };
+ for(const [id,name,description,picture] of scenes){
+  const button=make('button','em-prayer-scene-option');button.type='button';button.dataset.prayerScene=id;button.setAttribute('aria-pressed','false');
+  const preview=make('img','em-prayer-scene-preview');preview.src='images/emerald/'+picture;preview.alt='';preview.decoding='async';
+  const copy=make('span','em-prayer-scene-copy'),label=make('strong','em-prayer-scene-name'),sub=make('small','em-prayer-scene-description');
+  label.textContent=name;sub.textContent=description;copy.append(label,sub);
+  const check=make('span','em-prayer-scene-check');check.textContent='✓';check.setAttribute('aria-hidden','true');
+  button.append(preview,copy,check);options.append(button);
+  button.addEventListener('click',()=>{applyPrayerScene(q('.em-home-hero'),id,sceneStorage());refresh();});
+ }
+ group.append(options);refresh();return group;
+}
+function createPrayerModalScrollLock(overlay,sheet){
+ let position=null,touch=null,background=[];
+ const html=d.documentElement;
+ function lock(){
+  if(position)return;
+  position={x:root.scrollX||0,y:root.scrollY||0};
+  html.style.setProperty('--em-prayer-lock-top',(-position.y)+'px');
+  html.style.setProperty('--em-prayer-lock-left',(-position.x)+'px');
+  html.style.setProperty('--em-prayer-lock-width',html.clientWidth+'px');
+  html.classList.add('em-prayer-modal-open');
+  background=Array.from(d.querySelectorAll('.app-container')).filter(el=>!el.contains(overlay)).map(el=>[el,el.inert]);
+  for(const [el] of background)el.inert=true;
+ }
+ function unlock(){
+  if(!position)return;
+  // Body-fixed lock stops Safari scroll chaining; drop it before restoring the original viewport.
+  html.classList.remove('em-prayer-modal-open');
+  for(const name of ['--em-prayer-lock-top','--em-prayer-lock-left','--em-prayer-lock-width'])html.style.removeProperty(name);
+  for(const [el,prior] of background)el.inert=prior;
+  background=[];touch=null;
+  root.scrollTo({top:position.y,left:position.x,behavior:'instant'});
+  position=null;
+ }
+ function isScrollable(target,delta){
+  if(!sheet.contains(target))return false;
+  for(let el=target;el&&sheet.contains(el);el=el.parentElement){
+   if((el===sheet||['auto','scroll'].includes(root.getComputedStyle(el).overflowY))&&canPrayerSheetScroll(el.scrollTop,el.scrollHeight,el.clientHeight,delta))return true;
+   if(el===sheet)break;
+  }
+  return false;
+ }
+ // Retain native vertical scroll inside the sheet and nested city results;
+ // at either end cancel only vertical dragging, leaving horizontal edge Back to swipe-back.js.
+ overlay.addEventListener('touchstart',e=>{const p=e.touches[0];touch=e.touches.length===1?{x:p.clientX,y:p.clientY}:null;},{passive:true});
+ overlay.addEventListener('touchmove',e=>{
+  if(overlay.hidden||!touch||e.touches.length!==1)return;
+  const p=e.touches[0],dx=p.clientX-touch.x,dy=touch.y-p.clientY;touch={x:p.clientX,y:p.clientY};
+  if(Math.abs(dy)>Math.abs(dx)&&e.cancelable&&!isScrollable(e.target,dy))e.preventDefault();
+ },{passive:false});
+ for(const event of ['touchend','touchcancel'])overlay.addEventListener(event,()=>{touch=null;},{passive:true});
+ overlay.addEventListener('wheel',e=>{if(!overlay.hidden&&e.cancelable&&!isScrollable(e.target,e.deltaY))e.preventDefault();},{passive:false});
+ return {lock,unlock};
+}
 function update(event){
  const hero=q('.em-home-hero');if(!hero)return;
  const detail=event&&event.detail||{};
@@ -121,9 +200,22 @@ function refinePrayerAndFriday(){
   for(const [id,label] of [['cityInput','Город и геопозиция'],['mazhabSelect','Метод расчёта'],['asrSchoolSelect','Мазхаб для Асра'],['azanBox','Звук азана']]){
    const el=d.getElementById(id);if(!el)continue;const node=id==='cityInput'?el.closest('.pl-box'):el,group=make('div','em-prayer-setting-group'),h=make('h3','em-prayer-setting-label');h.textContent=label;group.append(h,node);sheet.append(group);
   }
+  const backgrounds=createPrayerBackgroundGroup();sheet.append(backgrounds);
   const notif=make('button','em-prayer-notifications');notif.type='button';notif.textContent='Уведомления о намазе ›';notif.addEventListener('click',()=>{dismiss();if(typeof root.openNotifSettings==='function')root.openNotifSettings();});sheet.append(notif);
   overlay.append(sheet);d.body.append(overlay);const gear=make('button','em-prayer-gear');gear.type='button';gear.textContent='⚙︎';gear.setAttribute('aria-label','Настройки намаза');
-  const right=q('#navBar .nav-bar-right');if(right)right.append(gear);const dismiss=()=>{overlay.hidden=true;gear.focus();};gear.addEventListener('click',()=>{overlay.hidden=false;close.focus();});close.addEventListener('click',dismiss);overlay.addEventListener('click',e=>{if(e.target===overlay)dismiss();});overlay.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss();});
+  const right=q('#navBar .nav-bar-right');if(right)right.append(gear);
+  const scrollLock=createPrayerModalScrollLock(overlay,sheet);let returnFocus=null;
+  const dismiss=()=>{if(overlay.hidden)return;overlay.hidden=true;scrollLock.unlock();focusWithoutScroll(returnFocus);returnFocus=null;};
+  const show=(trigger,toBackground=false)=>{
+   if(overlay.hidden){returnFocus=trigger;scrollLock.lock();overlay.hidden=false;sheet.scrollTop=0;focusWithoutScroll(close);}
+   if(toBackground)sheet.scrollTop=Math.max(0,backgrounds.offsetTop-header.offsetHeight-8);
+  };
+  gear.addEventListener('click',()=>show(gear));
+  root.openPrayerBackgroundSettings=()=>show(d.activeElement,true);
+  close.addEventListener('click',dismiss);overlay.addEventListener('click',e=>{if(e.target===overlay)dismiss();});
+  overlay.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();dismiss();}});
+  // Ensure navigating away or restoring from bfcache can never leave the document body locked.
+  root.addEventListener('pagehide',dismiss);
   const first=card.firstElementChild;if(first&&first!==next&&!first.id)first.classList.add('em-prayer-duplicate-title');
   const rowIds=['fajrTime','sunriseTime','dhuhrTime','asrTime','maghribTime','ishaTime'],art=['x-sunrise','x-journal-sun','x-stars-sun','x-sunrise','x-ramadan','x-journal-moon'];
   for(const [i,id] of rowIds.entries()){const value=d.getElementById(id),row=value?.parentElement,icon=row?.firstElementChild;if(row)row.classList.add('em-prayer-row');if(icon){icon.dataset.emArt=art[i];icon.classList.add('em-prayer-row-icon');}}
@@ -181,7 +273,7 @@ function refineReferenceComposition(){
   const avatar=d.getElementById('settingsAvatarDisplay');if(avatar){const set=()=>{const isDefault=avatar.textContent.trim()==='👤';avatar.classList.toggle('em-default-avatar',isDefault);if(isDefault)avatar.dataset.emArt='x-guest';else delete avatar.dataset.emArt;};set();new MutationObserver(set).observe(avatar,{childList:true,subtree:true,characterData:true});}
  }
  const settings=q('#module-settings .kun-settings-group');if(settings){
-  const order=['openSettingsThemes','openGlassSettings','openNotifSettings','openKunLang','openSettingsData','openQA','reportBug'];
+  const order=['openSettingsThemes','openGlassSettings','openPrayerBackgroundSettings','openNotifSettings','openKunLang','openSettingsData','openKunmuslimanTutorial','openQA','reportBug'];
   for(const id of order){const b=Array.from(settings.children).find(e=>(e.getAttribute('onclick')||'').includes(id));if(b)settings.append(b);}
  }
  // Preserve each actual task input and its existing handler. Decorative row icons only.
@@ -199,7 +291,7 @@ function boot(){
  if(q('.em-home-hero'))return;
  const home=d.getElementById('homeScreen'),prayer=d.getElementById('prayerWidget');if(!home||!prayer)return;
  d.body.classList.add('em-design');
- const hero=make('section','em-home-hero');hero.dataset.phase='isha';
+ const hero=make('section','em-home-hero');hero.dataset.phase='isha';hero.dataset.scene=readPrayerScene(sceneStorage());
  home.insertBefore(hero,home.firstChild);
  for(const selector of ['.premium-theme-toggle','.premium-home-intro','.rainbow-header','#prayerWidget']){const el=q(selector,home);if(el)hero.appendChild(el);}
  const header=q('.rainbow-header',hero);if(header){const title=q('.title-main',header);if(title)title.textContent='Kunmusliman';}
@@ -221,7 +313,7 @@ function boot(){
   else{const panel=make('div','em-module-hero em-photo-hero');panel.dataset.emHero=art;panel.setAttribute('aria-hidden','true');screen.insertBefore(panel,screen.firstChild);}
  }
  // Preserve the original interactive collection filter nodes; artwork is decorative.
- const settingIcons={openSettingsThemes:'x-theme',openSettingsData:'x-cloud',openQA:'x-questions',reportBug:'x-bug',openGlassSettings:'x-appearance',openNotifSettings:'x-bell',openKunLang:'x-globe'};
+ const settingIcons={openSettingsThemes:'x-theme',openSettingsData:'x-cloud',openQA:'x-questions',reportBug:'x-bug',openGlassSettings:'x-appearance',openPrayerBackgroundSettings:'x-appearance',openKunmuslimanTutorial:'x-questions',openNotifSettings:'x-bell',openKunLang:'x-globe'};
  for(const el of d.querySelectorAll('.kun-settings-group>button')){
   const cmd=el.getAttribute('onclick')||'';const key=Object.keys(settingIcons).find(k=>cmd.includes(k));if(key)el.dataset.emArt=settingIcons[key];
  }
@@ -240,5 +332,6 @@ if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',boot,{once:tru
 // Friday shortcut uses the existing module/history and existing exact Salawat counter.
 if(typeof window!=='undefined')window.openFridaySalawat=function(){
  window.openModule('zikr');
+ window.kunSelectZikr?.('salawat');
  requestAnimationFrame(()=>{const card=document.getElementById('salawatLiveCount')?.closest('.salawat-counter-card');if(!card||!document.getElementById('module-zikr')?.classList.contains('active'))return;card.scrollIntoView({block:'start',behavior:'instant'});});
 };

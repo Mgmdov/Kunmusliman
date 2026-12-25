@@ -74,10 +74,10 @@ window.CHEST_CARDS = [
 if (window.kunVerifiedCard) window.CHEST_CARDS = window.CHEST_CARDS.map(window.kunVerifiedCard);
 // ===== 4 ТИПА СУНДУКОВ =====
 window.CHEST_TYPES = {
-  wooden:{id:'wooden',name:'Деревянный',nameArabic:'صُنْدُوق',cost:50,color:'#8B5A2B',accentColor:'#f4d03f',description:'Шанс на любую карту',chances:{common:70,rare:25,epic:5,legendary:0,mythic:0}},
-  silver:{id:'silver',name:'Серебряный',nameArabic:'فِضِّيّ',cost:200,color:'#9aa8b8',accentColor:'#dde8f4',description:'Минимум редкая',chances:{common:0,rare:50,epic:35,legendary:13,mythic:2}},
-  gold:{id:'gold',name:'Золотой',nameArabic:'ذَهَبِيّ',cost:500,color:'#d4a937',accentColor:'#ffe066',description:'Минимум эпическая',chances:{common:0,rare:0,epic:60,legendary:30,mythic:10}},
-  emerald:{id:'emerald',name:'Изумрудный',nameArabic:'زُمُرُّد',cost:5000,color:'#1d9e75',accentColor:'#5dcaa5',description:'Гарантия легендарной',chances:{common:0,rare:0,epic:0,legendary:75,mythic:25}}
+  wooden:{id:'wooden',name:'Деревянный',nameArabic:'صُنْدُوق',cost:50,color:'#8B5A2B',accentColor:'#f4d03f',description:'Обычная или выше',chances:{common:75,rare:20,epic:5,legendary:0,mythic:0}},
+  silver:{id:'silver',name:'Серебряный',nameArabic:'فِضِّيّ',cost:200,color:'#9aa8b8',accentColor:'#dde8f4',description:'Минимум редкая',chances:{common:0,rare:55,epic:35,legendary:9,mythic:1}},
+  gold:{id:'gold',name:'Золотой',nameArabic:'ذَهَبِيّ',cost:500,color:'#d4a937',accentColor:'#ffe066',description:'Минимум эпическая',chances:{common:0,rare:0,epic:60,legendary:35,mythic:5}},
+  emerald:{id:'emerald',name:'Изумрудный',nameArabic:'زُمُرُّد',cost:1200,color:'#1d9e75',accentColor:'#5dcaa5',description:'Минимум легендарная',chances:{common:0,rare:0,epic:0,legendary:85,mythic:15}}
 };
 window.rollChestCard=function(ct){var t=window.CHEST_TYPES[ct]||window.CHEST_TYPES.wooden;var ch=t.chances;var r=Math.random()*100;var c=0;var sr='common';for(var k in ch){if(ch[k]===0)continue;c+=ch[k];if(r<c){sr=k;break;}}var pool=window.CHEST_CARDS.filter(function(x){return x.rarity===sr;});if(!pool.length)return window.CHEST_CARDS[Math.floor(Math.random()*window.CHEST_CARDS.length)];return pool[Math.floor(Math.random()*pool.length)];};
 console.log('📦 65 карт Пророка ﷺ загружены');

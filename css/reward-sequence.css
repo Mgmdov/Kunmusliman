@@ -1,20 +1,49 @@
-.kun-reward-stage {
-  box-sizing:border-box;position:fixed;z-index:100001;inset-inline:12px;
-  inset-block-end:calc(76px + env(safe-area-inset-bottom,0px));margin-inline:auto;
-  width:calc(100% - 24px);max-width:390px;min-height:80px;
-  display:flex;align-items:center;gap:12px;padding:12px 15px;
-  color:#fff1d2;background:linear-gradient(125deg,#2c251d,#14161b 65%);
-  border:1px solid #9a773d;border-radius:20px;box-shadow:0 12px 32px #0007;
-  pointer-events:none;animation:kun-reward-enter .32s cubic-bezier(.2,.8,.2,1) both;
+/* One in-flow notice row, both on the app and in the Quran reader. */
+.kun-notice-chrome{position:sticky;top:0;z-index:101;max-width:760px;margin-inline:auto;background:var(--em-paper,var(--p-bg,#f7f2e7));}
+.kun-notice-chrome #navBar{position:relative;top:auto}
+.kun-reward-dock{box-sizing:border-box;flex:0 0 auto;padding:7px 12px;background:var(--em-paper,var(--p-bg,#f7f2e7));}
+.kun-reward-dock[hidden]{display:none!important}
+.kun-notice-chrome #navBar.hidden+.kun-reward-dock:not([hidden]){padding-top:calc(7px + env(safe-area-inset-top,0px))}
+#qrOverlay .kun-reward-dock{background:var(--qr-chrome);border-bottom:1px solid var(--qr-line)}
+#qrOverlay.qr-focus .kun-reward-dock:not([hidden]){padding-top:calc(7px + env(safe-area-inset-top,0px))}
+.kun-reward-stage{
+  --notice-ink:var(--em-ink,#073c30);--notice-muted:var(--em-quiet,#59665d);--notice-panel:var(--em-panel,#faf5eb);--notice-line:var(--em-stroke,#dfd9cb);--notice-accent:var(--em-gold,#a67f31);--notice-icon:var(--em-wash,#dcebdd);
+  box-sizing:border-box;display:flex;align-items:center;gap:10px;min-height:52px;max-width:620px;margin:0 auto;padding:7px 11px;
+  color:var(--notice-ink);background:var(--notice-panel);border:1px solid var(--notice-line);border-left:3px solid var(--notice-accent);border-radius:13px;
+  box-shadow:0 2px 8px #0000000a;pointer-events:none;animation:kun-reward-enter .22s ease-out both;
 }
-.kun-reward-icon{display:grid;place-items:center;position:relative;flex:0 0 52px;width:52px;height:52px;border-radius:13px;border:1px solid #bc9754;overflow:hidden;color:#f5d894;background:#3a2a19;font-size:26px}
-.kun-reward-icon img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.kun-reward-stage[data-phase="cards"] .kun-reward-icon{animation:kun-reward-card .42s cubic-bezier(.2,.8,.2,1) both}
-.kun-reward-copy {display:grid;gap:4px;min-width:0;}
-.kun-reward-copy small{color:#e4c185;font-size:11px;letter-spacing:.065em;text-transform:uppercase}
-.kun-reward-copy strong{overflow-wrap:anywhere;line-height:1.13;font-size:16px}
-.kun-reward-stage[data-phase="stars"] strong{font-size:23px}
-body:has(.chest-opening,#chestSelectorOverlay,#cardStoryOverlay,.qr-toast) .kun-reward-stage{visibility:hidden}
-@keyframes kun-reward-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-@keyframes kun-reward-card{from{opacity:0;transform:translateY(8px) scale(.93)}to{opacity:1;transform:translateY(0) scale(1)}}
-@media (prefers-reduced-motion:reduce){.kun-reward-stage,.kun-reward-stage[data-phase="cards"] .kun-reward-icon{animation:none}}
+body.theme-dark .kun-reward-stage{--notice-ink:var(--em-ink,#e7f1e7);--notice-muted:var(--em-quiet,#aab8ad);--notice-panel:var(--em-panel,#131816);--notice-line:var(--em-stroke,#2b3830);--notice-accent:var(--em-gold,#dfbc76);--notice-icon:var(--em-wash,#1d4437)}
+#qrOverlay .kun-reward-stage{--notice-ink:var(--qr-fg);--notice-muted:var(--qr-muted);--notice-panel:var(--qr-card);--notice-line:var(--qr-line);--notice-accent:var(--qr-accent);--notice-icon:var(--qr-chip)}
+.kun-reward-icon{display:grid;place-items:center;position:relative;flex:0 0 35px;width:35px;height:35px;border-radius:10px;overflow:hidden;color:var(--notice-ink);background:var(--notice-icon);font-size:21px;font-weight:750}
+.kun-reward-stage[data-phase="stars"] .kun-reward-icon{color:var(--notice-accent)}
+.kun-reward-stage[data-phase="xp"] .kun-reward-icon{font-size:12px;font-weight:850}
+.kun-reward-stage[data-phase="notice"] .kun-reward-icon{font:italic 700 19px Georgia,serif}
+.kun-reward-icon img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.kun-reward-copy{display:grid;gap:3px;min-width:0;flex:1}
+.kun-reward-copy small{color:var(--notice-muted);font:650 10px/1.2 system-ui;letter-spacing:.045em}
+.kun-reward-copy strong{color:var(--notice-ink);font:750 15px/1.23 system-ui;overflow-wrap:anywhere}
+.kun-reward-stage:is([data-phase="stars"],[data-phase="xp"],[data-phase="level"]) strong{font-size:18px}
+.kun-reward-stage[data-phase="notice"] strong{font-size:13px;font-weight:650}
+#qrOverlay:has(#qrSheetWrap:not([hidden])) .kun-reward-dock{display:none!important}
+body:has(.chest-opening,#chestSelectorOverlay,#cardStoryOverlay,.km-mythic-detail) .kun-reward-dock{display:none!important}
+#xpPopup{display:none!important}
+/* Numerical progress: no spiritual rank names, no duplicate navigation or hero changes. */
+.kun-progress-card{box-sizing:border-box;position:relative;isolation:isolate;overflow:hidden;margin:0 0 12px;padding:17px 16px 15px;border:1px solid var(--em-stroke,#dfd9cb);border-radius:21px;background:var(--em-panel,#faf5eb);color:var(--em-ink,#073c30);box-shadow:0 3px 12px #0000000c}
+body.theme-dark .kun-progress-card{background:var(--em-panel,#131816);color:var(--em-ink,#e7f1e7);border-color:var(--em-stroke,#2b3830)}
+.kun-progress-head{display:flex;align-items:center;gap:13px;margin:0 0 19px}
+.kun-progress-medal{display:grid;place-content:center;justify-items:center;flex:0 0 67px;width:67px;height:67px;border-radius:20px;color:#fff5da;background:#164a39;border:1px solid #426d53;box-shadow:inset 0 0 0 4px #ffffff12}
+.kun-progress-medal span{font:700 30px/1.05 Georgia,serif}
+.kun-progress-medal small{font:600 8px/1.2 system-ui;letter-spacing:.085em;color:#e9d8a3;margin-top:4px}
+.kun-progress-title{min-width:0;display:grid;gap:4px;flex:1}
+.kun-progress-title small{font:750 9px/1.25 system-ui;letter-spacing:.08em;color:var(--em-quiet,#59665d)}
+.kun-progress-title strong{font:700 clamp(22px,6.5vw,29px)/1.1 Georgia,serif;color:inherit}
+.kun-progress-title span{font:600 12px/1.25 system-ui;color:var(--em-quiet,#59665d)}
+.kun-progress-emblem{font:400 45px/1 Georgia,serif;color:var(--em-gold,#a67f31);opacity:.75;align-self:flex-start;flex:0 0 auto}
+.kun-progress-labels,.kun-progress-foot{display:flex;justify-content:space-between;align-items:center;gap:9px;font:650 11px/1.3 system-ui;color:var(--em-quiet,#59665d)}
+.kun-progress-labels span:last-child{text-align:right}
+.kun-progress-track{height:10px;border-radius:12px;background:var(--em-wash,#e8eadc);overflow:hidden;margin:8px 0 10px}
+.kun-progress-track i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#1d7859,#9da961 64%,#d5b86f);transition:width .55s cubic-bezier(.2,.7,.25,1)}
+.kun-progress-foot strong{color:var(--em-ink,#073c30);font:750 12px/1.25 system-ui;white-space:nowrap}
+@keyframes kun-reward-enter{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:350px){.kun-progress-card{padding:14px 12px}.kun-progress-head{gap:10px}.kun-progress-medal{width:57px;height:57px;flex-basis:57px;border-radius:17px}.kun-progress-emblem{font-size:33px}.kun-progress-foot{font-size:10px}.kun-progress-title small{font-size:8px}.kun-reward-dock{padding-inline:8px}}
+@media(prefers-reduced-motion:reduce){.kun-reward-stage{animation:none!important}.kun-progress-track i{transition:none!important}}

@@ -193,8 +193,8 @@ function moduleTitle(moduleId) {
         'khatm':'Хатм','tauba':'Тауба','names':'99 имён Аллаха','azkar':'Азкары','zikr':'Зикр и Салават','tasbih':'Тасбих','fasting':'Пост',
         'prayer':'Намаз','juma':'Джума','achievements':'Достижения','stars':'Звёзды и задания','collection':'Коллекция','treasure-vault':'Сокровищница',
         'quiz':'Викторина','dictionary':'Словарь','quran':'Аят дня','settings':'Настройки',
-        'pillars-iman':'Столпы Имана','pillars-islam':'Столпы Ислама','prophet-story':'Жизнь Пророка ﷺ','battles':'Исторические походы','army':'Армия',
-        'hub-quran':'Коран и Хатм','hub-worship':'Ибадат','hub-knowledge':'Знания и история','hub-progress':'Мой прогресс','hub-rewards':'Награды','hub-more':'Ещё'
+        'faith':'Основы веры','pillars-iman':'Основы веры','pillars-islam':'Основы веры','prophet-story':'Жизнь Пророка ﷺ','battles':'Исторические походы','army':'Армия',
+        'hub-quran':'Коран и Хатм','hub-worship':'Ибадат','hub-knowledge':'Знания и история','hub-progress':'Мой прогресс','hub-rewards':'Награды и сокровищница','hub-more':'Настройки'
     };
     return titles[moduleId] || moduleId;
 }
@@ -217,7 +217,36 @@ function showModuleScreen(moduleId, direction) {
     requestAnimationFrame(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); });
 }
 
+function selectFaithTab(tab) {
+    const selected = tab === 'iman' ? 'iman' : 'islam';
+    for (const button of document.querySelectorAll('#module-faith [data-faith-tab]')) {
+        const active = button.dataset.faithTab === selected;
+        button.setAttribute('aria-selected', String(active));
+        button.tabIndex = active ? 0 : -1;
+    }
+    for (const panel of document.querySelectorAll('#module-faith [data-faith-panel]')) {
+        panel.hidden = panel.dataset.faithPanel !== selected;
+    }
+}
+document.getElementById('module-faith')?.addEventListener('keydown', event => {
+    const button = event.target.closest?.('[data-faith-tab]');
+    if (!button || !['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+    event.preventDefault();
+    const tab = event.key === 'Home' ? 'islam' : event.key === 'End' ? 'iman' : button.dataset.faithTab === 'islam' ? 'iman' : 'islam';
+    selectFaithTab(tab);
+    document.querySelector('#module-faith [data-faith-tab="' + tab + '"]')?.focus();
+});
+
 function openModule(moduleId) {
+    // Historical shortcuts keep working; there is only one canonical screen per section.
+    if (moduleId === 'hub-worship') moduleId = 'zikr';
+    if (moduleId === 'hub-more') moduleId = 'settings';
+    if (moduleId === 'pillars-iman' || moduleId === 'pillars-islam') {
+        selectFaithTab(moduleId === 'pillars-iman' ? 'iman' : 'islam');
+        moduleId = 'faith';
+    } else if (moduleId === 'faith' && currentScreen !== 'faith') {
+        selectFaithTab('islam');
+    }
     if (!document.getElementById(`module-${moduleId}`)) {
         console.warn('Не найден экран модуля:', moduleId);
         return;
@@ -284,8 +313,8 @@ document.querySelectorAll('.tab-item').forEach(tab => tab.addEventListener('clic
 function getPrimaryTabForScreen(id) {
     if (!id || id === 'home') return 'home';
     if (['hub-quran','quran','khatm','coop-khatm'].includes(id)) return 'hub-quran';
-    if (['azkar','zikr','tasbih'].includes(id)) return 'azkar';
-    if (['collection','treasure-vault','hub-rewards'].includes(id)) return 'collection';
+    if (id === 'azkar') return 'azkar';
+    if (id === 'collection') return 'collection';
     if (id === 'settings') return 'settings';
     return 'home';
 }
@@ -327,12 +356,8 @@ window.showAchievementStory = function(id) {
     document.getElementById('storyModal').style.display = 'flex'; 
 };
 
-function showNotification(t) { 
-    const n = document.createElement('div'); 
-    n.style.cssText = 'position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#1C1C1E;color:white;padding:12px 20px;border-radius:30px;z-index:10000;text-align:center;max-width:280px;'; 
-    n.innerHTML = t; 
-    document.body.appendChild(n); 
-    setTimeout(() => n.remove(), 3000); 
+function showNotification(t) {
+    if (typeof window.kunNotify === 'function') window.kunNotify(String(t));
 }
 
 window.syncAllDataFromGitHub = syncAllDataFromGitHub;

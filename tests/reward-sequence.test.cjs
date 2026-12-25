@@ -12,7 +12,7 @@ function fixture(){
   vm.runInContext(fs.existsSync(source)?fs.readFileSync(source,'utf8'):'',ctx);
   assert.equal(typeof ctx.window.createKunRewardSequencer,'function','the sequencer must exist');
   const q=ctx.window.createKunRewardSequencer({
-    present(stage){history.push([stage.kind,stage.kind==='stars'?stage.amount:stage.items.length]);},
+    present(stage){history.push([stage.kind,stage.kind==='stars'||stage.kind==='xp'?stage.amount:stage.kind==='level'?stage.level:stage.kind==='notice'?stage.text:stage.items.length]);},
     clear(){history.push(['clear',0]);},blocked:()=>blocking,schedule:set,cancel:i=>tasks.delete(i),
     settleMs:100,stageMs:200,retryMs:50,
   });
@@ -44,4 +44,26 @@ test('an account change clears any pending and visible reward',()=>{
  f.advance(100);f.q.reset();f.advance(1000);
  assert.deepEqual(f.phases(),[['stars',700]]);
  assert.deepEqual(f.history.at(-1),['clear',0]);
+});
+
+test('experience and numeric level stages coalesce without obscuring card or star stages',()=>{
+ const f=fixture();
+ f.q.add({cards:[{id:'a',name:'Аль-Фатиха'}],stars:1,xp:20,level:3});
+ f.q.add({xp:30,level:4,achievements:[{id:'b',name:'Цель'}]});
+ f.advance(1300);
+ assert.deepEqual(f.phases(),[['cards',1],['stars',1],['achievements',1],['xp',50],['level',4]]);
+});
+test('latest information message does not leave a long backlog after rapid inputs',()=>{
+ const f=fixture();
+ f.q.add({notice:'Старое'});f.q.add({notice:'Новое'});f.advance(1000);
+ assert.deepEqual(f.phases(),[['notice','Новое']]);
+});
+test('progress snapshot calculates interval progress and the final-level cap',()=>{
+ const ctx=vm.createContext({window:{},setTimeout,clearTimeout});vm.runInContext(fs.readFileSync(source,'utf8'),ctx);
+ const p=ctx.window.kunProgressSnapshot;
+ assert.equal(typeof p,'function');
+ const a=p(350,2,[0,200,500]);
+ assert.deepEqual([a.level,a.xp,a.percent,a.remaining,a.next],[2,350,50,150,500]);
+ const b=p(500,3,[0,200,500]);
+ assert.deepEqual([b.level,b.percent,b.remaining,b.next],[3,100,0,null]);
 });

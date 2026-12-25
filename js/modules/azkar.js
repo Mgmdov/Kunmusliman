@@ -186,11 +186,12 @@ function renderAzkar() {
         if (checks[time+'CompletedOn'] !== date && list.every((_, i) => checks[time][i])) {
             checks[time+'CompletedOn'] = date;
             checks[time+'Count'] = (Number(checks[time+'Count']) || 0) + 1;
+            window.awardStars?.(3, 'Завершён комплект азкаров', 'azkar:complete:'+time+':'+date);
+            window.kunRecordWeeklyAzkar?.(time,date);
             window.checkAllAchievements?.();
         }
         window.addArmyMerit?.('azkar');
         addXP(5);
-        window.awardStars?.(1, 'Прочтение азкара', 'azkar:'+time+':'+idx+':'+date);
         saveUserData(); renderAzkar(); 
         if (typeof checkDailyTasks === 'function') checkDailyTasks();
     }));

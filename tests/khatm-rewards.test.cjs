@@ -114,7 +114,7 @@ test('Page 604 closes one personal cycle and queues the last page even offline',
   assert.equal(k.currentPage,1);
   assert.equal(k.readPages,0);
   assert.equal(k.totalPagesRead,604);
-  assert.deepEqual(JSON.parse(values.get('khatm_pending_pages_v1')),[604]);
+  assert.deepEqual(Array.from(userData.surahPendingPages),[604]);
   assert.ok(['k1','mira_isra'].every(c => userData.unlockedCards.includes(c)));
   advance(7*86400000);
   ctx.advanceKhatmPages(1);

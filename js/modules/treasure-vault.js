@@ -4,7 +4,7 @@
   'use strict';
   var KEY='treasureVault';
   var QUESTS=[
-    {id:'quran',title:'Прочитать суру Корана',desc:'Открой задание и отметь суру прочитанной',icon:'📖',stars:3,source:'read_quran',module:'khatm'},
+    {id:'quran',title:'Прочитать страницу Корана',desc:'Отметь прочитанную страницу Корана',icon:'📖',stars:3,source:'read_quran',module:'khatm'},
     {id:'azkar',title:'Выполнить азкары',desc:'Отметь все азкары в открытом разделе',icon:'📿',stars:3,source:'read_azkar',module:'azkar'},
     {id:'zikr',title:'Выполнить круг зикра',desc:'Набрать 33 зикра за сегодня',icon:'🤲',stars:3,source:'do_zikr',module:'zikr'},
     {id:'salawat',title:'Прочитать 100 салаватов',desc:'Набрать 100 салаватов за сегодня',icon:'🌹',stars:3,source:'salawat',module:'zikr'},
@@ -13,9 +13,9 @@
 
   // ===== v51: три сундука с картинками, «Что внутри», награды: звёзды, карточки, воины, прокруты =====
   var CHESTS=[
-    {id:'gold',name:'Золотой сундук',img:'images/chests/gold.jpg',need:6,period:'day',sub:'Награда за 2 задания дня',stars:[20,30],units:25,spins:0,cards:[{n:1,w:{common:70,rare:30}}],tag:'ЕЖЕДНЕВНЫЙ'},
-    {id:'emerald',name:'Изумрудный сундук',img:'images/chests/emerald.jpg',need:17,period:'day',sub:'Награда за все задания дня',stars:[50,70],units:100,spins:1,cards:[{n:1,w:{rare:45,epic:45,legendary:10}}],tag:'ЕЖЕДНЕВНЫЙ'},
-    {id:'sapphire',name:'Сапфировый сундук',img:'images/chests/sapphire.jpg',need:7,period:'week',sub:'Награда за 7 дней заданий',stars:[150,200],units:500,spins:3,cards:[{n:1,w:{epic:70,legendary:25,mythic:5},g:'эпическая или выше'},{n:1,w:{rare:50,epic:35,legendary:15}}],tag:'НЕДЕЛЬНЫЙ'}
+    {id:'gold',name:'Золотой сундук',img:'images/chests/gold.jpg',need:6,period:'day',sub:'Награда за 2 задания дня',stars:[5,5],units:25,spins:0,cards:[{n:1,w:{common:75,rare:25}}],tag:'ЕЖЕДНЕВНЫЙ'},
+    {id:'emerald',name:'Изумрудный сундук',img:'images/chests/emerald.jpg',need:17,period:'day',sub:'Награда за все задания дня',stars:[10,10],units:100,spins:0,cards:[{n:1,w:{rare:65,epic:30,legendary:5}}],tag:'ЕЖЕДНЕВНЫЙ'},
+    {id:'sapphire',name:'Сапфировый сундук',img:'images/chests/sapphire.jpg',need:7,period:'week',sub:'Награда за 7 полностью выполненных дней',stars:[25,25],units:500,spins:1,cards:[{n:1,w:{epic:80,legendary:18,mythic:2},g:'эпическая или выше'},{n:1,w:{rare:65,epic:30,legendary:5}}],tag:'НЕДЕЛЬНЫЙ'}
   ];
   var RN={common:'Обычная',rare:'Редкая',epic:'Эпическая',legendary:'Легендарная',mythic:'Мифическая'},RC={common:'#9ca3af',rare:'#60a5fa',epic:'#a78bfa',legendary:'#f4c542',mythic:'#e879f9'};
   function rint(a,b){return a+Math.floor(Math.random()*(b-a+1));}
@@ -24,14 +24,14 @@
   function chestState(c){var s=state();if(c.period==='week')return {have:s.weekDays||0,need:c.need,claimed:!!s.weeklyClaimed,unit:'дн'};return {have:s.stars,need:c.need,claimed:!!s.claimed[c.id],unit:'⭐'};}
   function sellPrice(r){return (window.DUPLICATE_PRICES||{common:5,rare:15,epic:40,legendary:100,mythic:250})[r]||5;}
   function grant(c){
-    var st=chestState(c);if(!st||st.claimed||st.have<st.need)return;var s=state();
+    sync();updateWeekly();var st=chestState(c);if(!st||st.claimed||st.have<st.need)return;var s=state();
     var stars=rint(c.stars[0],c.stars[1]),cards=[];
     c.cards.forEach(function(slot){for(var n=0;n<slot.n;n++){var card=pickCardR(pickRarity(slot.w));if(card){var had=!!((window.getUserChestCards?window.getUserChestCards():{})[card.id]);ownedCard(card);cards.push({card:card,dup:had});}}});
     if(c.period==='week')s.weeklyClaimed=true;else s.claimed[c.id]=true;
     var key='treasure-chest:'+c.id+':'+(c.period==='week'?s.weekStart:dateKey());
     if(typeof window.awardStars==='function')window.awardStars(stars,'Награда: '+c.name,key);
     if(c.units&&typeof window.addArmyUnits==='function')window.addArmyUnits(c.units);
-    if(c.spins){try{localStorage.setItem('fath_bonus_spins',String((parseInt(localStorage.getItem('fath_bonus_spins')||'0',10)||0)+c.spins));}catch(e){}}
+    if(c.spins){try{window.fathAddBonusSpins?.(c.spins);}catch(e){}}
     save();render();
     cards.forEach(function(x){window.kunMythicGrant?.(x.card.id);});
     var res={stars:stars,cards:cards},shown=false;
@@ -82,10 +82,18 @@
   function dateKey(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
   function state(){if(!window.userData)return null;var s=window.userData[KEY];if(!s||typeof s!=='object')s=window.userData[KEY]={day:'',stars:0,done:{},claimed:{},dailyZikr:0,weekStart:'',weekDays:0,lastActiveDay:'',weeklyClaimed:false,fragments:{}};var today=dateKey();if(s.day!==today){s.day=today;s.stars=0;s.done={};s.claimed={};s.dailyZikr=0;}return s;}
   function save(){if(typeof window.saveData==='function')window.saveData();}
-  function salawatToday(){return parseInt(localStorage.getItem('salawat_'+dateKey())||'0',10)||0;}
+  function salawatToday(){var u=window.userData;return u?.lastSalawatDate===dateKey()?Math.max(0,Number(u.dailySalawat)||0):0;}
   function sync(){var s=state();if(!s)return;var done=s.done||{};if(window.isDailyTaskCompleted){['quran','azkar','zikr'].forEach(function(k){var q=QUESTS.find(function(x){return x.id===k;});if(window.isDailyTaskCompleted(q.source))mark(k);});}if(salawatToday()>=100)mark('salawat');if(done.quran&&done.azkar&&done.zikr&&done.salawat)mark('daily');}
   function mark(id){var s=state();if(!s||s.done[id])return;var q=QUESTS.find(function(x){return x.id===id;});if(!q)return;s.done[id]=true;s.stars=(s.stars||0)+q.stars;save();}
-  function updateWeekly(){var s=state();if(!s)return;var today=dateKey();var d=new Date();var monday=new Date(d);monday.setDate(d.getDate()-((d.getDay()+6)%7));var wk=monday.getFullYear()+'-'+String(monday.getMonth()+1).padStart(2,'0')+'-'+String(monday.getDate()).padStart(2,'0');if(s.weekStart!==wk){s.weekStart=wk;s.weekDays=0;s.weeklyClaimed=false;s.lastActiveDay='';}if(s.lastActiveDay!==today){var yesterday=new Date(Date.now()-86400000);var y=yesterday.getFullYear()+'-'+String(yesterday.getMonth()+1).padStart(2,'0')+'-'+String(yesterday.getDate()).padStart(2,'0');s.weekDays=s.lastActiveDay===y?Math.min(7,(s.weekDays||0)+1):1;s.lastActiveDay=today;save();}}
+  function updateWeekly(){
+    var s=state();if(!s)return;var today=dateKey();var d=new Date();var monday=new Date(d);monday.setDate(d.getDate()-((d.getDay()+6)%7));
+    var wk=monday.getFullYear()+'-'+String(monday.getMonth()+1).padStart(2,'0')+'-'+String(monday.getDate()).padStart(2,'0');
+    if(s.weekStart!==wk){s.weekStart=wk;s.weekDays=0;s.weeklyClaimed=false;s.lastActiveDay='';s.completedDays={};s.legacyWeeklyReady=false;}
+    if(!s.completedDays||typeof s.completedDays!=='object'){s.legacyWeeklyReady=Number(s.weekDays)>=7;s.completedDays={};}
+    if(s.done?.daily && !s.completedDays[today]){s.completedDays[today]=true;s.lastActiveDay=today;}
+    var days=s.legacyWeeklyReady?7:Math.min(7,Object.keys(s.completedDays).filter(key=>key>=wk&&key<=today&&s.completedDays[key]===true).length);
+    if(s.weekDays!==days){s.weekDays=days;save();}
+  }
   function ownedCard(card){var cards=window.getUserChestCards?window.getUserChestCards():(window.userData.chestCards||(window.userData.chestCards={}));if(!cards[card.id])cards[card.id]={firstOpened:Date.now(),count:1};else{cards[card.id].count=(cards[card.id].count||1)+1;var s=state();s.fragments[card.id]=(s.fragments[card.id]||0)+1;}return cards;}
   function render(){var el=document.getElementById('treasureVaultContent');if(el)el.innerHTML=window.renderTreasureVault();}
   window.openTreasureVault=function(){if(typeof window.openModule==='function')window.openModule('treasure-vault');setTimeout(render,80);};

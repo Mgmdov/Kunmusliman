@@ -1,33 +1,106 @@
-/* v55 — Неоновое колесо наград (по эскизу): фиолетовый / зелёный / оранжевый / голубой */
-.neon-wheel .fath-bg{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 30%,#0b1238 0%,#05060f 55%,#010208 100%)}
-.neon-wheel .nw-grid{position:absolute;inset:0;pointer-events:none;opacity:.55;
-  background-image:
-   radial-gradient(1.5px 1.5px at 12% 20%,#2fe6ff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 82% 12%,#c04bff 50%,transparent 51%),
-   radial-gradient(1.5px 1.5px at 30% 70%,#43ff6a 50%,transparent 51%),radial-gradient(1.5px 1.5px at 90% 60%,#ff8a2a 50%,transparent 51%),
-   radial-gradient(1.5px 1.5px at 55% 88%,#2fe6ff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 8% 85%,#c04bff 50%,transparent 51%),
-   linear-gradient(rgba(47,230,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(192,75,255,.05) 1px,transparent 1px);
-  background-size:auto,auto,auto,auto,auto,auto,38px 38px,38px 38px;animation:nwDrift 18s linear infinite}
-@keyframes nwDrift{to{background-position:0 0,0 0,0 0,0 0,0 0,0 0,0 38px,38px 0}}
-.neon-wheel .fath-content{position:relative;z-index:2;padding-bottom:40px}
-.neon-wheel .overlay-title{color:#2fe6ff!important;text-shadow:0 0 10px rgba(47,230,255,.7);letter-spacing:.5px}
-.neon-wheel .overlay-header{background:rgba(3,5,16,.6)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.nw-stars{width:max-content;margin:14px auto 6px;padding:6px 16px;border-radius:20px;font-weight:700;font-size:16px;color:#ffd75a;
-  border:1px solid rgba(255,215,90,.4);background:rgba(255,215,90,.08);text-shadow:0 0 8px rgba(255,215,90,.6)}
-.nw-stage{position:relative;width:min(88vw,360px);aspect-ratio:1;margin:14px auto 18px;filter:drop-shadow(0 0 22px rgba(122,60,255,.45))}
-.nw-stage.spinning{filter:drop-shadow(0 0 30px rgba(47,230,255,.7))}
-.nw-stage.win{animation:nwWin 1.4s ease-out}
-@keyframes nwWin{0%{filter:drop-shadow(0 0 60px #fff)}100%{filter:drop-shadow(0 0 22px rgba(122,60,255,.45))}}
-.nw-rotator{position:absolute;inset:0;will-change:transform}
-.nw-pointer{position:absolute;top:-12px;left:50%;width:0;height:0;transform:translateX(-50%);z-index:5;
-  border-left:13px solid transparent;border-right:13px solid transparent;border-top:26px solid #2fe6ff;filter:drop-shadow(0 0 8px #2fe6ff)}
-.nw-center{position:absolute;left:50%;top:50%;width:27%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;z-index:4;
-  display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#06102a,#02030a);pointer-events:none}
-.nw-center span{font-family:'Amiri',serif;font-size:clamp(34px,11vw,52px);line-height:1;color:#2fe6ff;
-  text-shadow:0 0 6px #2fe6ff,0 0 18px #2fe6ff,0 0 34px #1a9bff;animation:nwPulse 2.4s ease-in-out infinite}
-@keyframes nwPulse{50%{text-shadow:0 0 10px #8ff3ff,0 0 28px #2fe6ff,0 0 52px #1a9bff}}
-.neon-wheel .fath-message{text-align:center;min-height:22px;color:#9fe9ff;font-size:14px;padding:0 20px}
-.neon-wheel .fath-actions{display:flex;justify-content:center;margin:14px 0}
-.neon-wheel .fath-btn-primary{background:linear-gradient(180deg,#2fe6ff,#7a3cff)!important;color:#02030a!important;font-weight:800;border:0;
-  padding:14px 34px;border-radius:30px;font-size:16px;box-shadow:0 0 20px rgba(47,230,255,.55)}
-.neon-wheel .fath-btn-disabled{background:rgba(255,255,255,.08)!important;color:#7a86a8!important;border:1px solid rgba(255,255,255,.12);padding:13px 28px;border-radius:30px;font-size:14px}
-@media (prefers-reduced-motion:reduce){.neon-wheel .nw-grid,.nw-center span{animation:none}}
+/* Fath v86: emerald-and-brass companion to the app's Emerald Mountains theme.
+   The old filename is retained so the existing offline cache/load path works. */
+#fathWheelOverlay {
+  --fath-paper:#f7f2e7;
+  --fath-panel:#fffaf0;
+  --fath-ink:#153f34;
+  --fath-sub:#657066;
+  --fath-line:#e0d6c2;
+  --fath-accent:#805f29;
+  --fath-green:#0c5844;
+  --fath-wash:#e8eddf;
+  --fath-depth:0 13px 30px #1b3b3020;
+  background:var(--fath-paper)!important;
+  color:var(--fath-ink)!important;
+  overscroll-behavior:contain;
+}
+body.theme-light #fathWheelOverlay {
+  --fath-paper:#f7f2e7;--fath-panel:#fffbf2;--fath-ink:#153f34;--fath-sub:#58675e;--fath-line:#e0d6c2;
+}
+body.theme-dark #fathWheelOverlay,body[class*="theme-"]:not(.theme-light) #fathWheelOverlay {
+  --fath-paper:#0c1511;--fath-panel:#14221c;--fath-ink:#e9efdf;--fath-sub:#b6c3b8;--fath-line:#2e4638;
+  --fath-accent:#e3c27f;--fath-green:#23795b;--fath-wash:#19392b;--fath-depth:0 12px 32px #0006;
+}
+#fathWheelOverlay .fath-bg {
+  position:fixed;inset:0;pointer-events:none;background:var(--fath-paper)!important;
+}
+#fathWheelOverlay .fath-content {
+  position:relative;z-index:2;max-width:520px;min-height:100%;margin:auto;
+  padding:0 18px calc(28px + env(safe-area-inset-bottom,0px));color:var(--fath-ink);
+}
+#fathWheelOverlay .fath-overlay-header {
+  position:sticky!important;top:0!important;z-index:100;
+  display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center;
+  box-sizing:border-box;margin:0 -18px;padding:calc(10px + var(--kun-nav-safe-top,env(safe-area-inset-top,0px))) 18px 10px!important;
+  min-height:64px;background:var(--fath-paper)!important;color:var(--fath-ink)!important;
+  box-shadow:none!important;border:0!important;border-bottom:1px solid var(--fath-line)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+#fathWheelOverlay .fath-overlay-header .overlay-back-btn {
+  display:grid!important;place-items:center;touch-action:manipulation;
+  min-width:44px!important;min-height:44px!important;width:44px!important;height:44px!important;
+  border:0!important;border-radius:14px;margin:0!important;padding:0!important;background:transparent!important;color:var(--fath-ink)!important;
+}
+#fathWheelOverlay .overlay-title {text-align:center;color:var(--fath-ink)!important;font-size:19px;font-weight:750;line-height:1.2;text-shadow:none!important}
+#fathWheelOverlay .fath-intro {
+  text-align:center;margin:15px auto 10px;display:flex;flex-direction:column;align-items:center;gap:9px;
+}
+#fathWheelOverlay .nw-stars {
+  display:flex;align-items:center;gap:11px;padding:8px 16px;max-width:100%;border-radius:100px;
+  color:var(--fath-ink);background:var(--fath-panel);border:1px solid var(--fath-line);
+}
+#fathWheelOverlay .fath-balance-label {font-size:12px;color:var(--fath-sub);font-weight:600}
+#fathWheelOverlay .fath-balance-value {font-weight:800;font-size:18px;color:var(--fath-accent);white-space:nowrap;font-variant-numeric:tabular-nums}
+#fathWheelOverlay .fath-message {
+  font-size:13px;color:var(--fath-sub);font-weight:600;line-height:1.4;text-align:center;
+  margin:0;min-height:19px;overflow-wrap:anywhere;
+}
+#fathWheelOverlay .fath-message[data-result] {color:var(--fath-ink);background:var(--fath-wash);padding:5px 10px;border-radius:10px}
+#fathWheelOverlay .nw-stage {position:relative;isolation:isolate;width:min(100%,340px);aspect-ratio:1;margin:15px auto 14px;filter:drop-shadow(var(--fath-depth))}
+#fathWheelOverlay .nw-rotator {position:absolute;inset:0;transform-origin:center;will-change:transform}
+#fathWheelOverlay .nw-rotator svg {display:block;width:100%;height:100%}
+#fathWheelOverlay .nw-pointer {position:absolute;top:-10px;left:50%;width:27px;height:31px;transform:translateX(-50%);z-index:5;filter:drop-shadow(0 2px 2px #36250955)}
+#fathWheelOverlay .nw-center {
+  position:absolute;left:50%;top:50%;width:26.5%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;z-index:4;
+  display:grid;place-content:center;justify-items:center;gap:1px;background:radial-gradient(circle at 38% 25%,#1b6851,#0a3e32 73%);
+  border:1px solid #bca060;box-shadow:inset 0 0 0 3px #194d3b,inset 0 0 0 4px #d4b67880;pointer-events:none;
+}
+#fathWheelOverlay .nw-center span {font-family:'Amiri',Georgia,serif;font-size:clamp(27px,9vw,40px);line-height:1.35;color:#f5e5b8}
+#fathWheelOverlay .nw-center small {font-size:9px;letter-spacing:1.4px;color:#e0c88f;font-weight:650}
+#fathWheelOverlay .fath-odds {
+  box-sizing:border-box;margin:0 auto 13px;max-width:400px;padding:13px 15px;border:1px solid var(--fath-line);border-radius:20px;
+  color:var(--fath-ink);background:var(--fath-panel);font-size:12px;line-height:1.4;
+}
+#fathWheelOverlay .fath-odds-heading {display:flex;gap:3px;flex-direction:column}
+#fathWheelOverlay .fath-odds-kicker {color:var(--fath-accent);font-size:9px;letter-spacing:1px;font-weight:800}
+#fathWheelOverlay .fath-odds strong {font-size:15px;font-weight:750}
+#fathWheelOverlay .fath-odds-note {font-size:11px;color:var(--fath-sub);margin-top:5px}
+#fathWheelOverlay .fath-odds ul {list-style:none;margin:9px 0 7px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:15px;row-gap:0}
+#fathWheelOverlay .fath-odds li {min-width:0;display:flex;justify-content:space-between;gap:12px;align-items:center;padding:4px 0;border-top:1px solid var(--fath-line)}
+#fathWheelOverlay .fath-odds li.is-item {grid-column:1/-1}
+#fathWheelOverlay .fath-odds li b {font-variant-numeric:tabular-nums;font-size:12px;font-weight:800;color:var(--fath-accent)}
+#fathWheelOverlay .fath-odds small {display:block;color:var(--fath-sub);font-size:10px;line-height:1.45}
+#fathWheelOverlay .fath-actions {display:flex;max-width:400px;margin:0 auto 18px}
+#fathWheelOverlay .fath-btn-primary,#fathWheelOverlay .fath-btn-disabled {
+  box-sizing:border-box;min-height:48px;width:100%;padding:12px 18px;border:1px solid var(--fath-line);border-radius:16px;
+  font-size:15px;font-weight:750;line-height:1.2;touch-action:manipulation;transition:transform .15s ease,opacity .15s ease;
+}
+#fathWheelOverlay .fath-btn-primary {background:var(--fath-green)!important;color:#fff7e4!important;border-color:transparent!important;box-shadow:0 5px 11px #0b4f3520}
+#fathWheelOverlay .fath-btn-disabled {background:var(--fath-wash)!important;color:var(--fath-sub)!important}
+#fathWheelOverlay :is(button,summary):focus-visible {outline:2px solid var(--fath-accent);outline-offset:3px}
+#fathWheelOverlay .fath-history-section {background:var(--fath-panel);border:1px solid var(--fath-line);border-radius:18px;margin:16px auto 0;max-width:400px;box-sizing:border-box}
+#fathWheelOverlay .fath-history-title {color:var(--fath-ink);font-size:14px;letter-spacing:0;text-align:left;text-transform:none;font-weight:750}
+#fathWheelOverlay .history-item {border-color:var(--fath-line)}
+#fathWheelOverlay .history-label {color:var(--fath-ink)!important}
+#fathWheelOverlay .history-icon {color:var(--fath-accent)!important}
+#fathWheelOverlay .history-meta,#fathWheelOverlay .history-time {color:var(--fath-sub)}
+#fathWheelOverlay .fath-history-list {scrollbar-width:thin}
+@media(max-width:360px){
+ #fathWheelOverlay .fath-content{padding-right:14px;padding-left:14px}
+ #fathWheelOverlay .fath-overlay-header{margin:0 -14px;padding-left:14px!important;padding-right:14px!important}
+ #fathWheelOverlay .nw-stage{max-width:270px}
+}
+@media(prefers-reduced-motion:reduce){
+ #fathWheelOverlay{transition:none}
+ #fathWheelOverlay .fath-btn-primary,#fathWheelOverlay .fath-btn-disabled{transition:none}
+}
