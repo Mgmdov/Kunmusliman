@@ -117,15 +117,33 @@ const BATTLE_CONTENT = {
 const CAMPAIGN_TO_BATTLE = { badr:'badr', uhud:'uhud', khandaq:'khandaq', khaybar:'khaybar', mutah:'mutah', fath:'fath', hunain:'hunain', tabuk:'tabuk', yarmouk:'yarmouk', qadisiyyah:'qadisiyyah', hattin:'hattin', aynjalut:'aynjalut' };
 function getArmyCampaignState(){try{return JSON.parse(localStorage.getItem('kun_army_v3')||'{}');}catch(_){return {};}}
 function isCampaignBattleUnlocked(battleId){const state=getArmyCampaignState();const campaignId=Object.keys(CAMPAIGN_TO_BATTLE).find(k=>CAMPAIGN_TO_BATTLE[k]===battleId);return !!campaignId && Array.isArray(state.completed) && state.completed.includes(campaignId);}
+const BATTLE_MINI_ART={badr:'x-badr',uhud:'x-uhud',khandaq:'x-khandaq',khaybar:'x-khaybar',mutah:'x-muta',fath:'x-kaaba',hunain:'x-hunain',tabuk:'x-tabuk',yarmouk:'x-campaign-shield',qadisiyyah:'x-history-scroll',hattin:'x-army-flag',aynjalut:'flag'};
+let battleFromArmy=false,battleListScroll=0;
+function battleEscape(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function refreshBattleTabs(){
   const tabs=document.querySelector('.battle-tabs');if(!tabs)return;
   if(Array.isArray(window.ISLAMIC_BATTLES)&&window.ISLAMIC_BATTLES.length){
-    tabs.innerHTML=window.ISLAMIC_BATTLES.map(b=>{const id=b.id.replace(/^battle_/,'');const unlocked=isCampaignBattleUnlocked(id);return `<button class="battle-tab ${id===currentBattle?'active':''} ${unlocked?'':'is-locked'}" data-battle="${id}" type="button" ${unlocked?'':'disabled'} title="${unlocked?'Открыто после прохождения этапа армии':'Сначала пройдите этот этап в разделе Армия'}"><span>⚔️</span><b>${b.name.replace(/^Битва при |^Битва у |^Битва при |^Поход на |^Завоевание /,'')}</b><small>${b.year||''}</small></button>`;}).join('');
+    const read=userData.battlesRead||[];
+    tabs.innerHTML=window.ISLAMIC_BATTLES.map((b,index)=>{const id=b.id.replace(/^battle_/,'');const unlocked=isCampaignBattleUnlocked(id),done=read.includes(id);const status=done?'Изучено':unlocked?'Доступно':'Через Армию';return `<button class="battle-tab ${id===currentBattle&&unlocked?'active':''} ${unlocked?'':'is-locked'}" data-battle="${id}" type="button" ${unlocked?'':'disabled'} aria-label="${battleEscape(b.name)} — ${status}"><span class="battle-mini" data-em-art="${BATTLE_MINI_ART[id]||'x-history-scroll'}" aria-hidden="true"></span><span class="battle-tile-copy"><b>${battleEscape(b.name)}</b><small>${battleEscape(b.year||'')}</small><em class="battle-tile-status ${done?'is-read':unlocked?'is-ready':''}">${done?'✓ ':unlocked?'• ':''}${status}</em></span></button>`;}).join('');
     window.ISLAMIC_BATTLES.forEach(b=>{const id=b.id.replace(/^battle_/,'');if(!BATTLE_CONTENT[id])BATTLE_CONTENT[id]={name:b.name,year:b.year||'',emoji:'⚔️',story:b.story||'',result:'Историческое событие',ayah:b.details||''};});
-    tabs.querySelectorAll('.battle-tab').forEach(tab=>tab.addEventListener('click',()=>{if(tab.disabled)return;currentBattle=tab.dataset.battle;tabs.querySelectorAll('.battle-tab').forEach(t=>t.classList.toggle('active',t===tab));renderBattleContent(currentBattle);}));
+    tabs.querySelectorAll('.battle-tab').forEach(tab=>tab.addEventListener('click',()=>showBattleReader(tab.dataset.battle,false)));
   }
+  updateBattlesProgress();
 }
-window.openBattleHistoryFromArmy=function(campaignId){const battleId=CAMPAIGN_TO_BATTLE[campaignId];if(!battleId||!isCampaignBattleUnlocked(battleId))return;openModule('battles');currentBattle=battleId;refreshBattleTabs();const tabs=document.querySelectorAll('.battle-tab');tabs.forEach(t=>t.classList.toggle('active',t.dataset.battle===battleId));renderBattleContent(battleId);};
+function openBattleOverview(restore=false){
+  document.getElementById('battleReader').hidden=true;document.getElementById('battleOverview').hidden=false;battleFromArmy=false;refreshBattleTabs();
+  if(restore)requestAnimationFrame(()=>window.scrollTo({top:battleListScroll,behavior:'instant'}));else battleListScroll=0;
+}
+function showBattleReader(id,fromArmy=false){
+  if(!isCampaignBattleUnlocked(id)||!BATTLE_CONTENT[id])return false;
+  battleListScroll=window.scrollY||0;currentBattle=id;battleFromArmy=fromArmy;
+  document.getElementById('battleOverview').hidden=true;document.getElementById('battleReader').hidden=false;renderBattleContent(id);
+  requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}));return true;
+}
+window.kunBattleReturnToList=function(){if(document.getElementById('battleReader').hidden||battleFromArmy)return false;openBattleOverview(true);return true;};
+window.openBattleHistoryFromArmy=function(campaignId){const battleId=CAMPAIGN_TO_BATTLE[campaignId];if(!battleId||!isCampaignBattleUnlocked(battleId))return;openModule('battles');showBattleReader(battleId,true);};
+document.getElementById('battleListBackBtn')?.addEventListener('click',()=>openBattleOverview(true));
+document.getElementById('battleOpenArmyBtn')?.addEventListener('click',()=>openModule('army'));
 document.addEventListener('army:battle-unlocked',refreshBattleTabs);
 
 function renderBattleContent(battleId) {
@@ -164,7 +182,7 @@ function renderBattleContent(battleId) {
         document.getElementById('markBattleReadText').textContent = 'Уже прочитано';
         document.getElementById('markBattleReadBtn').disabled = true;
     } else {
-        statusEl.innerHTML = '<span><i class="fas fa-book-open"></i> Изучите материал, чтобы получить карточку</span>';
+        statusEl.innerHTML = '<span><i class="fas fa-book-open"></i> Изучите материал, затем отметьте прочтение</span>';
         statusEl.className = 'battle-read-status';
         document.getElementById('markBattleReadText').textContent = 'Отметить как прочитанное';
         document.getElementById('markBattleReadBtn').disabled = false;
@@ -175,24 +193,13 @@ function renderBattleContent(battleId) {
 
 function updateBattlesProgress() {
     const read = userData.battlesRead || [];
-    const count = BATTLE_DATA.filter(b => read.includes(b.id)).length;
-    const total = BATTLE_DATA.length;
-    document.getElementById('battlesReadCount').textContent = count;
-    document.getElementById('battlesProgressFill').style.width = (count / total * 100) + '%';
+    const ids=(window.ISLAMIC_BATTLES||[]).map(b=>b.id.replace(/^battle_/,''));
+    const count=ids.filter(id=>read.includes(id)).length,total=ids.length||12;
+    document.getElementById('battlesReadCount').textContent=count;
+    document.getElementById('battlesTotalCount').textContent=total;
+    document.getElementById('battlesAvailableCount').textContent=ids.filter(isCampaignBattleUnlocked).length;
+    document.getElementById('battlesProgressFill').style.width=(count/total*100)+'%';
 }
-
-document.querySelectorAll('.battle-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-        document.querySelectorAll('.battle-tab').forEach(t => {
-            t.style.background = '#F2F2F7';
-            t.style.color = '#1C1C1E';
-        });
-        tab.classList.add('active');
-        
-        currentBattle = tab.dataset.battle;
-        renderBattleContent(currentBattle);
-    });
-});
 
 document.getElementById('markBattleReadBtn')?.addEventListener('click', () => {
     if (!isCampaignBattleUnlocked(currentBattle)) { showNotification('Сначала пройдите этот этап в разделе «Армия».'); return; }
@@ -217,8 +224,5 @@ document.getElementById('markBattleReadBtn')?.addEventListener('click', () => {
 setTimeout(() => {
     if (!userData.battlesRead) userData.battlesRead = [];
     refreshBattleTabs();
-    const firstUnlocked = (window.ISLAMIC_BATTLES||[]).map(b=>b.id.replace(/^battle_/, '')).find(isCampaignBattleUnlocked);
-    currentBattle = firstUnlocked || 'badr';
-    renderBattleContent(currentBattle);
-    updateBattlesProgress();
+    if(!document.getElementById('battleReader').hidden)renderBattleContent(currentBattle);
 }, 300);
