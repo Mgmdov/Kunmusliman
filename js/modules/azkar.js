@@ -160,6 +160,12 @@ function azkarOwner(){
     if(window.__kunEntryReady!==true || window.__kunEntryUid!==u?.uid || window.kunDeletingAccount) return null;
     return u?.uid ? 'uid:'+u.uid : 'guest:offline';
 }
+// Daily treasury eligibility must follow saved completion, not the carousel DOM.
+window.kunMorningAzkarComplete = function() {
+    const checks=window.userData?.azkarChecks;
+    return !!azkarOwner() && checks?.morningDate===window.kunLocalDay() &&
+        MORNING_AZKAR_FULL.every((_,i)=>checks.morning?.[i]===true);
+};
 function azkarTarget(item){ return Math.max(1,parseInt(item.rec,10)||1); }
 function azkarListKey(){return currentAzkarList===MORNING_AZKAR_FULL?'morning':'evening';}
 function azkarCancel(){if(azkarTimer!==null){clearTimeout(azkarTimer);azkarTimer=null;}}
@@ -283,6 +289,7 @@ function renderAzkar() {
             if(azkarIndex)requestAnimationFrame(()=>azkarGo(azkarIndex));
         }
         azkarUI();
+        window.checkDailyTasks?.();
     } finally {azkarRendering=false;}
 }
 document.getElementById('azkarContent')?.addEventListener('click',event=>{
@@ -305,7 +312,7 @@ document.getElementById('azkarContent')?.addEventListener('change',event=>{
     if(event.target.matches?.('.az95-picker'))azkarGo(Number(event.target.value));
     if(event.target.matches?.('.az95-auto')){azkarAuto=event.target.checked;if(!azkarAuto)azkarCancel();}
 });
-window.addEventListener('kun:entry-ready',()=>{azkarLoadPartial();if(azkarVisible())renderAzkar();});
+window.addEventListener('kun:entry-ready',()=>{azkarLoadPartial();window.checkDailyTasks?.();if(azkarVisible())renderAzkar();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)azkarCancel();else if(azkarVisible())renderAzkar();});
 
 function fetchRandomHadith() { 
@@ -336,4 +343,4 @@ document.getElementById('toggleArabicSize')?.addEventListener('click', () => { a
 document.getElementById('toggleRuTranslit')?.addEventListener('click', () => { ruHidden = !ruHidden; renderAzkar(); });
 document.getElementById('refreshHadithBtn')?.addEventListener('click', fetchRandomHadith);
 
-setTimeout(() => { checkAndResetAzkarDate(); renderAzkar(); }, 300);
+setTimeout(() => { checkAndResetAzkarDate(); renderAzkar(); window.checkDailyTasks?.(); }, 300);
