@@ -34,3 +34,8 @@ body.theme-light .kun-onboarding-card{--guide-paper:#faf5eb;--guide-ink:#073c30;
 .kun-onboarding button:focus-visible{outline:2px solid var(--guide-gold);outline-offset:2px}
 @media(max-height:660px){.kun-onboarding-card{padding:12px 14px!important}.kun-onboarding-visual{height:110px!important}.kun-onboarding-card h2{font-size:21px!important}.kun-onboarding-card p{font-size:13px!important;line-height:1.45!important}}
 @media(prefers-reduced-motion:reduce){.kun-onboarding-progress i{transition:none!important}}
+
+/* Separate the approved two knowledge groups, without duplicating sections. */
+#module-hub-knowledge .kun-knowledge-heading{font:750 16px/1.3 system-ui,-apple-system,sans-serif;color:var(--em-ink,#153f34);margin:7px 4px 1px;padding:4px 0 0;text-align:left;letter-spacing:0;border:0;background:transparent}
+#module-hub-knowledge .kun-knowledge-heading:not(:first-child){margin-top:16px}
+body.theme-dark #module-hub-knowledge .kun-knowledge-heading{color:var(--em-ink,#e7f1e7)}

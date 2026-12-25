@@ -22,6 +22,30 @@ function streakWoodenChestDates() {
     .sort();
 }
 
+// Show the exact configured rarity weights without invoking the purchase path.
+function renderChestOddsDetails(t) {
+  const labels={common:'Обычная',rare:'Редкая',epic:'Эпическая',legendary:'Легендарная',mythic:'Мифическая'};
+  const entries=Object.entries(t.chances).filter(([,weight])=>weight>0);
+  return `<details class="chest-odds-details">
+    <summary class="chest-odds-trigger" aria-label="Что внутри: ${t.name} сундук">
+      <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="12" cy="12" r="9.25"/><path d="M12 11v5M12 7.5h.01"/></svg>
+      <span>Что внутри?</span>
+      <svg class="chest-odds-chevron" width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </summary>
+    <div class="chest-odds-panel">
+      <div class="chest-odds-heading"><strong>Возможные карточки</strong><small>Шанс выпадения</small></div>
+      <div class="chest-odds-bar" aria-hidden="true">${entries.map(([rarity,weight])=>`<i data-rarity="${rarity}" style="width:${weight}%"></i>`).join('')}</div>
+      <ul class="chest-odds-list" aria-label="Шансы выпадения по редкости">${entries.map(([rarity,weight])=>`<li data-rarity="${rarity}" class="chest-odds-row"><i class="chest-odds-dot" aria-hidden="true"></i><span>${labels[rarity]}</span><b class="chest-odds-percent">${weight}%</b></li>`).join('')}</ul>
+      <p class="chest-odds-caption">За одно открытие — одна случайная карточка.</p>
+    </div>
+  </details>`;
+}
+
+// Dedicated preview only: model renderer may supply a real 3D asset; opening/vault art is unchanged.
+function renderChestSelectorPreview(type) {
+  return window.renderKunChestModel?.(type) || renderChestSVG(type);
+}
+
 function showChestSelector() {
   document.body.style.overflow = 'hidden';
   document.body.style.position = 'fixed';
@@ -41,21 +65,16 @@ function showChestSelector() {
   for (const key of ['wooden', 'silver', 'gold', 'emerald']) {
     const t = window.CHEST_TYPES[key];
     const free = key === 'wooden' && woodenCredits > 0;
-    const canAfford = free || stars >= t.cost;
     chestsHtml += `
-      <div class="chest-card-select chest-${t.id} ${canAfford ? '' : 'chest-locked-cost'}"
->
-        <div class="chest-svg-wrapper">
-          ${renderChestSVG(t.id)}
+      <div class="chest-card-select chest-${t.id}">
+        <div class="chest-svg-wrapper" data-chest-model="${t.id}">
+          ${renderChestSelectorPreview(t.id)}
         </div>
         <div class="chest-name-line">${t.name}</div>
         <div class="chest-arabic-line">${t.nameArabic}</div>
         <div class="chest-desc-line">${t.description}</div>
-        <details class="chest-odds-details">
-          <summary>Что внутри?</summary>
-          <div class="chest-odds-line" aria-label="Шансы выпадения">${Object.entries(t.chances).filter(([,w])=>w>0).map(([rarity,w])=>`<span>${({common:'Обычная',rare:'Редкая',epic:'Эпическая',legendary:'Легендарная',mythic:'Мифическая'})[rarity]} ${w}%</span>`).join('')}</div>
-        </details>
-        <button type="button" class="chest-cost-line" aria-label="Открыть ${t.name} сундук, ${free ? 'бесплатно' : t.cost+' звёзд'}" ${canAfford ? `onclick="window.openChestOfType('${t.id}')"` : 'disabled'}>${free ? 'Бесплатно · ' + woodenCredits : canAfford ? '★ ' + t.cost : '🔒 ' + t.cost + ' ★'}</button>
+        ${renderChestOddsDetails(t)}
+        <button type="button" class="chest-cost-line" aria-label="Открыть ${t.name} сундук, ${free ? 'бесплатно' : t.cost+' звёзд'}" onclick="window.openChestOfType('${t.id}')">${free ? 'Бесплатно · ' + woodenCredits : '★ ' + t.cost}</button>
       </div>
     `;
   }
@@ -67,14 +86,20 @@ function showChestSelector() {
 
       <div class="chest-selector-header">
         <div class="chest-selector-title">Сундуки</div>
-        <div class="chest-selector-stars">★ <span id="chestSelectorStars">${stars}</span></div>
+        <div class="chest-selector-stars"><span class="chest-balance-label">Ваш баланс</span><span class="chest-balance-value"><span aria-hidden="true">★</span> <span id="chestSelectorStars">${stars}</span></span></div>
       </div>
 
-      <div class="chest-selector-grid">
+      <div class="chest-selector-tabs">
+        <div class="chest-selector-segment" role="tablist" aria-label="Разделы сундуков">
+          <button type="button" id="chestListTab" role="tab" aria-controls="chestListPanel" aria-selected="true" onclick="window.switchChestSelectorTab('chests')">Сундуки</button>
+          <button type="button" id="chestHistoryTab" role="tab" aria-controls="chestHistoryPanel" aria-selected="false" tabindex="-1" onclick="window.switchChestSelectorTab('history')">История</button>
+        </div>
+      </div>
+      <div class="chest-selector-grid" id="chestListPanel" role="tabpanel" aria-labelledby="chestListTab">
         ${chestsHtml}
       </div>
 
-      <div class="chest-history-section">
+      <div class="chest-history-section" id="chestHistoryPanel" role="tabpanel" aria-labelledby="chestHistoryTab" hidden>
         <div class="chest-history-title">История открытий</div>
         <div class="chest-history-tabs">
           <button class="chest-history-tab active" data-filter="all" onclick="window.switchHistoryFilter('all', this)">Все</button>
@@ -89,8 +114,32 @@ function showChestSelector() {
   `;
 
   document.body.appendChild(overlay);
+  const segment=overlay.querySelector?.('.chest-selector-segment');
+  segment?.addEventListener('keydown',e=>{
+    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    e.preventDefault();
+    const history=e.key==='End'||(e.key!=='Home'&&document.getElementById('chestListTab')?.getAttribute('aria-selected')==='true');
+    window.switchChestSelectorTab(history?'history':'chests');
+    document.getElementById(history?'chestHistoryTab':'chestListTab')?.focus();
+  });
   requestAnimationFrame(() => overlay.classList.add('active'));
 }
+
+window.switchChestSelectorTab = function(tab) {
+  const list=document.getElementById('chestListPanel'),history=document.getElementById('chestHistoryPanel');
+  const listBtn=document.getElementById('chestListTab'),historyBtn=document.getElementById('chestHistoryTab');
+  if(!list||!history||!listBtn||!historyBtn)return;
+  const showHistory=tab==='history';
+  list.hidden=showHistory;history.hidden=!showHistory;
+  listBtn.setAttribute('aria-selected',String(!showHistory));
+  historyBtn.setAttribute('aria-selected',String(showHistory));
+  listBtn.tabIndex=showHistory?-1:0;historyBtn.tabIndex=showHistory?0:-1;
+  if(showHistory){
+    const activeFilter=(history.querySelector('.chest-history-tab.active')||{}).dataset?.filter||'all';
+    const historyList=document.getElementById('chestHistoryList');
+    if(historyList)historyList.innerHTML=window.renderRewardsHistoryHTML(activeFilter);
+  }
+};
 
 window.switchHistoryFilter = function(filter, btn) {
   document.querySelectorAll('.chest-history-tab').forEach(t => t.classList.remove('active'));
@@ -156,7 +205,7 @@ window.openChestOfType = function(typeId) {
   const stars = parseInt(starsObj.totalStars || 0);
 
   if (!freeDate && stars < type.cost) {
-    showSimpleMessage(`Нужно ${type.cost} ★. У вас ${stars} ★`);
+    showSimpleMessage(`Для открытия нужно ${type.cost} ★. Ваш баланс: ${stars} ★.`,'Недостаточно звёзд');
     return;
   }
 
@@ -230,7 +279,7 @@ function showChestOpening(card, chestType, isDuplicate = false, ownedCount = 1, 
       <div class="chest-opening-stage chest-stage-shaking" id="chestOpeningStage">
         ${reduceMotion ? '' : `
           <div class="chest-shake-wrapper">
-            <div class="chest-svg-large">${renderChestSVG(chestType.id, true)}</div>
+            <div class="chest-svg-large">${window.renderKunChestModel?.(chestType.id,{large:true,animated:true}) || renderChestSVG(chestType.id, true)}</div>
           </div>
           <div class="chest-flight-card" aria-hidden="true">${cardMarkup}</div>
           <div class="chest-opening-hint">Открываем…</div>
@@ -359,16 +408,24 @@ window.closeChestOpening = function() {
   }
 };
 
-function showSimpleMessage(msg) {
-  const overlay = document.createElement('div');
-  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999999;display:flex;align-items:center;justify-content:center;padding:20px;';
-  overlay.innerHTML = `
-    <div style="background:#1a1410;border:2px solid #c0a040;border-radius:16px;padding:24px;max-width:300px;text-align:center;">
-      <p style="color:#f4d03f;font-size:18px;margin:0 0 16px;">${msg}</p>
-      <button onclick="this.parentElement.parentElement.remove()" style="background:#c0a040;color:#1a1004;border:none;padding:10px 28px;border-radius:24px;font-size:14px;font-weight:600;cursor:pointer;">Закрыть</button>
-    </div>`;
+function showSimpleMessage(msg,title='Недостаточно звёзд') {
+  if(document.getElementById('chestInsufficientStars'))return;
+  const previousFocus=document.activeElement;
+  const overlay=document.createElement('dialog');
+  overlay.id='chestInsufficientStars';
+  overlay.className='chest-insufficient-dialog';
+  overlay.setAttribute('aria-labelledby','chestInsufficientTitle');
+  overlay.setAttribute('aria-describedby','chestInsufficientBody');
+  overlay.innerHTML='<div class="chest-insufficient-icon" aria-hidden="true">★</div><h2 id="chestInsufficientTitle"></h2><p id="chestInsufficientBody"></p><button type="button" autofocus>Понятно</button>';
+  overlay.querySelector('h2').textContent=title;
+  overlay.querySelector('p').textContent=msg;
   document.body.appendChild(overlay);
-  overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+  const cleanup=()=>{overlay.remove();previousFocus?.focus?.({preventScroll:true});};
+  const dismiss=()=>{if(typeof overlay.close==='function')overlay.close();else cleanup();};
+  overlay.addEventListener('close',cleanup,{once:true});
+  overlay.querySelector('button').addEventListener('click',dismiss);
+  overlay.addEventListener('click',e=>{if(e.target===overlay){const r=overlay.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss();}});
+  if(typeof overlay.showModal==='function')overlay.showModal();else overlay.setAttribute('open','');
 }
 
 function generateWaterParticles() {
