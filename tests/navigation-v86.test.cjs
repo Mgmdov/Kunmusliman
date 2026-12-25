@@ -23,7 +23,7 @@ test('tasbih lives in the zikr mode controls; calendar in prayer; tutorials and 
  assert.doesNotMatch(html,/id="navTasbihBtn"/);
  const zikr=fs.readFileSync('js/modules/zikr.js','utf8');assert.match(zikr,/data-zikr-counter[^>]*>[\s\S]*?Счётчик/);assert.match(zikr,/openModule\('tasbih'\)/);
  const prayer=screen('prayer','juma'),settings=html.slice(html.indexOf('id="module-settings"'));
- assert.match(prayer,/openIslamicCalendar\(\)/);for(const f of ['openKunmuslimanTutorial','openSettingsData','openPrayerBackgroundSettings'])assert.ok(settings.includes(f+'('),f);
+ assert.match(prayer,/openIslamicCalendar\(\)/);for(const f of ['openKunmuslimanTutorial','openSettingsData'])assert.ok(settings.includes(f+'('),f);assert.doesNotMatch(settings,/openPrayerBackgroundSettings\(/);
 });
 test('a single faith screen has two tabs and all eleven original story controls',()=>{
  const faith=html.slice(html.indexOf('id="module-faith"'),html.indexOf('id="module-prophet-story"'));

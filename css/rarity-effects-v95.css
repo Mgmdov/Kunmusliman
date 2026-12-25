@@ -4,13 +4,12 @@
 .chest-opening .kr95-paper{z-index:3;opacity:calc(var(--kr95-power)*.8);padding:3px;overflow:hidden;background:linear-gradient(125deg,#442e19,var(--kr95-edge),#fff6d5,#805b27,var(--kr95-edge));background-size:300% 300%;animation:kr95-metal 8s linear infinite;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;-webkit-mask-composite:xor}
 .chest-opening .kr95-paper canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .chest-opening .kr95-ink{z-index:2;mix-blend-mode:screen;opacity:var(--kr95-power);background:radial-gradient(circle at var(--kr95-x) var(--kr95-y),#fff6,transparent 36%),repeating-linear-gradient(110deg,transparent 0 17px,rgba(var(--kr95-rgb),.28) 19px,transparent 22px 35px),linear-gradient(125deg,#ddc87744,#8ed3ec33,#dcb5f955,#e6c37666);background-size:100%,210% 210%,150% 150%;background-position:center,var(--kr95-x) var(--kr95-y),var(--kr95-x) var(--kr95-y)}
-.chest-opening .km-final.kr95-material .kr95-ink{mask-image:linear-gradient(#000 60%,transparent 87%);z-index:2;}
+.chest-opening .km-final.kr95-material .kr95-ink{mask-image:linear-gradient(#000 60%,transparent 90%);z-index:2;opacity:.38;}
 .chest-opening .kr95-border{z-index:5;opacity:.8;background-size:300% 300%;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:3px;animation:kr95-shine var(--kr95-duration) infinite linear}
 .chest-opening .kr95-material:is([data-kr95-tier=common],[data-kr95-tier=rare]) .kr95-paper{display:none}
 .chest-opening .kr95-material[data-kr95-tier=common] .kr95-border{opacity:.44;padding:1px}
 .chest-opening .kr95-material[data-kr95-tier=rare] .kr95-border{padding:2px}
 .chest-opening .kr95-material[data-kr95-active=false] :is(.kr95-paper,.kr95-border,.kr95-ink){display:none}
-.chest-opening .kr95-toggle{position:relative;display:block;margin:-9px auto 15px;min-height:44px;padding:8px 14px;border:1px solid #d5b66e60;border-radius:13px;background:#102e24;color:#e3ddc7!important;font:600 12px system-ui;cursor:pointer;z-index:9}
 .chest-opening .chest-card-wrapper{position:relative}
 .chest-opening .kr95-fx{position:absolute;inset:-28px;z-index:7;overflow:hidden;pointer-events:none}
 .chest-opening .kr95-material .chest-card-art{isolation:isolate}

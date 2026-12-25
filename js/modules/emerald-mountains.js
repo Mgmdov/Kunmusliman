@@ -202,16 +202,17 @@ function refinePrayerAndFriday(){
   }
   const backgrounds=createPrayerBackgroundGroup();sheet.append(backgrounds);
   const notif=make('button','em-prayer-notifications');notif.type='button';notif.textContent='Уведомления о намазе ›';notif.addEventListener('click',()=>{dismiss();if(typeof root.openNotifSettings==='function')root.openNotifSettings();});sheet.append(notif);
-  overlay.append(sheet);d.body.append(overlay);const gear=make('button','em-prayer-gear');gear.type='button';gear.textContent='⚙︎';gear.setAttribute('aria-label','Настройки намаза');
+  overlay.append(sheet);d.body.append(overlay);const gear=make('button','em-prayer-gear');gear.type='button';gear.textContent='⚙︎';gear.setAttribute('aria-label','Настройки намаза');gear.setAttribute('aria-controls',overlay.id);gear.setAttribute('aria-expanded','false');
   const right=q('#navBar .nav-bar-right');if(right)right.append(gear);
   const scrollLock=createPrayerModalScrollLock(overlay,sheet);let returnFocus=null;
-  const dismiss=()=>{if(overlay.hidden)return;overlay.hidden=true;scrollLock.unlock();focusWithoutScroll(returnFocus);returnFocus=null;};
+  const dismiss=()=>{if(overlay.hidden)return;overlay.hidden=true;gear.setAttribute('aria-expanded','false');scrollLock.unlock();focusWithoutScroll(returnFocus);returnFocus=null;};
   const show=(trigger,toBackground=false)=>{
-   if(overlay.hidden){returnFocus=trigger;scrollLock.lock();overlay.hidden=false;sheet.scrollTop=0;focusWithoutScroll(close);}
+   if(overlay.hidden){returnFocus=trigger;scrollLock.lock();overlay.hidden=false;gear.setAttribute('aria-expanded','true');sheet.scrollTop=0;focusWithoutScroll(close);}
    if(toBackground)sheet.scrollTop=Math.max(0,backgrounds.offsetTop-header.offsetHeight-8);
   };
   gear.addEventListener('click',()=>show(gear));
-  root.openPrayerBackgroundSettings=()=>show(d.activeElement,true);
+  // Stale installed shells can still use the old shortcut; settings live only inside the prayer module.
+  root.openPrayerBackgroundSettings=()=>{if(!prayer.classList.contains('active'))root.openModule?.('prayer');show(gear,true);};
   close.addEventListener('click',dismiss);overlay.addEventListener('click',e=>{if(e.target===overlay)dismiss();});
   overlay.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();dismiss();}});
   // Ensure navigating away or restoring from bfcache can never leave the document body locked.
@@ -273,7 +274,7 @@ function refineReferenceComposition(){
   const avatar=d.getElementById('settingsAvatarDisplay');if(avatar){const set=()=>{const isDefault=avatar.textContent.trim()==='👤';avatar.classList.toggle('em-default-avatar',isDefault);if(isDefault)avatar.dataset.emArt='x-guest';else delete avatar.dataset.emArt;};set();new MutationObserver(set).observe(avatar,{childList:true,subtree:true,characterData:true});}
  }
  const settings=q('#module-settings .kun-settings-group');if(settings){
-  const order=['openSettingsThemes','openGlassSettings','openPrayerBackgroundSettings','openNotifSettings','openKunLang','openSettingsData','openKunmuslimanTutorial','openQA','reportBug'];
+  const order=['openSettingsThemes','openGlassSettings','openNotifSettings','openKunLang','openSettingsData','openKunmuslimanTutorial','openQA','reportBug'];
   for(const id of order){const b=Array.from(settings.children).find(e=>(e.getAttribute('onclick')||'').includes(id));if(b)settings.append(b);}
  }
  // Preserve each actual task input and its existing handler. Decorative row icons only.
@@ -315,7 +316,7 @@ function boot(){
   else{const panel=make('div','em-module-hero em-photo-hero');panel.dataset.emHero=art;panel.setAttribute('aria-hidden','true');screen.insertBefore(panel,screen.firstChild);}
  }
  // Preserve the original interactive collection filter nodes; artwork is decorative.
- const settingIcons={openSettingsThemes:'x-theme',openSettingsData:'x-cloud',openQA:'x-questions',reportBug:'x-bug',openGlassSettings:'x-appearance',openPrayerBackgroundSettings:'x-appearance',openKunmuslimanTutorial:'x-questions',openNotifSettings:'x-bell',openKunLang:'x-globe'};
+ const settingIcons={openSettingsThemes:'x-theme',openSettingsData:'x-cloud',openQA:'x-questions',reportBug:'x-bug',openGlassSettings:'x-appearance',openKunmuslimanTutorial:'x-questions',openNotifSettings:'x-bell',openKunLang:'x-globe'};
  for(const el of d.querySelectorAll('.kun-settings-group>button')){
   const cmd=el.getAttribute('onclick')||'';const key=Object.keys(settingIcons).find(k=>cmd.includes(k));if(key)el.dataset.emArt=settingIcons[key];
  }

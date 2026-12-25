@@ -227,7 +227,6 @@ window.openChestOfType = function(typeId) {
   // Сохранить в коллекцию
   const userChest = window.getUserChestCards();
   const isDuplicate = !!userChest[card.id];
-  const soundGesture = window.kunMythicRecentGesture?.() === true;
   if (!userChest[card.id]) {
     userChest[card.id] = { firstOpened: Date.now(), count: 1 };
   } else {
@@ -245,7 +244,7 @@ window.openChestOfType = function(typeId) {
   });
 
   // Показать анимацию открытия
-  showChestOpening(card, type, isDuplicate, userChest[card.id].count, {receipt:true,sound:soundGesture});
+  showChestOpening(card, type, isDuplicate, userChest[card.id].count, {receipt:true});
   if (typeof window.kunQueueReward==='function') window.checkAllAchievements?.();
 };
 
@@ -256,7 +255,7 @@ function showChestOpening(card, chestType, isDuplicate = false, ownedCount = 1, 
 
   const overlay = document.createElement('div');
   overlay.id = 'chestOpeningOverlay';
-  overlay.className = `chest-opening rarity-${rarity}`;
+  overlay.className = `chest-opening rarity-${rarity}${rarity==='mythic'&&visualOptions.receipt?' km-mythic-receipt':''}`;
 
   const cfg = (card.id === 'p24' || card.id === 'prophet_story') ? {bg:'radial-gradient(ellipse at center,#6b4b12 0%,#211505 60%,#000 100%)',accent:'#f5d878',label:'ОСОБАЯ ЗОЛОТАЯ'} : ({
     common:    { bg: 'linear-gradient(180deg, #2a2a2e 0%, #0a0a0e 100%)', accent: '#b0b0b4', label: 'ОБЫЧНАЯ' },
@@ -273,7 +272,6 @@ function showChestOpening(card, chestType, isDuplicate = false, ownedCount = 1, 
   overlay.innerHTML = `
     <div class="chest-opening-bg" style="background:${cfg.bg};"></div>
     ${!reduceMotion && rarity === 'legendary' && !window.kunRarityMount ? generateWaterParticles() : ''}
-    ${!reduceMotion && rarity === 'mythic' ? generateMythicStars() : ''}
 
     <div class="chest-opening-content">
       <div class="chest-opening-stage chest-stage-shaking" id="chestOpeningStage">
@@ -281,6 +279,7 @@ function showChestOpening(card, chestType, isDuplicate = false, ownedCount = 1, 
           <div class="chest-shake-wrapper">
             <div class="chest-svg-large">${window.renderKunChestModel?.(chestType.id,{large:true,animated:true}) || renderChestSVG(chestType.id, true)}</div>
           </div>
+          ${rarity==='mythic'?'<div class="km-chest-light" aria-hidden="true"></div>':''}
           <div class="chest-flight-card" aria-hidden="true">${cardMarkup}</div>
           <div class="chest-opening-hint">Открываем…</div>
         `}
@@ -297,6 +296,8 @@ function showChestOpening(card, chestType, isDuplicate = false, ownedCount = 1, 
   const reveal = () => {
     const stage = currentStage();
     if (!stage) return;
+    const flight=rarity==='mythic'?stage.querySelector('.chest-flight-card .chest-card'):null;
+    const from=flight?.getBoundingClientRect?.();
     stage.classList.remove('chest-stage-shaking', 'chest-stage-opening', 'chest-stage-flight');
     stage.classList.add('chest-stage-revealed');
     stage.innerHTML = `
@@ -318,7 +319,10 @@ function showChestOpening(card, chestType, isDuplicate = false, ownedCount = 1, 
         <button class="chest-btn-primary" onclick="closeChestOpening();setTimeout(()=>window.openChestRoll(),300);">К сундукам</button>
       </div>
     `;
-    if (visualOptions.receipt && rarity==='mythic') { window.kunMythicConsume?.(card.id); window.kunMythicMount?.(overlay,card,{sound:visualOptions.sound}); }
+    if (rarity==='mythic') {
+      if(flight)stage.querySelector('.chest-card-wrapper .chest-card')?.replaceWith(flight);
+      window.kunMythicConsume?.(card.id); window.kunMythicMount?.(overlay,card,{receipt:visualOptions.receipt===true,from});
+    }
     else window.kunRarityMount?.(overlay,card,{receipt:visualOptions.receipt===true});
   };
   if (reduceMotion) {
@@ -438,20 +442,6 @@ function generateWaterParticles() {
     const dur = (2.5 + Math.random() * 2).toFixed(1);
     const size = 4 + Math.floor(Math.random() * 6);
     html += `<span class="water-drop" style="left:${left}%;animation-delay:${delay}s;animation-duration:${dur}s;width:${size}px;height:${size}px;"></span>`;
-  }
-  html += '</div>';
-  return html;
-}
-
-function generateMythicStars() {
-  let html = '<div class="mythic-stars">';
-  for (let i = 0; i < 24; i++) {
-    const left = Math.floor(Math.random() * 100);
-    const top = Math.floor(Math.random() * 100);
-    const delay = (Math.random() * 3).toFixed(1);
-    const size = 4 + Math.floor(Math.random() * 6);
-    const isPurple = Math.random() > 0.5;
-    html += `<span class="mythic-star" style="left:${left}%;top:${top}%;animation-delay:${delay}s;font-size:${size}px;color:${isPurple?'#c060ff':'#fff'};">✦</span>`;
   }
   html += '</div>';
   return html;
@@ -593,7 +583,6 @@ window.showChestCardDetail = function(cardId, visualOptions = {}) {
   overlay.innerHTML = `
     <div class="chest-opening-bg" style="background:${cfg.bg};"></div>
     ${rarity === 'legendary' && !window.kunRarityMount ? generateWaterParticles() : ''}
-    ${rarity === 'mythic' ? generateMythicStars() : ''}
     <div class="chest-opening-content collection-card-detail-content"><div class="chest-opening-stage">
       <div class="chest-rarity-label" style="color:${cfg.accent};">${cfg.label} · ${escapeChestText(card.type || 'КОЛЛЕКЦИЯ').toUpperCase()}</div>
       <div class="chest-card-wrapper">${window.renderChestCardLarge(visual)}</div>
@@ -608,7 +597,7 @@ window.showChestCardDetail = function(cardId, visualOptions = {}) {
   document.body.appendChild(overlay);
   window.kunCollectionMotionOpen?.(overlay,visualOptions.source,cardId,rarity,visualOptions.reward);
   requestAnimationFrame(() => overlay.classList.add('active'));
-  if (rarity==='mythic') { window.kunMythicConsume?.(card.id); window.kunMythicMount?.(overlay,card,{sound:!visualOptions.reward && window.kunMythicRecentGesture?.()===true}); }
+  if (rarity==='mythic') { window.kunMythicConsume?.(card.id); window.kunMythicMount?.(overlay,card,{receipt:visualOptions.reward===true}); }
   else window.kunRarityMount?.(overlay,card,{receipt:false});
 };
 
