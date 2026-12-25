@@ -1,0 +1,7 @@
+Source: https://github.com/tarekeldeeb/quran-madina-html
+Commit: 7cc0a686da305aa2937d1b126f5c3e3c5d535bc9
+Quran text: Tanzil Project (https://tanzil.net), Uthmani 1.1.
+Font: DigitalKhatt / Tarteel; QMH Old Madina, OFL 1.1.
+1405H layout: DigitalKhatt, sponsored by Tarteel; King Fahd Glorious Quran Printing Complex print.
+Tanzil Quran text is distributed under Creative Commons Attribution 3.0, text may not be changed. See https://tanzil.net/docs/Text_License.
+Upstream renderer's source and Waqf license: https://github.com/tarekeldeeb/quran-madina-html
