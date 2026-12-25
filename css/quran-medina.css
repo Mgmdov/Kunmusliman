@@ -1,0 +1,47 @@
+/* Only the Medinan reader keeps its original page proportions and RTL gesture. */
+#qrOverlay .qr-medina-pill{color:var(--qr-fg);background:var(--qr-chip);border:0;border-radius:22px;padding:8px 13px;font:650 13px system-ui}
+#qrOverlay .qr-medina-body{padding:0!important;overflow:hidden!important;display:flex;min-height:0;touch-action:pan-y}
+#qrOverlay .qr-medina-stage{position:relative;width:100%;height:100%;overflow:hidden;touch-action:pan-y}
+#qrOverlay .qr-medina-track{position:absolute;height:100%;width:300%;left:-100%;display:flex;will-change:transform}
+#qrOverlay .qr-medina-panel{position:relative;flex:0 0 33.333333%;min-width:0;height:100%;padding:0 9px;overflow:hidden}
+#qrOverlay .qr-medina-fit{position:absolute;inset:6px 9px;display:grid;place-items:center;overflow:hidden}
+#qrOverlay .qr-medina-fit quran-madina-html{background:transparent!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important;color:var(--qr-fg)!important;transform-origin:center;flex:none;-webkit-user-select:none;user-select:none}
+#qrOverlay .qr-medina-fit quran-madina-html-line:has(.quran-madina-html-sura-start)::before{background-color:var(--qr-fg)!important}
+#qrOverlay .qr-medina-fit .qr-ay{border-radius:0;cursor:pointer;transition:none}
+#qrOverlay .qr-medina-fit .qr-ay.bm{text-decoration:underline;text-decoration-color:#c49b4f;text-underline-offset:.18em}
+#qrOverlay .qr-medina-fit .qr-ay.playing{background:none!important;box-shadow:none!important;text-decoration:underline;text-decoration-color:#c49b4f;text-underline-offset:.18em}
+#qrOverlay .qr-medina-fit .qr-ay.focus{background:transparent!important;box-shadow:none!important}
+#qrOverlay .qr-medina-modes{display:grid;gap:7px}
+#qrOverlay .qr-medina-modes button{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;background:var(--qr-card);color:var(--qr-fg);border:1px solid var(--qr-line);border-radius:14px;padding:12px 14px;min-height:56px}
+#qrOverlay .qr-medina-modes button b{font:650 15px system-ui;grid-row:1;grid-column:1}
+#qrOverlay .qr-medina-modes button small{font:12px system-ui;color:var(--qr-muted);grid-row:2;grid-column:1;margin-top:3px}
+#qrOverlay .qr-medina-modes button span{visibility:hidden;grid-row:1/3;grid-column:2;font-weight:700}
+#qrOverlay .qr-medina-modes button.on{border-color:var(--qr-fg);background:var(--qr-chip)}
+#qrOverlay .qr-medina-modes button.on span{visibility:visible}
+#qrOverlay .qr-medina-note{font:12px/1.5 system-ui;color:var(--qr-muted);margin:8px 1px 14px}
+#qrOverlay.qr-focus .qr-medina-body{padding-top:env(safe-area-inset-top,0px)!important;padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))!important}
+@media(max-width:350px){#qrOverlay .qr-medina-panel{padding-inline:6px}#qrOverlay .qr-medina-fit{inset-inline:6px}#qrOverlay .qr-medina-pill{padding-inline:9px;font-size:12px}}
+/* v91: document-first view. A single gear reveals the existing controls. */
+#qrOverlay .qr-medina-gear,#qrOverlay .qr-medina-folio,#qrOverlay .qr-medina-menuhead{display:none}
+#qrOverlay.qr-medina-full .qr-top{display:none!important}
+#qrOverlay.qr-medina-full .qr-body{padding:calc(env(safe-area-inset-top,0px) + 2px) 0 calc(env(safe-area-inset-bottom,0px) + 35px)!important}
+#qrOverlay.qr-medina-full .qr-app{max-width:760px}
+#qrOverlay.qr-medina-full .qr-medina-gear{position:absolute;z-index:2;right:13px;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:43px;height:43px;color:var(--qr-fg);background:var(--qr-chip);border:1px solid var(--qr-line);border-radius:50%;display:grid;place-items:center;box-shadow:0 3px 12px #0000000c}
+#qrOverlay.qr-medina-full .qr-medina-gear svg{width:24px;height:24px}
+#qrOverlay.qr-medina-full .qr-medina-folio{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:block;color:var(--qr-muted);font:500 14px system-ui;pointer-events:none}
+#qrOverlay.qr-medina-full:not(.qr-medina-menu-open) .qr-bottom{display:none!important}
+#qrOverlay.qr-medina-full.qr-medina-menu-open .qr-bottom{display:block!important;position:absolute;bottom:0;left:0;right:0;z-index:4;border-radius:22px 22px 0 0;box-shadow:0 -10px 36px #00000036!important;padding:12px 12px calc(13px + env(safe-area-inset-bottom,0px));background:var(--qr-chrome)!important}
+#qrOverlay.qr-medina-full.qr-medina-menu-open .qr-medina-menuhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px;color:var(--qr-fg)}
+#qrOverlay .qr-medina-menuhead .qr-btn{font-size:13px;min-height:40px;padding:8px 10px}
+#qrOverlay.qr-medina-full.qr-medina-menu-open .qr-medina-gear,#qrOverlay.qr-medina-full.qr-medina-menu-open .qr-medina-folio,#qrOverlay.qr-medina-full:has(.qr-sheet-wrap.show) .qr-medina-gear,#qrOverlay.qr-medina-full:has(.qr-sheet-wrap.show) .qr-medina-folio{display:none}
+#qrOverlay.qr-medina-full .qr-player[hidden]{display:none}
+#qrOverlay.qr-medina-full .qr-player:not([hidden]){position:absolute;bottom:calc(105px + env(safe-area-inset-bottom,0px));left:0;right:0;z-index:3;display:none}
+#qrOverlay.qr-medina-full.qr-medina-menu-open .qr-player:not([hidden]){bottom:calc(165px + env(safe-area-inset-bottom,0px));display:flex}
+#qrOverlay.qr-medina-full .qr-medina-panel{padding:0}
+#qrOverlay.qr-medina-full .qr-medina-fit{display:block;direction:rtl;overflow:auto;overscroll-behavior:contain;inset:0 6px;touch-action:pan-y;scrollbar-width:none}
+#qrOverlay .qr-medina-fit::-webkit-scrollbar{display:none}
+#qrOverlay .qr-medina-surface{position:relative;display:block;margin-inline:auto;min-width:0}
+#qrOverlay .qr-medina-surface quran-madina-html{position:absolute;top:0;right:0;transform-origin:top right;max-width:none!important;color:var(--qr-ink,var(--qr-fg))!important}
+#qrOverlay .qr-medina-surface quran-madina-html-line{padding-block:var(--medina-line-gap,1.6px)}
+#qrOverlay.qr-medina-full.qr-focus .qr-exit-focus{display:none!important}
+#qrOverlay.qr-medina-full.qr-medina-menu-open .qr-player:not([hidden]){bottom:var(--qr-medina-menu-height,165px)}
