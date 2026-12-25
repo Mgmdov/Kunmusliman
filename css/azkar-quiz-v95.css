@@ -108,3 +108,4 @@
 body.em-design:is(.theme-light,.theme-dark) #module-azkar>.em-photo-hero{display:none!important}
 body.em-design:is(.theme-light,.theme-dark) #module-azkar>.ios-card{margin-top:8px!important}
 body.em-design:is(.theme-light,.theme-dark):has(#module-azkar.active) .em-reference-nav .nav-bar-title{color:#fff6e2!important;text-shadow:none!important}
+html[data-kun-glass="on"] body.em-design:is(.theme-light,.theme-dark):has(#module-azkar.active) #navBar :is(#screenTitle,#backButton){color:#fff7e6!important;text-shadow:none!important}
