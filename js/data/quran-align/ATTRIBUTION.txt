@@ -1,0 +1,38 @@
+Kunmusliman — Quran Align word timing data
+=========================================
+Original timings by Collin Fair (cpfair), quran-align, release 2016-11-24.
+https://github.com/cpfair/quran-align
+https://github.com/cpfair/quran-align/releases/tag/release-2016-11-24
+License: Creative Commons Attribution 4.0 International.
+https://creativecommons.org/licenses/by/4.0/
+The complete license is provided as LICENSE-CC-BY-4.0.txt.
+
+Source mirrors (timing metadata only):
+Alafasy_128kbps.json, Nasr-905/Quranki:
+https://github.com/Nasr-905/Quranki/blob/main/Alafasy_128kbps.json
+Compare: utsmannn/floating-ayah, Alafasy source array verified identical
+for every one of the 6,236 original ayahs.
+https://github.com/utsmannn/floating-ayah/blob/b8e1a6d6cbaae065911092dce5c66d38e37feab1/Sources/FloatingAyah/Resources/alafasy-timings.json
+
+Al-Sudais, Al-Minshawi, utsmannn/floating-ayah:
+https://github.com/utsmannn/floating-ayah/blob/b8e1a6d6cbaae065911092dce5c66d38e37feab1/Sources/FloatingAyah/Resources/Abdurrahmaan_As-Sudais_192kbps-timings.json
+https://github.com/utsmannn/floating-ayah/blob/b8e1a6d6cbaae065911092dce5c66d38e37feab1/Sources/FloatingAyah/Resources/Minshawy_Murattal_128kbps-timings.json
+Source and license declarations:
+https://github.com/utsmannn/floating-ayah/blob/b8e1a6d6cbaae065911092dce5c66d38e37feab1/Sources/FloatingAyah/Resources/SOURCES.md
+The mirror states that diagnostic stats were removed, but word/timestamp
+segments were retained unchanged; for Sudais it removed the diagnostic text
+prefix before the valid 6,236-entry JSON payload.
+
+Kunmusliman modifications: compact object keyed by surah:ayah, sorted ayahs,
+exclude invalid ranges, holes, overlaps, nonmonotonic timings, and verse word
+counts incompatible with the local Uthmani text. No segment timing was
+interpolated or adjusted. Merged segments are retained with their complete
+index range; do not claim those individual words are precisely synchronized.
+Exact timing data validation summary: REPORT.json.
+The machine-aligned data is not scholar-reviewed and can contain errors.
+It is intended solely for the exact corresponding EveryAyah recording folder:
+  Alafasy_128kbps
+  Abdurrahmaan_As-Sudais_192kbps
+  Minshawy_Murattal_128kbps
+Do not use these timestamps with a different source URL, performance, bitrate,
+or with a live recitation. No recordings are distributed in this dataset.
