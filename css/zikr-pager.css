@@ -43,3 +43,12 @@ body.em-design.theme-dark #module-tasbih .kun-tasbih-visual{background-image:url
 body.em-design:is(.theme-light,.theme-dark) #module-tasbih .kun-dhikr-viewport [hidden]{display:none!important}
 
 #zikrGrid .zikr-reset>span{font-size:20px;line-height:1}
+/* v90: the dedicated counter has no decorative hero; the main action stays above the tab bar. */
+body.em-design:is(.theme-light,.theme-dark) #module-tasbih>.em-photo-hero{display:none!important}
+body.em-design:is(.theme-light,.theme-dark) #module-tasbih>.ios-card{padding:10px 12px!important;margin-top:8px!important}
+#module-tasbih .kun-tasbih-inner{padding:0!important}
+body.em-design:is(.theme-light,.theme-dark) #module-tasbih .kun-tasbih-visual{height:clamp(170px,53vw,220px)!important;max-width:225px!important;margin:4px auto 8px!important;padding-bottom:29px!important;font-size:clamp(40px,12vw,59px)!important}
+body.em-design:is(.theme-light,.theme-dark) #module-tasbih #tasbihBtn{min-height:56px;padding:12px!important;font-size:19px!important;margin-bottom:8px!important}
+body.em-design:is(.theme-light,.theme-dark) #module-tasbih #tasbihSoundToggleBtn{padding:8px!important;min-height:44px;margin-bottom:8px!important}
+
+body.em-design:is(.theme-light,.theme-dark) #module-tasbih #tasbihBtn{animation:none!important}

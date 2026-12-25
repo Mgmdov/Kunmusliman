@@ -272,10 +272,11 @@ function openModule(moduleId) {
 
     if (moduleId === 'settings' && typeof loadSettingsUI === 'function') loadSettingsUI();
     if (moduleId === 'quran' && typeof displayAyah === 'function') displayAyah(getDailyAyah());
-    if (moduleId === 'battles') { refreshBattleTabs(); renderBattleContent(currentBattle); }
+    if (moduleId === 'battles') openBattleOverview();
 }
 
 function goBack() {
+    if(currentScreen==='battles'&&window.kunBattleReturnToList?.())return;
     if (navigationHistory.length) {
         navigationForward.push(currentScreen);
         const prev = navigationHistory.pop();

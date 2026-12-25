@@ -306,7 +306,8 @@ function boot(){
   const name=artFor(el),icon=q('.icon-circle,.hub-action-icon',el);if(name&&icon)icon.dataset.emArt=name;
  }
  for(const [id,art] of Object.entries(moduleArt)){
-  if(id==='zikr')continue; // worship counters are immediately available, no decorative banner
+  if(id==='zikr')continue;
+  if(id==='tasbih'||id==='battles')continue; // controls and history overview are immediately available
   const screen=d.getElementById('module-'+id);if(!screen)continue;
   const intro=q('.hub-intro',screen),special=id==='collection'?q('.collection-premium-head',screen):null;
   if(intro){intro.classList.add('em-photo-hero');intro.dataset.emHero=art;}
@@ -320,7 +321,7 @@ function boot(){
  }
  const azkar=d.getElementById('azkarContent');if(azkar){decorateAzkar(azkar);new MutationObserver(()=>decorateAzkar(azkar)).observe(azkar,{childList:true});}
  decorateJuma();decorateKhatm();
- const battleArt={badr:'x-badr',uhud:'x-uhud',khandaq:'x-khandaq',khaybar:'x-khaybar',mutah:'x-muta',hunain:'x-hunain',tabuk:'x-tabuk'};for(const btn of d.querySelectorAll('.battle-tab[data-battle]'))if(battleArt[btn.dataset.battle])btn.dataset.emArt=battleArt[btn.dataset.battle];
+ // History now assigns its own decorative mini illustrations for every event.
  const category={all:'cards',sahabi:'flag',surah:'openbook',prophet:'ark',names:'x-names-book',battle:'swords',miracle:'moon',juma:'x-mosque-juma',ramadan:'lantern',achievement:'x-medal',rare:'x-sapphire-chest',mythic:'x-emerald-chest',recent:'x-gold-star',dupes:'cards'};
  for(const el of d.querySelectorAll('.collection-tab'))if(category[el.dataset.collection])el.dataset.emArt=category[el.dataset.collection];
  refineReferenceComposition();refineSettingsPresentation();refineReferenceInteractiveRows();refinePrayerAndFriday();refinePersonalKhatm();
