@@ -1,38 +1,38 @@
-/* Presentation only: ownership, rewards, and saved progress stay in their source modules. */
+/* Presentation only. An intact, already-owned card rises into a quiet golden reveal. */
 (function(root){
 'use strict';
 const d=root.document;if(!d)return;
-const duration=2940, active=new Map(), pending=new Map();let queueTimer=null,owner=null,lastTrustedClick=0;
+const active=new Map(),pending=new Map();let queueTimer=null,owner=null;
 const uid=()=>root._currentUser?.uid||'guest';
 const isOwned=id=>{try{return typeof collectionOwnedCardIds==='function'&&collectionOwnedCardIds().has(id);}catch(_){return false;}};
 const find=id=>{try{return (root.CHEST_CARDS||[]).find(c=>c.id===id)||(typeof getAllCollectionCards==='function'?getAllCollectionCards():root.ALL_COLLECTION_CARDS||[]).find(c=>c.id===id);}catch(_){return null;}};
 const reduce=()=>root.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
-function el(tag,cls){const node=d.createElement(tag);node.className=cls||'';return node;}
-function pref(){try{const own=localStorage.getItem('kun_mythic_sound');return own===null?!['false','off'].includes(localStorage.getItem('tasbih_sound')):own==='on';}catch(_){return false;}}
-function stopAudio(state){if(state.audio){state.audio.pause();try{state.audio.currentTime=0;}catch(_){}state.audio=null;}}
-function stop(overlay){const s=active.get(overlay);if(!s)return;clearTimeout(s.timer);stopAudio(s);s.observer.disconnect();active.delete(overlay);}
+function stop(overlay){const s=active.get(overlay);if(!s)return;active.delete(overlay);s.animation?.cancel();s.observer.disconnect();s.controller.abort();}
 root.kunMythicStop=stop;
-function play(s){if(!pref()||d.hidden||!s.overlay.isConnected)return;try{stopAudio(s);const a=new Audio('./sounds/mythic-forge.m4a');s.audio=a;a.volume=.82;a.play()?.catch(()=>{if(s.audio===a)s.audio=null;s.sound.textContent='🔇 Нажмите для звука';});}catch(_){} }
-d.addEventListener('click',e=>{if(e.isTrusted)lastTrustedClick=Date.now();},{capture:true,passive:true});
-root.kunMythicRecentGesture=()=>Date.now()-lastTrustedClick<2500;
-function spiral(){const ns='http://www.w3.org/2000/svg',svg=d.createElementNS(ns,'svg');svg.setAttribute('class','km-spiral');svg.setAttribute('viewBox','0 0 210 265');svg.setAttribute('aria-hidden','true');let pts=[];for(let i=0;i<=150;i++){const u=i/150,a=u*Math.PI*4.3-.25,r=5+87*u;pts.push((i?'L':'M')+(108+Math.cos(a)*r).toFixed(1)+' '+(139+Math.sin(a)*r).toFixed(1));}for(let i=0;i<2;i++){const p=d.createElementNS(ns,'path');p.setAttribute('d',pts.join(' '));p.setAttribute('pathLength','100');svg.append(p);}return svg;}
-function svgFallback(original){const svg=original.querySelector('.chest-card-art svg');if(!svg)return '';let copy=svg.cloneNode(true);copy.setAttribute('xmlns','http://www.w3.org/2000/svg');return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(copy));}
-function actualImage(original){const img=original.querySelector('.collection-illustration');const raw=img?.getAttribute('src')||'';return /^\.\/images\/collection-illustrations\/visible\/[a-zA-Z0-9_-]+\.webp$/.test(raw)?raw:svgFallback(original);}
-function pieces(holder,url){const coords=[];for(let y=0;y<6;y++)for(let x=0;x<4;x++)coords.push([x,y]);coords.sort((a,b)=>Math.abs(a[0]-1.5)+Math.abs(a[1]-2.5)-Math.abs(b[0]-1.5)-Math.abs(b[1]-2.5));coords.forEach(([x,y],i)=>{const p=el('i','km-piece'),ax=x-1.5,ay=y-2.5,sx=ax<0?-1:1,sy=ay<0?-1:1;p.style.cssText=`--left:${x*25}%;--top:${y*100/6}%;--bx:${x/3*100}%;--by:${y/5*100}%;--x:${ax*72+sx*100}px;--y:${ay*42+sy*52}px;--z:${-50+i%7*46}px;--rx:${sy*(85+i%4*40)}deg;--ry:${sx*(105+i%3*35)}deg;--rz:${(i%5-2)*32}deg;--delay:${i*.047}s;`;p.style.backgroundImage=`url("${url}")`;holder.append(p);});}
-function sparks(holder){for(let i=0;i<54;i++){const p=el('i','km-spark'),a=i*2.399963,edge=i%4,x=edge===0?25:edge===1?75:33+i*19%35,y=edge===2?11:edge===3?87:12+i*17%76,dx=Math.cos(a)*(45+i%7*17),dy=Math.sin(a)*(44+i%6*19),delay=i<37?.65+i%13*.119:2.28+i%7*.043;p.style.cssText=`--sx:${x}%;--sy:${y}%;--dx:${dx}px;--dy:${dy}px;--size:${2+i%4}px;--sd:${delay}s`;holder.append(p);}}
 root.kunMythicMount=function(overlay,card,options={}){
  if(!overlay||!card||card.rarity!=='mythic'||!isOwned(card.id)||active.has(overlay))return false;
- const wrapper=overlay.querySelector('.chest-card-wrapper'), original=wrapper?.querySelector('.chest-card');if(!wrapper||!original)return false;
- const url=actualImage(original);if(!url)return false;
- const state={overlay,audio:null,timer:null,observer:null,account:uid(),sound:null};active.set(overlay,state);overlay.classList.add('km-mythic-detail');
- const stage=el('div','km-stage');stage.dataset.phase='assembling';stage.dataset.card=card.id;const controls=el('div','km-controls'),close=el('button','km-close'),skip=el('button','km-skip'),sound=el('button','km-sound');for(const b of [close,skip,sound])b.type='button';close.textContent='‹ Закрыть';skip.textContent='Пропустить';sound.textContent=pref()?'🔊 Звук':'🔇 Без звука';sound.setAttribute('aria-pressed',String(pref()));state.sound=sound;controls.append(close,skip,sound);
- const halo=el('div','km-halo'),core=el('div','km-core');core.textContent='۞';const ghost=el('div','km-ghost'),bits=el('div','km-bits'),particles=el('div','km-sparkbox'),flash=el('div','km-flash');const final=el('div','km-final'),img=el('img','km-art');img.alt='';img.src=url;img.draggable=false;img.onerror=()=>{img.onerror=null;const f=svgFallback(original);if(f){img.src=f;for(const bit of bits.children)bit.style.backgroundImage=`url("${f}")`;}};const foil=el('div','km-foil'),sweep=el('div','km-sweep'),energy=el('div','km-energy'),label=el('div','km-label'),rarity=el('small','km-rarity'),title=el('strong','km-title');rarity.textContent='МИФИЧЕСКАЯ';title.textContent=card.name||'Карточка';label.append(rarity,title);final.append(img,foil,energy,sweep,spiral(),label);ghost.append(bits,final);const phase=el('div','km-phase');phase.setAttribute('role','status');phase.textContent='Сборка мифической карточки';stage.append(halo,core,ghost,particles,flash,phase);const credits=el('details','km-credits'),creditTitle=el('summary');creditTitle.textContent='Источники звука';const creditText=el('p');creditText.append('Механический эффект, монтаж звука: ');const creditLink=el('a');creditLink.href='https://freesound.org/people/Artninja/sounds/815237/';creditLink.target='_blank';creditLink.rel='noopener noreferrer';creditLink.textContent='Artninja (Freesound)';const license=el('a');license.href='https://creativecommons.org/licenses/by/4.0/';license.target='_blank';license.rel='noopener noreferrer';license.textContent='CC BY 4.0';creditText.append(creditLink,' · ',license,'; Umbrella 2 Open 4 — Geoff-Bremner-Audio (CC0). Не содержит дорожку фильма.');credits.append(creditTitle,creditText);wrapper.classList.add('km-wrapper');original.hidden=true;wrapper.prepend(controls,stage,credits);
- function reveal(){if(!active.has(overlay))return;clearTimeout(state.timer);stage.dataset.phase='done';bits.replaceChildren();particles.replaceChildren();phase.textContent='Мифическая карточка';skip.hidden=true;window.kunRarityMount?.(overlay,card,{mythic:true});}
- close.onclick=()=>root.closeChestOpening?.();skip.onclick=()=>{reveal();stopAudio(state);};sound.onclick=e=>{if(pref()&&(state.audio||stage.dataset.phase==='done')){stopAudio(state);try{localStorage.setItem('kun_mythic_sound','off')}catch(_){}sound.textContent='🔇 Без звука';sound.setAttribute('aria-pressed','false');}else{try{localStorage.setItem('kun_mythic_sound','on')}catch(_){}sound.textContent='🔊 Звук';sound.setAttribute('aria-pressed','true');if(stage.dataset.phase==='assembling'&&e.isTrusted&&root.navigator?.userActivation?.isActive)play(state);}};
- state.observer=new MutationObserver(()=>{if(uid()!==state.account){stop(overlay);overlay.remove();return;}if(!overlay.isConnected||overlay.classList.contains('closing'))stop(overlay);});state.observer.observe(d.body,{childList:true,subtree:true});state.observer.observe(overlay,{attributes:true,attributeFilter:['class']});state.reveal=reveal;
- let start=null;overlay.addEventListener('touchstart',e=>{const t=e.touches[0];start=e.touches.length===1&&t.clientX<=26&&!e.target.closest('button,a,input')?{x:t.clientX,y:t.clientY}:null;},{passive:true});overlay.addEventListener('touchmove',e=>{if(start&&Math.abs(e.touches[0].clientY-start.y)>Math.max(20,Math.abs(e.touches[0].clientX-start.x)))start=null;},{passive:true});overlay.addEventListener('touchcancel',()=>start=null,{passive:true});overlay.addEventListener('touchend',e=>{const p=e.changedTouches[0],s=start;start=null;if(s&&p.clientX-s.x>75&&p.clientX-s.x>1.5*Math.abs(p.clientY-s.y)){if(e.cancelable)e.preventDefault();e.stopPropagation();root.closeChestOpening?.();}},{passive:false});
- if(reduce()){reveal();return true;}
- pieces(bits,url);sparks(particles);state.timer=setTimeout(reveal,duration);if(options.sound===true&&root.navigator?.userActivation?.isActive&&root.kunMythicRecentGesture())play(state);return true;
+ const wrapper=overlay.querySelector('.chest-card-wrapper'),original=wrapper?.querySelector('.chest-card');if(!wrapper||!original)return false;
+ const state={overlay,account:uid(),controller:new AbortController(),animation:null,observer:null};active.set(overlay,state);
+ overlay.classList.add('km-mythic-detail');wrapper.classList.add('km-wrapper');original.classList.add('km-final');
+ // Keep the original card itself: same complete artwork and fallback, no reconstructed pieces.
+ // From a genuine chest, the already-visible card is moved into the normal detail slot.
+ if(!reduce()&&!d.hidden&&typeof wrapper.animate==='function'){
+  const from=options.from,to=wrapper.getBoundingClientRect();
+  const valid=from&&to.width>0&&to.height>0&&from.width>0&&from.height>0&&Number.isFinite(from.left)&&Number.isFinite(from.top);
+  const initial=valid?'translate('+(from.left-to.left)+'px,'+(from.top-to.top)+'px) scale('+(from.width/to.width)+','+(from.height/to.height)+')':'translateY(12px) scale(.97)';
+  try{state.animation=wrapper.animate([{transform:initial,opacity:valid?1:.4},{transform:'translate(0,0) scale(1)',opacity:1}],{duration:valid?440:380,easing:'cubic-bezier(.16,1,.28,1)',fill:'none'});}catch(_){}
+ }
+ // Genuine receipts play the existing React Cards Opening / Theatre glow once; an owned
+ // detail simply opens the complete card with its live, pointer-responsive material.
+ root.kunRarityMount?.(overlay,card,{mythic:true,receipt:options.receipt===true});
+ state.observer=new MutationObserver(()=>{if(uid()!==state.account){stop(overlay);overlay.remove();return;}if(!overlay.isConnected||overlay.classList.contains('closing'))stop(overlay);});
+ state.observer.observe(d.body,{childList:true,subtree:true});state.observer.observe(overlay,{attributes:true,attributeFilter:['class']});
+ const signal=state.controller.signal;let start=null;
+ overlay.addEventListener('touchstart',e=>{const t=e.touches[0];start=e.touches.length===1&&t.clientX<=26&&!e.target.closest('button,a,input')?{x:t.clientX,y:t.clientY}:null;},{passive:true,signal});
+ overlay.addEventListener('touchmove',e=>{if(start&&Math.abs(e.touches[0].clientY-start.y)>Math.max(20,Math.abs(e.touches[0].clientX-start.x)))start=null;},{passive:true,signal});
+ overlay.addEventListener('touchcancel',()=>start=null,{passive:true,signal});
+ overlay.addEventListener('touchend',e=>{const p=e.changedTouches[0],s=start;start=null;if(s&&p.clientX-s.x>75&&p.clientX-s.x>1.5*Math.abs(p.clientY-s.y)){if(e.cancelable)e.preventDefault();e.stopPropagation();root.closeChestOpening?.();}},{passive:false,signal});
+ return true;
 };
 // Genuine grants from the app's normal unlock path only. This queue is visual-only,
 // deduplicated per current account, and waits for existing reward stages and dialogs.
@@ -40,8 +40,8 @@ const blocked=()=>d.hidden||[...d.querySelectorAll('.kun-reward-stage,.chest-ope
 function pump(){queueTimer=null;if(owner!==uid()){pending.clear();owner=uid();return;}if(!pending.size||d.hidden)return;if(blocked()){queueTimer=setTimeout(pump,250);return;}const id=pending.keys().next().value;pending.delete(id);if(isOwned(id)&&find(id)?.rarity==='mythic')root.showChestCardDetail?.(id,{reward:true});if(pending.size)queueTimer=setTimeout(pump,250);}
 root.kunMythicGrant=function(id){if(!isOwned(id)||find(id)?.rarity!=='mythic')return false;if(owner!==uid()){pending.clear();owner=uid();}if(pending.has(id))return false;pending.set(id,true);if(queueTimer===null)queueTimer=setTimeout(pump,650);return true;};
 root.kunMythicConsume=function(id){pending.delete(id);};
-d.addEventListener('visibilitychange',()=>{for(const s of active.values()){if(d.hidden){stopAudio(s);s.reveal();s.overlay.classList.add('km-paused');}else s.overlay.classList.remove('km-paused');}if(!d.hidden&&pending.size&&queueTimer===null)queueTimer=setTimeout(pump,250);});
-root.addEventListener('pagehide',()=>{for(const state of active.values())stopAudio(state);});
+d.addEventListener('visibilitychange',()=>{for(const s of active.values()){if(d.hidden){s.animation?.cancel();s.overlay.classList.add('km-paused');}else s.overlay.classList.remove('km-paused');}if(!d.hidden&&pending.size&&queueTimer===null)queueTimer=setTimeout(pump,250);});
+root.addEventListener('pagehide',()=>{for(const overlay of [...active.keys()])stop(overlay);});
 root.addEventListener('keydown',e=>{if(e.key==='Escape'){const o=d.getElementById('chestOpeningOverlay');if(active.has(o)){e.preventDefault();root.closeChestOpening?.();}}});
-root.addEventListener('kun:entry-ready',()=>{if(owner!==uid()){pending.clear();owner=uid();for(const overlay of active.keys()){stop(overlay);overlay.remove();}}});
+root.addEventListener('kun:entry-ready',()=>{if(owner!==uid()){pending.clear();owner=uid();for(const overlay of [...active.keys()]){stop(overlay);overlay.remove();}}});
 })(window);

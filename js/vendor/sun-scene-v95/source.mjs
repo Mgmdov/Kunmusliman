@@ -67,3 +67,62 @@ if(typeof document!=='undefined'){
  mount();
  if(document.readyState!=='complete')document.addEventListener('DOMContentLoaded',mount,{once:true});
 }
+
+// v97: separate, decorative Azkar surface using the same actual SunCalc +
+// Granim libraries. The selected azkar pack changes the visual palette, not the
+// schedule, prayer settings, reading data, or reward day. No geometry animation.
+const azkarPalettes={
+ morning:{dawn:['#9cb9be','#f5d6a5'],day:['#b5dfcd','#f5e6b5'],sunset:['#c9b9bd','#efd29d'],twilight:['#9baec7','#e7c2b9'],night:['#7294a5','#c6d6c6'],fallback:['#b5dfcd','#f5e6b5']},
+ evening:{dawn:['#a4a8cc','#e8c1aa'],day:['#9cb3cc','#e2c6af'],sunset:['#7c89bb','#e6b2ac'],twilight:['#536b9a','#b79ebe'],night:['#344e77','#8da4a6'],fallback:['#768bb7','#cdb0c7']}
+};
+const azkarStates=Object.fromEntries(Object.entries(azkarPalettes).flatMap(([pack,phases])=>Object.entries(phases).map(([phase,p])=>[pack+'-'+phase,{gradients:[p,p],transitionSpeed:1,loop:false}])));
+export function getAzkarSolarState(now,context,pack){
+ const phase=getSolarVisualState(now,context)?.phase||'fallback';
+ return (pack==='evening'?'evening':'morning')+'-'+phase;
+}
+function mountAzkarSolar(){
+ const module=document.getElementById('module-azkar');
+ if(!module||module.dataset.az97SolarMounted)return;
+ module.dataset.az97SolarMounted='true';
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let canvas=null,gradient=null,last='',lastVisualKey='',raf=0,visible=false;
+ function pause(){gradient?.pause();visible=false;}
+ function refresh(){
+  raf=0;
+  const segment=module.querySelector('.az97-segment'),next=segment?.querySelector('canvas');
+  const reading=module.querySelector('#azkarContent');
+  if(document.hidden||!module.classList.contains('active')||!next||!segment.getClientRects().length||reading?.style.display==='none'){pause();return;}
+  if(next!==canvas){
+   gradient?.destroy();gradient=null;canvas=next;last='';lastVisualKey='';visible=false;
+  }
+  const now=Date.now(),context=window.kunPrayerVisualContext?.(),visualKey=[segment.dataset.pack,context?.lat,context?.lng,context?.tz,Math.floor(now/60000)].join('|');
+  // Embla changes transforms at frame rate; compute the actual solar phase only
+  // once per minute, after a pack/location change, or upon returning.
+  if(visible&&lastVisualKey===visualKey)return;
+  lastVisualKey=visualKey;const key=getAzkarSolarState(now,context,segment.dataset.pack);
+  segment.dataset.solarState=key;
+  try{
+   if(!gradient){
+    if(!canvas.getContext('2d'))throw Error('No 2D context');
+    gradient=new Granim({element:canvas,direction:'left-right',defaultStateName:key,states:azkarStates,stateTransitionSpeed:reduced.matches?1:850,isPausedWhenNotInView:false,onEnd(){gradient?.pause();}});
+    last=key;
+   }else{
+    if(!visible)gradient.setSizeAttributes();
+    if(last!==key){gradient.stateTransitionSpeed=reduced.matches?1:850;gradient.changeState(key);last=key;}
+    else if(!visible&&gradient.isPaused&&gradient.progress<gradient.activetransitionSpeed)gradient.play();
+   }
+   canvas.hidden=false;visible=true;
+  }catch(_){canvas.hidden=true;gradient?.destroy();gradient=null;}
+ }
+ function schedule(){if(!raf)raf=requestAnimationFrame(refresh);}
+ new MutationObserver(schedule).observe(module,{subtree:true,childList:true,attributes:true,attributeFilter:['class','data-pack','style']});
+ document.addEventListener('kunmusliman:prayer-times',schedule);
+ document.addEventListener('visibilitychange',()=>document.hidden?pause():schedule());
+ window.addEventListener('pageshow',schedule);window.addEventListener('pagehide',pause);
+ reduced.addEventListener('change',()=>{if(gradient)gradient.stateTransitionSpeed=reduced.matches?1:850;schedule();});
+ setInterval(schedule,60000);schedule();
+}
+if(typeof document!=='undefined'){
+ mountAzkarSolar();
+ if(document.readyState!=='complete')document.addEventListener('DOMContentLoaded',mountAzkarSolar,{once:true});
+}
