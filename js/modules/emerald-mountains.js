@@ -24,7 +24,7 @@ function phaseForPrayerTimes(timings,tz,now=Date.now()){
 }
 // Personal artwork only: no location, prayer schedule or theme data is changed.
 const PRAYER_SCENE_KEY='kunPrayerHomeScene';
-function normalizePrayerScene(value){return ['constellation','mosque-night'].includes(value)?value:'auto';}
+function normalizePrayerScene(value){return ['constellation','mosque-night','live-gradient'].includes(value)?value:'auto';}
 function readPrayerScene(storage){try{return normalizePrayerScene(storage?.getItem(PRAYER_SCENE_KEY));}catch(_){return 'auto';}}
 function applyPrayerScene(hero,value,storage){
  const scene=normalizePrayerScene(value);if(hero)hero.dataset.scene=scene;
@@ -44,9 +44,9 @@ function createPrayerBackgroundGroup(){
  const group=make('div','em-prayer-setting-group em-prayer-backgrounds');
  group.id='emPrayerBackgrounds';
  const title=make('h3','em-prayer-setting-label');title.textContent='Фон главного экрана';group.append(title);
- const info=make('p','em-prayer-background-note');info.textContent='Выберите одну картину или оставьте автоматическую смену по времени намаза.';group.append(info);
+ const info=make('p','em-prayer-background-note');info.textContent='Оригинальные фотографии сохраняются. Можно выбрать постоянную картину или отдельный живой градиент по положению солнца.';group.append(info);
  const options=make('div','em-prayer-scene-options');
- const scenes=[['auto','Автоматически','По времени намаза','home-day.webp'],['constellation','Золотое созвездие','Постоянный фон','user-constellation.jpeg'],['mosque-night','Ночь над мечетью','Постоянный фон','user-mosque-night.jpeg']];
+ const scenes=[['auto','Автоматически','Оригинальные картины · по времени намаза','home-day.webp'],['live-gradient','Живой градиент','SunCalc · положение солнца','sun-gradient-v95.svg'],['constellation','Золотое созвездие','Постоянный фон','user-constellation.jpeg'],['mosque-night','Ночь над мечетью','Постоянный фон','user-mosque-night.jpeg']];
  const refresh=()=>{
   const value=normalizePrayerScene(q('.em-home-hero')?.dataset.scene);
   for(const btn of options.querySelectorAll('button[data-prayer-scene]'))btn.setAttribute('aria-pressed',String(btn.dataset.prayerScene===value));
@@ -58,7 +58,7 @@ function createPrayerBackgroundGroup(){
   label.textContent=name;sub.textContent=description;copy.append(label,sub);
   const check=make('span','em-prayer-scene-check');check.textContent='✓';check.setAttribute('aria-hidden','true');
   button.append(preview,copy,check);options.append(button);
-  button.addEventListener('click',()=>{applyPrayerScene(q('.em-home-hero'),id,sceneStorage());refresh();});
+  button.addEventListener('click',()=>{applyPrayerScene(q('.em-home-hero'),id,sceneStorage());refresh();d.dispatchEvent(new CustomEvent('kunmusliman:prayer-scene',{detail:{scene:id}}));});
  }
  group.append(options);refresh();return group;
 }

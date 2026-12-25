@@ -262,7 +262,7 @@ function showChestOpening(card, chestType, isDuplicate = false, ownedCount = 1, 
     common:    { bg: 'linear-gradient(180deg, #2a2a2e 0%, #0a0a0e 100%)', accent: '#b0b0b4', label: 'ОБЫЧНАЯ' },
     rare:      { bg: 'linear-gradient(180deg, #1a2030 0%, #050810 100%)', accent: '#5a8acf', label: 'РЕДКАЯ' },
     epic:      { bg: 'linear-gradient(180deg, #1f1530 0%, #080410 100%)', accent: '#a878d8', label: 'ЭПИЧЕСКАЯ' },
-    legendary: { bg: 'radial-gradient(ellipse at center, #043860 0%, #021830 60%, #000 100%)', accent: '#88dcff', label: 'ЛЕГЕНДАРНАЯ' },
+    legendary: { bg: 'radial-gradient(ellipse at center, #284b37 0%, #10281d 60%, #05110b 100%)', accent: '#e5bf72', label: 'ЛЕГЕНДАРНАЯ' },
     mythic:    { bg: 'radial-gradient(ellipse at center, #2a1048 0%, #0a0218 70%, #000 100%)', accent: '#c060ff', label: 'МИФИЧЕСКАЯ' }
   })[rarity];
 
@@ -272,7 +272,7 @@ function showChestOpening(card, chestType, isDuplicate = false, ownedCount = 1, 
   // The animation displays the previously awarded card; it does not draw or award again.
   overlay.innerHTML = `
     <div class="chest-opening-bg" style="background:${cfg.bg};"></div>
-    ${!reduceMotion && rarity === 'legendary' ? generateWaterParticles() : ''}
+    ${!reduceMotion && rarity === 'legendary' && !window.kunRarityMount ? generateWaterParticles() : ''}
     ${!reduceMotion && rarity === 'mythic' ? generateMythicStars() : ''}
 
     <div class="chest-opening-content">
@@ -319,6 +319,7 @@ function showChestOpening(card, chestType, isDuplicate = false, ownedCount = 1, 
       </div>
     `;
     if (visualOptions.receipt && rarity==='mythic') { window.kunMythicConsume?.(card.id); window.kunMythicMount?.(overlay,card,{sound:visualOptions.sound}); }
+    else window.kunRarityMount?.(overlay,card,{receipt:visualOptions.receipt===true});
   };
   if (reduceMotion) {
     overlay.classList.add('chest-reduced-motion');
@@ -387,6 +388,7 @@ window.closeChestOpening = function() {
   const overlay = document.getElementById('chestOpeningOverlay');
   if (overlay) {
     window.kunMythicStop?.(overlay);
+    window.kunRarityStop?.(overlay);
     window.kunCollectionMotionClose?.(overlay);
     overlay.classList.add('closing');
     setTimeout(() => overlay.remove(), 300);
@@ -581,16 +583,16 @@ window.showChestCardDetail = function(cardId, visualOptions = {}) {
     common:{bg:'linear-gradient(180deg,#2a2a2e 0%,#0a0a0e 100%)',accent:'#b0b0b4',label:'ОБЫЧНАЯ'},
     rare:{bg:'linear-gradient(180deg,#1a2030 0%,#050810 100%)',accent:'#83a9bd',label:'РЕДКАЯ'},
     epic:{bg:'linear-gradient(180deg,#302044 0%,#080410 100%)',accent:'#d5a64d',label:'ЭПИЧЕСКАЯ'},
-    legendary:{bg:'radial-gradient(ellipse at center,#043860 0%,#021830 60%,#000 100%)',accent:'#88dcff',label:'ЛЕГЕНДАРНАЯ'},
+    legendary:{bg:'radial-gradient(ellipse at center,#284b37 0%,#10281d 60%,#05110b 100%)',accent:'#e5bf72',label:'ЛЕГЕНДАРНАЯ'},
     mythic:{bg:'radial-gradient(ellipse at center,#2a1048 0%,#0a0218 70%,#000 100%)',accent:'#c060ff',label:'МИФИЧЕСКАЯ'}
   }[rarity]);
   const visual = {...card, rarity, title:detailTitle, arabic:collectionCardArabic(card)};
-  const old = document.getElementById('chestOpeningOverlay'); if (old) { window.kunMythicStop?.(old); old.remove(); }
+  const old = document.getElementById('chestOpeningOverlay'); if (old) { window.kunMythicStop?.(old); window.kunRarityStop?.(old); old.remove(); }
   const overlay = document.createElement('div');
   overlay.id = 'chestOpeningOverlay'; overlay.className = `chest-opening rarity-${rarity}`;
   overlay.innerHTML = `
     <div class="chest-opening-bg" style="background:${cfg.bg};"></div>
-    ${rarity === 'legendary' ? generateWaterParticles() : ''}
+    ${rarity === 'legendary' && !window.kunRarityMount ? generateWaterParticles() : ''}
     ${rarity === 'mythic' ? generateMythicStars() : ''}
     <div class="chest-opening-content collection-card-detail-content"><div class="chest-opening-stage">
       <div class="chest-rarity-label" style="color:${cfg.accent};">${cfg.label} · ${escapeChestText(card.type || 'КОЛЛЕКЦИЯ').toUpperCase()}</div>
@@ -607,6 +609,7 @@ window.showChestCardDetail = function(cardId, visualOptions = {}) {
   window.kunCollectionMotionOpen?.(overlay,visualOptions.source,cardId,rarity,visualOptions.reward);
   requestAnimationFrame(() => overlay.classList.add('active'));
   if (rarity==='mythic') { window.kunMythicConsume?.(card.id); window.kunMythicMount?.(overlay,card,{sound:!visualOptions.reward && window.kunMythicRecentGesture?.()===true}); }
+  else window.kunRarityMount?.(overlay,card,{receipt:false});
 };
 
 window.showChestCardLocked = function(cardId) {

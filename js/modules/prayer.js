@@ -99,6 +99,17 @@ function regionalPrayerCity(place) {
 }
 
 window.kunPrayerPushCity = () => prayerState?.place ? regionalPrayerCity(prayerState.place) : null;
+// Read-only visual context. Never changes the selected location or the scheduler.
+window.kunPrayerVisualContext = () => {
+  const state = prayerState;
+  if (!state?.place || !state.tz) return null;
+  const { lat: rawLat, lng: rawLng } = state.place;
+  if (![rawLat, rawLng].every(value => (typeof value === 'number' || typeof value === 'string') && String(value).trim() !== '')) return null;
+  const lat = Number(rawLat), lng = Number(rawLng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { lat, lng, tz: state.tz };
+};
+
 
 function regionalPrayerMonth(slug, year, month) {
   const key = slug + ':' + year + '-' + month;

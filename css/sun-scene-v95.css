@@ -1,0 +1,32 @@
+/* Independent opt-in scenic layer. Default and manual original artwork remain untouched. */
+.kun-sun-scene[hidden]{display:none!important}
+body.em-design:is(.theme-light,.theme-dark) .em-home-hero[data-scene=live-gradient][data-sun-scene-active=true]{background-image:none!important;background-color:#173b35!important}
+body.em-design:is(.theme-light,.theme-dark) .em-home-hero[data-scene=live-gradient][data-sun-scene-active=true]::before{display:none!important}
+body.em-design:is(.theme-light,.theme-dark) .em-home-hero[data-scene=live-gradient][data-sun-scene-active=true]::after{background:linear-gradient(90deg,#061e22ad 0%,#062b3247 52%,transparent 100%),linear-gradient(0deg,#052e348c,transparent 58%)!important;z-index:-1}
+.kun-sun-scene{position:absolute;inset:0;pointer-events:none;z-index:-2;isolation:isolate;overflow:hidden;background:linear-gradient(#589abc,#95c7d2,#faecc1)}
+.kun-sun-scene[data-phase=dawn]{background:linear-gradient(#3b527c,#d9988b,#f4d6a5)}
+.kun-sun-scene[data-phase=sunset]{background:linear-gradient(#3b567e,#cf736d,#ffd18a)}
+.kun-sun-scene[data-phase=twilight]{background:linear-gradient(#192e50,#6e6c94,#c99287)}
+.kun-sun-scene[data-phase=night]{background:linear-gradient(#071b32,#1c3958,#42676c)}
+.kun-sun-gradient{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.kun-sun-disc,.kun-sun-glow{position:absolute;left:var(--ks-x,50%);top:var(--ks-y,45%);transform:translate(-50%,-50%);border-radius:50%;transition:left 800ms linear,top 800ms linear,opacity .45s}
+.kun-sun-disc{width:30px;height:30px;background:#fff2b6;box-shadow:0 0 20px 6px #ffe2a16b,0 0 34px 16px #ffd89145;opacity:var(--ks-visible,0);z-index:2}
+.kun-sun-glow{width:150px;height:150px;background:radial-gradient(circle,#ffe6ac66 0,#ffd69712 48%,transparent 72%);opacity:var(--ks-glow,0);z-index:1}
+.kun-sun-mountains{position:absolute;bottom:0;left:0;width:100%;height:55%;z-index:3;transition:filter .7s ease}
+.kun-sun-scene[data-phase=night] .kun-sun-mountains{filter:brightness(.46) saturate(.72)}
+.kun-sun-scene[data-phase=twilight] .kun-sun-mountains{filter:brightness(.63) saturate(.7)}
+.kun-sun-scene[data-phase=sunset] .kun-sun-mountains{filter:brightness(.84) sepia(.18)}
+.kun-sun-scene[data-phase=dawn] .kun-sun-mountains{filter:brightness(.83) sepia(.1)}
+.kun-sun-stars{position:absolute;inset:0 0 37%;z-index:2;opacity:0;transition:opacity .8s;pointer-events:none;background-image:radial-gradient(circle at 18% 19%,#e7e7c7 0 1px,transparent 1.6px),radial-gradient(circle at 39% 28%,#f6edd1 0 .8px,transparent 1.4px),radial-gradient(circle at 72% 14%,#f2e6c8 0 1px,transparent 1.6px),radial-gradient(circle at 88% 55%,#ddd8c9 0 .8px,transparent 1.5px),radial-gradient(circle at 59% 42%,#c9e6d7 0 1px,transparent 1.5px),radial-gradient(circle at 33% 48%,#c3d6c9 0 .8px,transparent 1.4px),radial-gradient(circle at 13% 60%,#dfd9c6 0 .8px,transparent 1.5px)}
+.kun-sun-scene[data-phase=night] .kun-sun-stars{opacity:.9}.kun-sun-scene[data-phase=twilight] .kun-sun-stars{opacity:.42}
+/* Missing location or timezone: the opt-in setting safely uses the existing
+   automatic prayer-time artwork until the actual scheduler is ready. */
+.em-home-hero[data-scene=live-gradient]:not([data-sun-scene-active=true])::after{background:linear-gradient(90deg,#061e22b0 0%,#062b3265 52%,transparent 100%),linear-gradient(0deg,#052e348c,transparent 58%)!important}
+.em-home-hero[data-scene=live-gradient][data-phase=fajr]:not([data-sun-scene-active=true])::before{opacity:.82!important}
+.em-home-hero[data-scene=live-gradient][data-phase=sunrise]:not([data-sun-scene-active=true])::before,.em-home-hero[data-scene=live-gradient][data-phase=asr]:not([data-sun-scene-active=true])::before{opacity:1!important}
+.em-home-hero[data-scene=live-gradient][data-phase=maghrib]:not([data-sun-scene-active=true])::before{opacity:.9!important}
+@media(prefers-reduced-motion:reduce){.kun-sun-disc,.kun-sun-glow,.kun-sun-stars,.kun-sun-mountains{transition:none!important}}
+.em-home-hero[data-scene=live-gradient][data-phase=fajr]:not([data-sun-scene-active=true])::after{background-color:#754a6950!important}
+.em-home-hero[data-scene=live-gradient][data-phase=sunrise]:not([data-sun-scene-active=true])::after{background-color:#efb96b16!important}
+.em-home-hero[data-scene=live-gradient][data-phase=asr]:not([data-sun-scene-active=true])::after{background-color:#ad602a35!important}
+.em-home-hero[data-scene=live-gradient][data-phase=maghrib]:not([data-sun-scene-active=true])::after{background-color:#a63d254c!important}

@@ -5,8 +5,8 @@ const crypto=require('node:crypto');
 const m=require('../js/modules/emerald-mountains');
 const read=p=>fs.readFileSync(p,'utf8');
 
-test('home background choice accepts only the two local pictures and automatic mode',()=>{
- for(const s of ['auto','constellation','mosque-night'])assert.equal(m.normalizePrayerScene(s),s);
+test('home background choice accepts the two local pictures, automatic and opt-in gradient',()=>{
+ for(const s of ['auto','constellation','mosque-night','live-gradient'])assert.equal(m.normalizePrayerScene(s),s);
  for(const s of [null,undefined,'','sunrise','url(https://example.net/a)','toString',{},123])assert.equal(m.normalizePrayerScene(s),'auto');
 });
 test('background selection persists through storage failures without changing the timetable',()=>{

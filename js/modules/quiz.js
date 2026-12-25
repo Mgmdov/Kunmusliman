@@ -243,203 +243,183 @@ for (let cat in QUIZ_QUESTIONS_RAW) {
     QUIZ_QUESTIONS[cat] = formatQuizData(QUIZ_QUESTIONS_RAW[cat]);
 }
 
-let currentQuizType = 'quran';
-let currentQuestions = [];
-let currentQuestion = 0;
-let quizScore = 0;
-let quizActive = false;
-let quizCorrect = 0;
-let quizWrong = 0;
-let quizSkipped = 0;
-let quizAdvanceTimer = null;
-let quizAnswerProcessing = false;
-
+// The four live question pools remain untouched. Existing approved notes are
+// attached by source category/index; all other questions display the existing answer.
+const QUIZ_EXPLANATIONS_V95={"quran":{"0":{"explain":"Аль-Бакара состоит из 286 аятов.","source":"Коран, сура 2"},"1":{"explain":"В Коране 114 сур, от Аль-Фатихи до Ан-Нас.","source":"Коран, оглавление"},"5":{"explain":"Аль-Фатиха содержит семь аятов.","source":"Коран, 1:1–7"},"7":{"explain":"Аят Аль-Курси находится в суре Аль-Бакара.","source":"Коран, 2:255"},"9":{"explain":"В начале суры Ат-Тавба нет вступительной формулы басмалы.","source":"Коран, начало суры 9"},"10":{"explain":"История встречи Мусы с Хидром приведена в Аль-Кахф.","source":"Коран, 18:60–82"},"12":{"explain":"Коран традиционно разделён на 30 джузов для удобства чтения.","source":"Разделение мусхафа"},"18":{"explain":"Ан-Нур переводится как «Свет».","source":"Коран, сура 24"},"20":{"explain":"Предписание поста в месяц Рамадан содержится в Аль-Бакаре.","source":"Коран, 2:183–185"},"22":{"explain":"Аль-Кавсар содержит три аята — это самая короткая сура по объёму текста.","source":"Коран, 108:1–3"},"23":{"explain":"Аят о долге и записи долговых обязательств — 2:282.","source":"Коран, 2:282"},"27":{"explain":"История людей пещеры подробно рассказана в Аль-Кахф.","source":"Коран, 18:9–26"}},"sirah":{"1":{"explain":"Его мать звали Амина бинт Вахб.","source":"Сира Ибн Хишама, родословная"},"2":{"explain":"Первое откровение было ниспослано Пророку ﷺ в возрасте сорока лет.","source":"Сахих аль-Бухари, начало откровения; биография Пророка ﷺ"},"4":{"explain":"Первые переселенцы нашли убежище в Абиссинии (Эфиопии).","source":"Сира Ибн Хишама, переселение в Абиссинию"},"5":{"explain":"Дедом Пророка ﷺ был Абдуль-Мутталиб.","source":"Сира Ибн Хишама, родословная"},"8":{"explain":"Хадиджа бинт Хувайлид была первой супругой Пророка ﷺ.","source":"Сира Ибн Хишама, брак с Хадиджей"},"9":{"explain":"Хиджра в Медину произошла в 622 году н. э.","source":"История хиджры"},"16":{"explain":"Худайбийский договор был заключён между мусульманами и курайшитами.","source":"Сахих аль-Бухари, книга условий; сура 48"},"23":{"explain":"Откровение было передано через ангела Джибриля.","source":"Коран, 2:97"},"25":{"explain":"Отцом Пророка ﷺ был Абдуллах ибн Абдуль-Мутталиб.","source":"Сира Ибн Хишама, родословная"},"27":{"explain":"Абу Бакр сопровождал Пророка ﷺ во время переселения в Медину.","source":"Коран, 9:40; Сахих аль-Бухари, хиджра"},"28":{"explain":"В пещере Саур они оставались три ночи.","source":"Сахих аль-Бухари, рассказ о хиджре"},"42":{"explain":"Пророк ﷺ похоронен в Медине, в комнате Аиши.","source":"Сира, последние дни Пророка ﷺ"}},"prophets":{"0":{"explain":"Большая рыба проглотила пророка Юнуса.","source":"Коран, 37:139–148"},"3":{"explain":"Закария получил благую весть о рождении Яхьи.","source":"Коран, 19:7"},"4":{"explain":"Аллах повелел Нуху построить ковчег.","source":"Коран, 11:37–38"},"5":{"explain":"Аллах повелел огню стать прохладой и безопасностью для Ибрахима.","source":"Коран, 21:68–70"},"7":{"explain":"Давуду был дарован Забур.","source":"Коран, 4:163; 17:55"},"8":{"explain":"Исе был дарован Инджиль.","source":"Коран, 5:46"},"9":{"explain":"Якуб — отец пророка Юсуфа.","source":"Коран, сура 12"},"12":{"explain":"Сулейману были подчинены ветер и джинны.","source":"Коран, 34:12–13"},"16":{"explain":"Иса заговорил в колыбели.","source":"Коран, 19:29–33"},"20":{"explain":"Пророк Худ был направлен к народу Ад.","source":"Коран, 7:65"},"21":{"explain":"Пророк Салих был направлен к народу Самуд.","source":"Коран, 7:73"},"22":{"explain":"Шуайб был послан к жителям Мадьяна.","source":"Коран, 7:85"}},"sahabah":{"0":{"explain":"Абу Бакр стал первым халифом после смерти Пророка ﷺ.","source":"История праведных халифов"},"1":{"explain":"Абу Бакр известен под почётным именем ас-Сиддик — правдивый.","source":"Биографии сподвижников"},"2":{"explain":"Умар ибн аль-Хаттаб известен именем аль-Фарук.","source":"Биографии сподвижников"},"3":{"explain":"Усман ибн Аффан носил имя Зун-Нурайн — обладатель двух светочей.","source":"Биографии сподвижников"},"4":{"explain":"Билял ибн Рабах призывал мусульман к намазу.","source":"Сахих аль-Бухари, книга азана"},"8":{"explain":"Зубайр ибн аль-Аввам был назван хаварием Пророка ﷺ.","source":"Сахих аль-Бухари, достоинства сподвижников"},"9":{"explain":"Абу Убайда ибн аль-Джаррах был назван надёжным человеком этой общины.","source":"Сахих аль-Бухари, достоинства сподвижников"},"20":{"explain":"Усман последовательно был женат на двух дочерях Пророка ﷺ.","source":"Биографии сподвижников"},"22":{"explain":"Пророк ﷺ назвал Али Абу Турабом.","source":"Сахих аль-Бухари, достоинства Али"},"32":{"explain":"При Усмане были подготовлены и отправлены в регионы копии мусхафа.","source":"Сахих аль-Бухари, достоинства Корана"},"39":{"explain":"Анас ибн Малик помогал Пророку ﷺ в течение десяти лет.","source":"Сахих аль-Бухари и Муслим, нравственность"},"40":{"explain":"Зайд ибн Хариса прежде был известен как приёмный сын Пророка ﷺ.","source":"Коран, 33:5, 37; сира"}}};
+const quizMetaV95=new WeakMap();
+for(const [cat,items] of Object.entries(QUIZ_QUESTIONS))items.forEach((q,i)=>quizMetaV95.set(q,{cat,index:i,detail:QUIZ_EXPLANATIONS_V95[cat]?.[i]}));
+let currentQuizType='quran',currentQuestions=[],currentQuestion=0,quizScore=0,quizActive=false;
+let quizCorrect=0,quizWrong=0,quizSkipped=0,quizAnswerProcessing=false,quizSettled=false;
+let quizTimed=false,quizPaused=false,quizClock=null,quizSeconds=30,quizDeadline=0;
+let quizPractice=false,quizOwnerKey=null,quizRoundResults=[],quizOptions=[];
+const quizCatNamesV95={quran:'Коран',sirah:'Сира',prophets:'Пророки',sahabah:'Сподвижники',mixed:'Все темы'};
+function quizOwnerV95(){
+    const u=window._currentUser;
+    if(window.__kunEntryReady!==true||window.__kunEntryUid!==u?.uid||window.kunDeletingAccount)return null;
+    return u?.uid?'uid:'+u.uid:'guest:offline';
+}
+function quizEscV95(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function updateQuizStats() {
-    if (!userData.quizStats) userData.quizStats = { correct: 0, wrong: 0, totalXP: 0 };
-    const correctEl = document.getElementById('quizTotalCorrect');
-    const wrongEl = document.getElementById('quizTotalWrong');
-    const xpEl = document.getElementById('quizTotalXP');
-    if (correctEl) correctEl.textContent = userData.quizStats.correct || 0;
-    if (wrongEl) wrongEl.textContent = userData.quizStats.wrong || 0;
-    if (xpEl) xpEl.textContent = userData.quizStats.totalXP || 0;
-}
-
-function shuffleArray(arr) {
-    for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]];
+    if(!userData.quizStats)userData.quizStats={correct:0,wrong:0,totalXP:0};
+    for(const [id,key]of [['quizTotalCorrect','correct'],['quizTotalWrong','wrong'],['quizTotalXP','totalXP']]){
+        const el=document.getElementById(id);if(el)el.textContent=userData.quizStats[key]||0;
     }
-    return arr;
 }
-
-function renderQuizQuestion() {
-    quizAnswerProcessing = false;
-    const container = document.getElementById('quizContainer');
-    const skipBtn = document.getElementById('skipQuestionBtn');
-    const startBtn = document.getElementById('startQuizBtn');
-    if (!container) return;
-
-    if (currentQuestion >= currentQuestions.length) {
-        container.innerHTML = `<div style="text-align:center;padding:20px;">
-            <div style="font-size:3rem;margin-bottom:16px;">🏆</div>
-            <div style="font-size:1.5rem;font-weight:700;margin-bottom:8px;">Викторина завершена!</div>
-            <div style="font-size:1.2rem;margin-bottom:8px;">Правильно: ${quizCorrect} / ${currentQuestions.length}</div>
-            <div style="font-size:1.2rem;margin-bottom:8px;">Неправильно: ${quizWrong}</div>
-            <div style="font-size:1.2rem;margin-bottom:16px;">Пропущено: ${quizSkipped}</div>
-            <div style="color:#34C759;font-weight:600;font-size:1.1rem;">+${quizScore} XP заработано!</div>
-        </div>`;
-        if (quizScore > 0) { var _q = (typeof window.kunXPBudget==='function') ? window.kunXPBudget('quiz', quizScore) : quizScore; if (_q > 0) addXP(_q); }
-        if (!userData.quizStats) userData.quizStats = { correct: 0, wrong: 0, totalXP: 0 };
-        userData.quizStats.totalXP = (userData.quizStats.totalXP || 0) + quizScore;
-        saveUserData();
-        quizActive = false;
-        if (startBtn) startBtn.innerHTML = '<i class="fas fa-play"></i> Начать викторину (12 вопросов)';
-        if (skipBtn) skipBtn.style.display = 'none';
-        updateQuizStats();
-        checkAllAchievements();
-        return;
+function shuffleArray(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
+function quizPoolV95(cat){return cat==='mixed'?Object.values(QUIZ_QUESTIONS).flat():QUIZ_QUESTIONS[cat]||[];}
+function quizVisibleV95(){return !!document.getElementById('module-quiz')?.classList.contains('active');}
+function quizStopClock(){if(quizClock!==null){clearInterval(quizClock);quizClock=null;}}
+function quizUpdateClock(){
+    if(!quizActive||quizAnswerProcessing||quizPaused||!quizTimed)return;
+    if(quizOwnerV95()!==quizOwnerKey){quizAbortV95();return;}
+    if(document.hidden||!quizVisibleV95()){quizPauseV95();return;}
+    quizSeconds=Math.max(0,Math.ceil((quizDeadline-Date.now())/1000));
+    const time=document.getElementById('quiz95Seconds');if(time){time.textContent=quizSeconds+' сек';time.parentElement.classList.toggle('urgent',quizSeconds<=5);}
+    const fill=document.querySelector('#quizContainer .quiz95-time-fill');if(fill)fill.style.width=(quizSeconds/30*100)+'%';
+    if(quizSeconds<=0)quizAnswerV95(null,'Время вышло');
+}
+function quizStartClock(){
+    quizStopClock();if(!quizTimed||!quizActive||quizAnswerProcessing||quizPaused)return;
+    quizDeadline=Date.now()+quizSeconds*1000;quizClock=setInterval(quizUpdateClock,200);quizUpdateClock();
+}
+function quizButtonsV95(){
+    const start=document.getElementById('startQuizBtn'),skip=document.getElementById('skipQuestionBtn'),reset=document.getElementById('resetQuizStatsBtn');
+    if(start){start.disabled=quizActive;start.innerHTML=quizActive?'<i class="fas fa-spinner"></i> Идёт викторина…':'<i class="fas fa-play"></i> Начать викторину (12 вопросов)';}
+    if(skip)skip.style.display=quizActive&&!quizPaused&&!quizAnswerProcessing?'block':'none';
+    if(reset)reset.disabled=quizActive;
+    const toggle=document.getElementById('quiz95TimerToggle');if(toggle)toggle.disabled=quizActive;
+    for(const b of document.querySelectorAll('.quiz-tab'))b.setAttribute('aria-pressed',String(b.dataset.quiz===currentQuizType));
+}
+function quizIntroV95(){
+    const c=document.getElementById('quizContainer');if(!c)return;
+    c.innerHTML='<div class="quiz95-intro"><span>ПРОВЕРЬ СЕБЯ</span><h3>'+quizEscV95(quizCatNamesV95[currentQuizType])+'</h3><p>'+quizPoolV95(currentQuizType).length+' вопросов в этой теме. Новый раунд — случайные 12 вопросов и перемешанные ответы.</p></div>';
+    quizButtonsV95();
+}
+function quizAbortV95(){
+    quizStopClock();quizActive=false;quizPaused=false;quizAnswerProcessing=false;quizSettled=false;quizPractice=false;quizOwnerKey=null;currentQuestions=[];currentQuestion=0;quizScore=quizCorrect=quizWrong=quizSkipped=0;quizRoundResults=[];quizOptions=[];quizIntroV95();
+}
+function quizBeginV95(errors=null){
+    const owner=quizOwnerV95();if(!owner){showNotification('Сначала войдите в профиль.');return;}
+    const source=errors||quizPoolV95(currentQuizType);
+    if(!source.length){showNotification('В выбранной теме нет вопросов.');return;}
+    quizStopClock();quizOwnerKey=owner;quizPractice=!!errors;quizSettled=false;quizPaused=false;quizAnswerProcessing=false;
+    currentQuestions=shuffleArray([...source]).slice(0,12);currentQuestion=0;quizScore=quizCorrect=quizWrong=quizSkipped=0;quizRoundResults=[];quizOptions=[];quizSeconds=30;quizActive=true;
+    renderQuizQuestion();quizStartClock();
+}
+function quizPauseV95(){
+    if(!quizActive||quizPaused||quizAnswerProcessing)return;
+    if(quizTimed)quizSeconds=Math.max(1,Math.ceil((quizDeadline-Date.now())/1000));
+    quizStopClock();quizPaused=true;const c=document.getElementById('quizContainer');
+    if(c)c.innerHTML='<div class="quiz95-intro quiz95-pause"><span>ПАУЗА</span><h3>Викторина на паузе</h3><p>Ответы и время этого раунда сохранены.</p><button class="ios-button" data-quiz95-command="resume" type="button">Продолжить</button><button class="ios-button secondary" data-quiz95-command="abort" type="button">К темам</button></div>';
+    quizButtonsV95();
+}
+function quizFeedbackV95(result){
+    const q=result.question,detail=quizMetaV95.get(q)?.detail;
+    return '<aside class="quiz95-feedback '+(result.correct?'correct':'wrong')+'" role="status"><b>'+quizEscV95(result.correct?'✓ Верно!':result.reason||'Не совсем')+'</b><p>Правильный ответ: <strong>'+quizEscV95(q.a[q.correct])+'</strong></p>'+(detail?'<p>'+quizEscV95(detail.explain)+'</p><small>Источник: '+quizEscV95(detail.source)+'</small>':'')+'</aside>';
+}
+function quizSummaryV95(){
+    quizStopClock();
+    if(quizSettled)return;quizSettled=true;quizActive=false;quizPaused=false;quizAnswerProcessing=false;
+    // Normal rounds retain the v94 XP budget, statistics and achievements. New error reviews are practice-only.
+    if(!quizPractice&&quizOwnerKey===quizOwnerV95()){
+        if(quizScore>0){const grant=typeof window.kunXPBudget==='function'?window.kunXPBudget('quiz',quizScore):quizScore;if(grant>0)addXP(grant);}
+        if(!userData.quizStats)userData.quizStats={correct:0,wrong:0,totalXP:0};
+        userData.quizStats.totalXP=(userData.quizStats.totalXP||0)+quizScore;
+        saveUserData();updateQuizStats();checkAllAchievements();
     }
-
-    if (skipBtn) skipBtn.style.display = 'block';
-    const q = currentQuestions[currentQuestion];
-    const shuffledAnswers = shuffleArray(q.a.map((ans, i) => ({ text: ans, originalIndex: i })));
-    let h = `<div style="margin-bottom:20px;">
-        <div style="display:flex;justify-content:space-between;margin-bottom:12px;">
-            <span style="color:#8E8E93;">Вопрос ${currentQuestion + 1}/${currentQuestions.length}</span>
-            <span style="color:#B68B35;">Счёт: ${quizScore} XP</span>
-        </div>
-        <div style="font-weight:600;font-size:1.1rem;margin-bottom:16px;">${q.q}</div>
-        <div style="display:grid;gap:8px;">`;
-    shuffledAnswers.forEach(ans => {
-        h += `<button type="button" class="quiz-answer ios-button secondary" data-answer="${ans.originalIndex}" style="text-align:left;padding:14px;">${ans.text}</button>`;
-    });
-    h += '</div></div>';
-    container.innerHTML = h;
+    const c=document.getElementById('quizContainer');if(c){
+        const pct=currentQuestions.length?Math.round(quizCorrect/currentQuestions.length*100):0;
+        const errors=quizRoundResults.filter(r=>!r.correct);
+        c.innerHTML='<div class="quiz95-summary"><span>РЕЗУЛЬТАТ РАУНДА</span><h3>Викторина завершена!</h3><div class="quiz95-ring" style="--score:'+pct+'%"><div><strong>'+pct+'%</strong><small>Верных ответов</small></div></div><div class="quiz95-stats"><div><b>'+quizCorrect+'</b><small>Правильно</small></div><div><b>'+quizWrong+'</b><small>Ошибок</small></div><div><b>'+quizSkipped+'</b><small>Пропущено</small></div></div><p>'+(quizPractice?'Тренировка без начисления наград.':'Счёт раунда: '+quizScore+' XP (с учётом действующего дневного лимита)')+'</p>'+(errors.length?'<button type="button" class="ios-button" data-quiz95-command="retry">Повторить ошибки · '+errors.length+'</button>':'')+'</div>'+(errors.length?'<div class="quiz95-review"><h4>Разбор ошибок</h4>'+errors.map(r=>'<div class="quiz95-review-item"><b>'+quizEscV95(r.question.q)+'</b>'+quizFeedbackV95(r)+'</div>').join('')+'</div>':'');
+    }
+    quizButtonsV95();
 }
-
-// Делегированный обработчик: работает и после перерисовки вопроса.
-document.getElementById('quizContainer')?.addEventListener('click', (event) => {
-    const btn = event.target.closest('.quiz-answer');
-    if (!btn || !quizActive || btn.disabled || quizAnswerProcessing) return;
-    quizAnswerProcessing = true;
-    const answer = Number(btn.dataset.answer);
-    const q = currentQuestions[currentQuestion];
-    if (!q) return;
-
-    document.querySelectorAll('#quizContainer .quiz-answer').forEach(b => { b.disabled = true; });
-    const isCorrect = answer === q.correct;
-    if (!userData.quizStats) userData.quizStats = { correct: 0, wrong: 0, totalXP: 0 };
-
-    if (isCorrect) {
-        quizScore += q.xp;
-        quizCorrect++;
-        userData.quizStats.correct = (userData.quizStats.correct || 0) + 1;
-        if (typeof window.awardStars === 'function') {
-            userData.quizCorrectAnswers = (userData.quizCorrectAnswers || 0) + 1;
-            const day=window.kunLocalDay?.() || new Date().toISOString().slice(0,10);
-            const questionKey=encodeURIComponent(String(q.q).trim().normalize('NFC'));
-            window.awardStars(1, 'Правильный ответ в викторине', 'quiz:correct:'+day+':'+questionKey);
+function renderQuizQuestion(){
+    const c=document.getElementById('quizContainer');if(!c)return;
+    if(quizOwnerKey!==quizOwnerV95()){quizAbortV95();return;}
+    if(currentQuestion>=currentQuestions.length){quizSummaryV95();return;}
+    const q=currentQuestions[currentQuestion],result=quizRoundResults[currentQuestion];
+    const topic=quizCatNamesV95[quizMetaV95.get(q)?.cat]||quizCatNamesV95[currentQuizType];
+    if(!quizOptions.length)quizOptions=shuffleArray(q.a.map((text,originalIndex)=>({text,originalIndex})));
+    const progress=currentQuestions.map((_,i)=>'<i class="'+(i<quizRoundResults.length?(quizRoundResults[i].correct?'done':'miss'):i===currentQuestion?'current':'')+'"></i>').join('');
+    let h='<div class="quiz95-top"><div><small>'+(quizPractice?'ПОВТОРЕНИЕ ОШИБОК · БЕЗ НАГРАД':'РАУНД ВИКТОРИНЫ')+'</small><b>'+quizEscV95(topic)+'</b></div><span>Вопрос <strong>'+(currentQuestion+1)+'/'+currentQuestions.length+'</strong></span></div><div class="quiz95-progress" style="--total:'+currentQuestions.length+'">'+progress+'</div><div class="quiz95-time"><span>'+(quizTimed?'◷ <b id="quiz95Seconds">'+quizSeconds+' сек</b>':'✦ Без ограничения времени')+'</span>'+(!result?'<button type="button" data-quiz95-command="pause">Ⅱ Пауза</button>':'')+'</div>'+(quizTimed?'<div class="quiz95-time-track"><i class="quiz95-time-fill" style="width:'+secondsToPct(quizSeconds)+'%"></i></div>':'')+'<div class="quiz95-question"><small>ВОПРОС '+(currentQuestion+1)+'</small><h3>'+quizEscV95(q.q)+'</h3></div><div class="quiz95-answers">';
+    quizOptions.forEach((a,i)=>{const correct=result&&a.originalIndex===q.correct,wrong=result&&a.originalIndex===result.chosen&&!result.correct;
+        h+='<button type="button" class="quiz-answer quiz95-answer ios-button secondary'+(correct?' correct':wrong?' wrong':'')+'" data-answer="'+a.originalIndex+'" '+(result?'disabled':'')+'><span class="quiz95-letter">'+['А','Б','В','Г'][i]+'</span><span class="quiz95-answer-text">'+quizEscV95(a.text)+'</span><span>'+(correct?'✓':wrong?'×':'')+'</span></button>';});
+    c.innerHTML=h+'</div>'+(result?quizFeedbackV95(result)+'<button class="ios-button quiz95-next" data-quiz95-command="next" type="button">'+(currentQuestion+1===currentQuestions.length?'Посмотреть результат':'Следующий вопрос')+' ›</button>':'');
+    quizButtonsV95();
+}
+function secondsToPct(n){return Math.max(0,Math.min(100,n/30*100));}
+function quizApplyNormalV95(q,answer,isCorrect){
+    // v94 scoring/award rules deliberately unchanged; one invocation per normal-round question.
+    if(!userData.quizStats)userData.quizStats={correct:0,wrong:0,totalXP:0};
+    if(answer===null){userData.quizStreak=0;saveUserData();return;}
+    if(isCorrect){
+        quizScore+=q.xp;userData.quizStats.correct=(userData.quizStats.correct||0)+1;
+        if(typeof window.awardStars==='function'){
+            userData.quizCorrectAnswers=(userData.quizCorrectAnswers||0)+1;
+            const day=window.kunLocalDay?.()||new Date().toISOString().slice(0,10),questionKey=encodeURIComponent(String(q.q).trim().normalize('NFC'));
+            window.awardStars(1,'Правильный ответ в викторине','quiz:correct:'+day+':'+questionKey);
             window.kunRecordWeeklyQuiz?.(questionKey);
         }
-        userData.quizStreak = (userData.quizStreak || 0) + 1;
-        if (userData.quizStreak === 20) window.checkEasterEggs?.();
-        if (userData.quizStreak % 5 === 0) window.checkAllAchievements?.();
-        btn.style.background = '#1F8F55';
-        btn.style.color = '#FFFFFF';
-        showNotification(`✅ Правильно! +${q.xp} XP (Серия: ${userData.quizStreak})`);
-        if (userData.quizStreak >= 5 && userData.quizStreak % 5 === 0) {
-            setTimeout(() => showNotification('🌟 5 правильных подряд!'), 700);
-        }
-    } else {
-        quizWrong++;
-        userData.quizStats.wrong = (userData.quizStats.wrong || 0) + 1;
-        userData.quizStreak = 0;
-        btn.style.background = '#B3261E';
-        btn.style.color = '#FFFFFF';
-        const correctBtn = document.querySelector(`#quizContainer .quiz-answer[data-answer="${q.correct}"]`);
-        if (correctBtn) { correctBtn.style.background = '#1F8F55'; correctBtn.style.color = '#FFFFFF'; }
-        showNotification(`❌ Неправильно. Правильный ответ: ${q.a[q.correct]}`);
+        userData.quizStreak=(userData.quizStreak||0)+1;
+        if(userData.quizStreak===20)window.checkEasterEggs?.();
+        if(userData.quizStreak%5===0)window.checkAllAchievements?.();
+    }else{
+        userData.quizStats.wrong=(userData.quizStats.wrong||0)+1;userData.quizStreak=0;
     }
-    saveUserData();
-    updateQuizStats();
-    clearTimeout(quizAdvanceTimer);
-    quizAdvanceTimer = setTimeout(() => { currentQuestion++; renderQuizQuestion(); }, 650);
-});
-
-// Переключение тем сбрасывает незавершённый раунд и действительно меняет набор вопросов.
-document.querySelectorAll('.quiz-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-        const category = tab.dataset.quiz;
-        if (!category || !Array.isArray(QUIZ_QUESTIONS[category]) || !QUIZ_QUESTIONS[category].length) {
-            showNotification('Для этой темы пока нет вопросов.');
-            return;
-        }
-        currentQuizType = category;
-        clearTimeout(quizAdvanceTimer);
-        quizAnswerProcessing = false;
-        quizActive = false;
-        currentQuestions = [];
-        currentQuestion = 0;
-        quizScore = 0;
-        quizCorrect = 0;
-        quizWrong = 0;
-        quizSkipped = 0;
-        document.querySelectorAll('.quiz-tab').forEach(t => {
-            const active = t === tab;
-            t.classList.toggle('active', active);
-            t.style.background = active ? '#B68B35' : '#F2F2F7';
-            t.style.color = active ? '#FFFFFF' : '#1C1C1E';
-        });
-        const startBtn = document.getElementById('startQuizBtn');
-        if (startBtn) startBtn.innerHTML = '<i class="fas fa-play"></i> Начать викторину (12 вопросов)';
-        const skipBtn = document.getElementById('skipQuestionBtn');
-        if (skipBtn) skipBtn.style.display = 'none';
-        const container = document.getElementById('quizContainer');
-        if (container) container.innerHTML = `<div style="text-align:center;padding:40px;color:#8E8E93;"><i class="fas fa-lightbulb"></i> Тема выбрана: ${tab.textContent.trim()}<br><small style="display:block;margin-top:10px;">🎲 ${QUIZ_QUESTIONS[category].length} вопросов в этой теме. Нажмите «Начать викторину».</small></div>`;
-    });
-});
-
-document.getElementById('startQuizBtn')?.addEventListener('click', () => {
-    const allQuestions = QUIZ_QUESTIONS[currentQuizType];
-    if (!Array.isArray(allQuestions) || allQuestions.length === 0) {
-        showNotification('В выбранной теме нет вопросов.');
-        return;
-    }
-    clearTimeout(quizAdvanceTimer);
-    quizAnswerProcessing = false;
-    currentQuestions = shuffleArray([...allQuestions]).slice(0, Math.min(12, allQuestions.length));
-    currentQuestion = 0;
-    quizScore = 0;
-    quizActive = true;
-    quizCorrect = 0;
-    quizWrong = 0;
-    quizSkipped = 0;
-    const startBtn = document.getElementById('startQuizBtn');
-    if (startBtn) startBtn.innerHTML = '<i class="fas fa-spinner"></i> Идёт викторина...';
-    renderQuizQuestion();
-});
-
-document.getElementById('skipQuestionBtn')?.addEventListener('click', () => {
-    if (!quizActive || quizAnswerProcessing || !currentQuestions[currentQuestion]) return;
-    quizAnswerProcessing = true;
-    const q = currentQuestions[currentQuestion];
-    quizSkipped++;
-    userData.quizStreak = 0;
-    document.querySelectorAll('#quizContainer .quiz-answer').forEach(b => { b.disabled = true; });
-    showNotification(`⏭️ Пропущено. Правильный ответ: ${q.a[q.correct]}`);
-    clearTimeout(quizAdvanceTimer);
-    quizAdvanceTimer = setTimeout(() => { currentQuestion++; renderQuizQuestion(); }, 250);
-});
-
-document.getElementById('resetQuizStatsBtn')?.addEventListener('click', () => {
-    if (confirm('Сбросить всю статистику викторины?')) {
-        userData.quizStats = { correct: 0, wrong: 0, totalXP: 0 };
-        userData.quizStreak = 0;
-        userData.quizCorrectAnswers = 0;
-        saveUserData();
-        updateQuizStats();
-        showNotification('📊 Статистика викторины сброшена');
+    saveUserData();updateQuizStats();
+}
+function quizAnswerV95(answer,reason=''){
+    if(!quizActive||quizPaused||quizAnswerProcessing||quizOwnerKey!==quizOwnerV95())return false;
+    const q=currentQuestions[currentQuestion];if(!q||quizRoundResults[currentQuestion])return false;
+    if(answer!==null&&(!Number.isInteger(answer)||answer<0||answer>=q.a.length))return false;
+    quizAnswerProcessing=true;quizStopClock();
+    const correct=answer!==null&&answer===q.correct;
+    if(answer===null)quizSkipped++;else if(correct)quizCorrect++;else quizWrong++;
+    quizRoundResults.push({question:q,chosen:answer,correct,reason});
+    if(!quizPractice)quizApplyNormalV95(q,answer,correct);
+    renderQuizQuestion();return true;
+}
+function quizNextV95(){
+    if(!quizActive||!quizAnswerProcessing||!quizRoundResults[currentQuestion]||quizOwnerKey!==quizOwnerV95())return;
+    currentQuestion++;quizAnswerProcessing=false;quizOptions=[];quizSeconds=30;renderQuizQuestion();quizStartClock();
+}
+const quizContainerV95=document.getElementById('quizContainer');
+quizContainerV95?.addEventListener('click',event=>{
+    const btn=event.target.closest?.('.quiz-answer');if(btn&&!btn.disabled){quizAnswerV95(Number(btn.dataset.answer));return;}
+    const action=event.target.closest?.('[data-quiz95-command]')?.dataset.quiz95Command;
+    if(action==='next')quizNextV95();
+    else if(action==='pause')quizPauseV95();
+    else if(action==='resume'&&quizActive&&quizPaused&&quizOwnerV95()===quizOwnerKey){quizPaused=false;renderQuizQuestion();quizStartClock();}
+    else if(action==='abort'){quizAbortV95();}
+    else if(action==='retry'&&quizSettled&&quizOwnerKey===quizOwnerV95()){
+        const errors=[...new Set(quizRoundResults.filter(r=>!r.correct).map(r=>r.question))];
+        if(errors.length)quizBeginV95(errors);
     }
 });
-
-setTimeout(updateQuizStats, 300);
+const topicHostV95=document.querySelector('.kun-quiz-topics');
+if(topicHostV95&&!topicHostV95.querySelector('[data-quiz="mixed"]')){
+    const mixed=document.createElement('button');mixed.className='quiz-tab quiz95-mixed';mixed.type='button';mixed.dataset.quiz='mixed';mixed.textContent='✦ Все темы';topicHostV95.append(mixed);
+}
+for(const tab of document.querySelectorAll('.quiz-tab'))tab.addEventListener('click',()=>{
+    const cat=tab.dataset.quiz;if(!quizPoolV95(cat).length)return;
+    currentQuizType=cat;quizAbortV95();
+    for(const t of document.querySelectorAll('.quiz-tab')){const active=t===tab;t.classList.toggle('active',active);t.setAttribute('aria-pressed',String(active));}
+});
+if(quizContainerV95&&!document.getElementById('quiz95TimerToggle')){
+    const timerSettings=document.createElement('label');timerSettings.className='quiz95-timer-setting';
+    timerSettings.innerHTML='<span><b>Таймер на вопрос</b><small>30 секунд · можно поставить на паузу</small></span><input type="checkbox" id="quiz95TimerToggle">';
+    quizContainerV95.before(timerSettings);timerSettings.querySelector('input').addEventListener('change',e=>{quizTimed=e.target.checked;});
+}
+document.getElementById('startQuizBtn')?.addEventListener('click',()=>{if(!quizActive)quizBeginV95();});
+document.getElementById('skipQuestionBtn')?.addEventListener('click',()=>quizAnswerV95(null,'Вопрос пропущен'));
+document.getElementById('resetQuizStatsBtn')?.addEventListener('click',()=>{
+    if(!quizActive&&quizOwnerV95()&&confirm('Сбросить всю статистику викторины?')){
+        userData.quizStats={correct:0,wrong:0,totalXP:0};userData.quizStreak=0;userData.quizCorrectAnswers=0;saveUserData();updateQuizStats();showNotification('📊 Статистика викторины сброшена');
+    }
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&quizActive&&!quizAnswerProcessing)quizPauseV95();});
+const quizModuleV95=document.getElementById('module-quiz');
+if(quizModuleV95&&typeof MutationObserver==='function')new MutationObserver(()=>{if(!quizVisibleV95()&&quizActive&&!quizAnswerProcessing)quizPauseV95();}).observe(quizModuleV95,{attributes:true,attributeFilter:['class']});
+window.addEventListener('kun:entry-ready',()=>{if(quizOwnerKey!==quizOwnerV95())quizAbortV95();updateQuizStats();});
+setTimeout(()=>{if(!quizActive&&!quizSettled)quizIntroV95();updateQuizStats();},300);
