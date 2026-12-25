@@ -44,6 +44,7 @@
         // Date-sensitive tasks must wait for this account's progress to load.
         window.__kunEntryReady = false;
         window.__kunEntryUid = undefined;
+        window.kunSecretArt?.reset();
         // Save under the departing profile, even if Firebase has already
         // notified us that a different account is signed in.
         if (activeProfile || offlineGuest) saveProfileBackup(activeProfile);

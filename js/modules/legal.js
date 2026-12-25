@@ -29,6 +29,8 @@
         if (!guest) await window.leaveKhatmGroups(u.uid);
         const batch = db.batch();
         batch.delete(db.collection('users').doc(u.uid));
+        batch.delete(db.collection('kun_secret_art_access_v1').doc(u.uid));
+        window.kunSecretArt?.reset();
         if (!guest) batch.delete(db.collection('leaderboard').doc(u.uid));
         await batch.commit();
       }

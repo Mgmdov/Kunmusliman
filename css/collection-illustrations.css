@@ -32,3 +32,21 @@
 .chest-card:has(.collection-illustration.is-ready) .chest-card-rarity-badge{color:var(--collection-rim);}
 body:not(.theme-dark) #collectionGrid :is(.chest-collection-sort,.chest-collection-current-filter,.chest-stat-label){color:#5d4c38;}
 body:not(.theme-dark) #collectionGrid :is(.chest-stat-num,.chest-group-header){color:#694926!important;}
+
+/* Private cards: give the recovered original art most of the card face. */
+.chest-card:has(.kun-private-art.is-ready) .chest-card-art,
+#collectionGrid .chest-card-mini:has(.kun-private-art.is-ready) .chest-card-art{
+  top:12%;bottom:21%;height:auto;min-height:0;left:6px;right:6px;opacity:1;
+  mask-image:linear-gradient(to bottom,#000 0%,#000 82%,transparent 100%);
+  filter:none;
+}
+.chest-card:has(.kun-private-art.is-ready) .chest-card-medallion,
+.chest-card-mini:has(.kun-private-art.is-ready) .chest-card-medallion{display:none}
+#collectionGrid .chest-card-mini:has(.kun-private-art.is-ready) .chest-card-arabic{
+  position:absolute;left:8px;right:8px;bottom:21%;min-height:0;font-size:clamp(20px,5vw,26px);
+  padding:0;line-height:1.2;z-index:3;text-shadow:0 2px 6px #000,0 1px 14px #000;color:#fff4d4;
+}
+.chest-card:has(.kun-private-art.is-ready) .chest-card-arabic{
+  position:absolute;left:12px;right:12px;bottom:22%;padding:0;z-index:3;color:#fff4d4;
+  text-shadow:0 2px 6px #000,0 1px 14px #000;
+}
