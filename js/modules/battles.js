@@ -20,6 +20,7 @@ function setProphetStoryTab(tabName) {
         const active = t.dataset.prophetTab === tabName;
         t.classList.toggle('active', active);
         t.setAttribute('aria-selected', active ? 'true' : 'false');
+        t.tabIndex = active ? 0 : -1;
     });
     Object.entries(prophetStorySections).forEach(([key, id]) => {
         const section = document.getElementById(id);
@@ -27,21 +28,39 @@ function setProphetStoryTab(tabName) {
     });
     updateProphetStoryReadButton();
 }
-prophetStoryTabs.forEach(tab => tab.addEventListener('click', () => setProphetStoryTab(tab.dataset.prophetTab)));
+prophetStoryTabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => setProphetStoryTab(tab.dataset.prophetTab));
+    tab.addEventListener('keydown', event => {
+        if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key)) return;
+        event.preventDefault();
+        const rtl = document.documentElement?.dir === 'rtl';
+        const delta = event.key === 'ArrowUp' ? -2 : event.key === 'ArrowDown' ? 2 :
+            event.key === 'ArrowLeft' ? (rtl ? 1 : -1) : (rtl ? -1 : 1);
+        const target = event.key === 'Home' ? 0 : event.key === 'End' ? prophetStoryTabs.length - 1 :
+            (index + delta + prophetStoryTabs.length) % prophetStoryTabs.length;
+        const next = prophetStoryTabs[target];
+        setProphetStoryTab(next.dataset.prophetTab);
+        next.focus?.();
+    });
+});
 
 function updateProphetStoryReadButton() {
     const progress = userData.readEducationalStories || [];
     prophetStoryTabs.forEach(tab => {
         const read = alreadyReadProphetChapter(tab.dataset.prophetTab, progress);
         tab.classList.toggle('prophet-chapter-read', read);
-        if (!tab.dataset.chapterLabel && tab.textContent) tab.dataset.chapterLabel = tab.textContent.trim();
-        if (tab.dataset.chapterLabel) tab.textContent = tab.dataset.chapterLabel + (read ? ' ✓' : '');
+        const check = tab.querySelector?.('.kun-sira-read');
+        if (check) check.hidden = !read;
     });
+    const total = Object.keys(prophetStorySections).length;
+    const done = Object.keys(prophetStorySections).filter(key => alreadyReadProphetChapter(key, progress)).length;
+    const count = document.getElementById('prophetStoryProgress');
+    if (count) count.textContent = done + ' / ' + total;
+    const meter = document.getElementById('prophetStoryMeter');
+    if (meter) { meter.max = total; meter.value = done; }
     const button = document.getElementById('markProphetStoryRead');
     if (!button) return;
     const isRead = alreadyReadProphetChapter(activeProphetStoryTab, progress);
-    const total = Object.keys(prophetStorySections).length;
-    const done = Object.keys(prophetStorySections).filter(key => alreadyReadProphetChapter(key, progress)).length;
     button.classList.toggle('prophet-story-read', isRead);
     button.classList.toggle('secondary', !isRead);
     button.classList.toggle('success', isRead);
@@ -181,8 +200,7 @@ document.getElementById('markBattleReadBtn')?.addEventListener('click', () => {
     if (!userData.battlesRead.includes(currentBattle)) {
         userData.battlesRead.push(currentBattle);
         
-        // Восстанавливаем пропущенную карточку старого прохождения без повторной награды.
-        unlockCardIfNotHave(`battle_${currentBattle}`);
+        // История начисляет только собственный XP и звёзды. Карточка выдаётся в Армии.
 
         addXP(150);
         if (typeof window.awardStars === 'function') window.awardStars(3, 'Изучение исторического события', 'battle:'+currentBattle);

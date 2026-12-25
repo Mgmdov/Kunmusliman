@@ -1,8 +1,8 @@
 (function(){
   'use strict';
   const uidPattern=/^[A-Za-z0-9_-]{20,128}$/;
-  const cardPattern=/^(?!ee_)[A-Za-z0-9_-]{1,60}$/;
-  const lockedCards=new Set(['p24','muhammad','prophet_story']);
+  const cardPattern=/^(?!(?:ee_|battle_))[A-Za-z0-9_-]{1,60}$/;
+  const lockedCards=new Set(['p24','muhammad','prophet_story','ch36','ch38','ch39','ch43']);
   const authUser=()=>window._auth?.currentUser;
   const validUser=()=>{const u=authUser();return u&&!u.isAnonymous&&u.uid===window._currentUser?.uid?u:null;};
   const get=(col,id)=>window._db.collection(col).doc(id);
@@ -42,7 +42,7 @@
   }
   function listCards(){
     const all=(typeof window.getAllCollectionCards==='function'?window.getAllCollectionCards():window.ALL_COLLECTION_CARDS)||[];
-    return all.filter(c=>c&&!c.secret&&!lockedCards.has(c.id)&&cardPattern.test(c.id)).map(c=>({
+    return all.filter(c=>c&&!c.secret&&!lockedCards.has(c.id)&&!window.kunIsArmyExclusiveCard?.(c.id)&&cardPattern.test(c.id)).map(c=>({
       id:c.id,name:String(c.name||'Карточка'),title:String(c.title||''),rarity:String(c.rarity||''),card:c
     })).sort((a,b)=>a.name.localeCompare(b.name,'ru'));
   }

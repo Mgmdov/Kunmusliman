@@ -19,8 +19,9 @@ test('knowledge and progress split history, faith, achievements and army without
  assert.ok(!rewards.includes("openModule('stars')"));
  assert.match(knowledge,/Основы и обучение[\s\S]*Викторина[\s\S]*<h3[^>]*>История<\/h3>[\s\S]*Жизнь Пророка/);
 });
-test('tasbih lives in the zikr header; calendar in prayer; tutorials and backup in settings',()=>{
- assert.match(html,/id="navTasbihBtn"[^>]*onclick="openModule\('tasbih'\)"/);
+test('tasbih lives in the zikr mode controls; calendar in prayer; tutorials and backup in settings',()=>{
+ assert.doesNotMatch(html,/id="navTasbihBtn"/);
+ const zikr=fs.readFileSync('js/modules/zikr.js','utf8');assert.match(zikr,/data-zikr-counter[^>]*>[\s\S]*?Счётчик/);assert.match(zikr,/openModule\('tasbih'\)/);
  const prayer=screen('prayer','juma'),settings=html.slice(html.indexOf('id="module-settings"'));
  assert.match(prayer,/openIslamicCalendar\(\)/);for(const f of ['openKunmuslimanTutorial','openSettingsData','openPrayerBackgroundSettings'])assert.ok(settings.includes(f+'('),f);
 });
