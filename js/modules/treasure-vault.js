@@ -13,24 +13,28 @@
 
   // ===== v51: три сундука с картинками, «Что внутри», награды: звёзды, карточки, воины, прокруты =====
   var CHESTS=[
-    {id:'gold',name:'Золотой сундук',img:'images/chests/gold.jpg',need:6,period:'day',sub:'Награда за 2 задания дня',stars:[5,5],units:25,spins:0,cards:[{n:1,w:{common:75,rare:25}}],tag:'ЕЖЕДНЕВНЫЙ'},
-    {id:'emerald',name:'Изумрудный сундук',img:'images/chests/emerald.jpg',need:17,period:'day',sub:'Награда за все задания дня',stars:[10,10],units:100,spins:0,cards:[{n:1,w:{rare:65,epic:30,legendary:5}}],tag:'ЕЖЕДНЕВНЫЙ'},
-    {id:'sapphire',name:'Сапфировый сундук',img:'images/chests/sapphire.jpg',need:7,period:'week',sub:'Награда за 7 полностью выполненных дней',stars:[25,25],units:500,spins:1,cards:[{n:1,w:{epic:80,legendary:18,mythic:2},g:'эпическая или выше'},{n:1,w:{rare:65,epic:30,legendary:5}}],tag:'НЕДЕЛЬНЫЙ'}
+    {id:'gold',name:'Золотой сундук',img:'images/chests/gold.jpg',need:6,period:'day',sub:'Награда за 2 задания дня',stars:[5,5],units:5,spins:0,cards:[],tag:'ЕЖЕДНЕВНЫЙ'},
+    {id:'emerald',name:'Изумрудный сундук',img:'images/chests/emerald.jpg',need:17,period:'day',sub:'Награда за все задания дня',stars:[10,10],units:10,spins:0,cards:[],tag:'ЕЖЕДНЕВНЫЙ'},
+    {id:'sapphire',name:'Сапфировый сундук',img:'images/chests/sapphire.jpg',need:7,period:'week',sub:'Награда за 7 разных полностью выполненных дней',stars:[25,25],units:50,spins:1,cards:[],tag:'НЕДЕЛЬНЫЙ'}
   ];
   var RN={common:'Обычная',rare:'Редкая',epic:'Эпическая',legendary:'Легендарная',mythic:'Мифическая'},RC={common:'#9ca3af',rare:'#60a5fa',epic:'#a78bfa',legendary:'#f4c542',mythic:'#e879f9'};
   function rint(a,b){return a+Math.floor(Math.random()*(b-a+1));}
   function pickRarity(w){var t=0,k;for(k in w)t+=w[k];var r=Math.random()*t;for(k in w){r-=w[k];if(r<=0)return k;}return Object.keys(w)[0];}
   function pickCardR(rar){var all=window.CHEST_CARDS||[];var pool=all.filter(function(c){return (c.rarity||'common')===rar;});if(!pool.length)pool=all;return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;}
-  function chestState(c){var s=state();if(c.period==='week')return {have:s.weekDays||0,need:c.need,claimed:!!s.weeklyClaimed,unit:'дн'};return {have:s.stars,need:c.need,claimed:!!s.claimed[c.id],unit:'⭐'};}
+  function chestState(c){var s=state();if(c.period==='week')return {have:s.weekDays||0,need:c.need,claimed:false,unit:'дн'};return {have:s.stars,need:c.need,claimed:!!s.claimed[c.id],unit:'⭐'};}
   function sellPrice(r){return (window.DUPLICATE_PRICES||{common:5,rare:15,epic:40,legendary:100,mythic:250})[r]||5;}
   function grant(c){
+    if(!window.__kunEntryReady||window.__kunEntryUid!==window._currentUser?.uid)return;
     sync();updateWeekly();var st=chestState(c);if(!st||st.claimed||st.have<st.need)return;var s=state();
     var stars=rint(c.stars[0],c.stars[1]),cards=[];
     c.cards.forEach(function(slot){for(var n=0;n<slot.n;n++){var card=pickCardR(pickRarity(slot.w));if(card){var had=!!((window.getUserChestCards?window.getUserChestCards():{})[card.id]);ownedCard(card);cards.push({card:card,dup:had});}}});
-    if(c.period==='week')s.weeklyClaimed=true;else s.claimed[c.id]=true;
-    var key='treasure-chest:'+c.id+':'+(c.period==='week'?s.weekStart:dateKey());
-    if(typeof window.awardStars==='function')window.awardStars(stars,'Награда: '+c.name,key);
-    if(c.units&&typeof window.addArmyUnits==='function')window.addArmyUnits(c.units);
+    var key='treasure-chest:'+c.id+':'+(c.period==='week'?s.cycleId:dateKey());
+    if(c.period==='week'){s.cycleCount=0;s.weekDays=0;s.cycleId='';s.weeklyClaimed=false;}else s.claimed[c.id]=true;
+    // Persist the consumed claim before dispatching its reward.
+    save();
+    if(window.userData.starRewardClaims?.includes(key)){render();return;}
+    if(typeof window.awardStars==='function'&&window.awardStars(stars,'Награда: '+c.name,key)===false){render();return;}
+    if(c.units&&typeof window.addArmyUnits==='function')window.addArmyUnits(c.units,key);
     if(c.spins){try{window.fathAddBonusSpins?.(c.spins);}catch(e){}}
     save();render();
     cards.forEach(function(x){window.kunMythicGrant?.(x.card.id);});
@@ -44,11 +48,11 @@
   function previewHtml(c){
     var st=chestState(c),ready=st.have>=st.need&&!st.claimed;
     var h='<div class="tv-pv"><div class="tv-pv-img" style="background-image:url('+c.img+')"></div><span class="tv-kicker">'+c.tag+'</span><h2>'+c.name+'</h2><p class="tv-pv-sub">'+c.sub+'</p><div class="tv-pv-prog"><span style="width:'+Math.min(100,st.have*100/st.need)+'%"></span></div><small>'+Math.min(st.have,st.need)+' / '+st.need+' '+st.unit+'</small><div class="tv-pv-list">';
-    h+='<div class="tv-pv-row"><i>⭐</i><span>Звёзды</span><b>'+c.stars[0]+'–'+c.stars[1]+'</b></div>';
+    h+='<div class="tv-pv-row"><i>⭐</i><span>Звёзды</span><b>'+(c.stars[0]===c.stars[1]?c.stars[0]:c.stars[0]+'–'+c.stars[1])+'</b></div>';
     if(c.units)h+='<div class="tv-pv-row"><i>⚔️</i><span>Воины для Армии</span><b>+'+c.units+'</b></div>';
     if(c.spins)h+='<div class="tv-pv-row"><i>🎡</i><span>Бесплатные прокруты колеса</span><b>+'+c.spins+'</b></div>';
     c.cards.forEach(function(slot,i){h+='<div class="tv-pv-row col"><div class="tv-pv-rh"><i>🎴</i><span>Карточка'+(c.cards.length>1?' №'+(i+1):'')+(slot.g?' · гарантия: '+slot.g:'')+'</span></div><div class="tv-pv-odds">'+fmtW(slot.w).map(function(o){return '<em style="--c:'+RC[o.r]+'"><u style="width:'+o.p+'%"></u><b>'+RN[o.r]+' '+o.p+'%</b></em>';}).join('')+'</div></div>';});
-    h+='</div><p class="tv-pv-note">Повторная карточка — это дубликат: его можно продать в «Коллекции → Дубли» за звёзды.</p><div class="tv-pv-btns"><button type="button" class="tv-pv-close">Закрыть</button><button type="button" class="tv-pv-open" '+(ready?'':'disabled')+'>'+(st.claimed?'Получено':ready?'Открыть сундук':'Ещё не доступен')+'</button></div></div>';
+    h+='</div><div class="tv-pv-btns"><button type="button" class="tv-pv-close">Закрыть</button><button type="button" class="tv-pv-open" '+(ready?'':'disabled')+'>'+(st.claimed?'Получено':ready?'Открыть сундук':'Ещё не доступен')+'</button></div></div>';
     return h;
   }
   window.previewTreasureChest=function(id){
@@ -60,7 +64,7 @@
   function showReward(c,res){
     var ov=document.createElement('div');ov.className='tv-reward-overlay';
     var cardsH=res.cards.map(function(x,i){var r=x.card.rarity||'common';return '<div class="tv-rc" style="--c:'+RC[r]+';animation-delay:'+(0.25+i*0.35)+'s"><small>'+RN[r].toUpperCase()+'</small><b>'+(x.card.name||x.card.title||'Карточка')+'</b><span>'+(x.dup?'Дубль · продать за '+sellPrice(r)+' ★':'НОВАЯ КАРТОЧКА')+'</span></div>';}).join('');
-    ov.innerHTML='<div class="tv-reward-box"><div class="tv-pv-img small" style="background-image:url('+c.img+')"></div><div class="tv-reward-kicker">СОКРОВИЩНИЦА</div><h2>'+c.name+' открыт!</h2><div class="tv-rc-row">'+cardsH+'</div><div class="tv-gets"><span>⭐ +'+res.stars+'</span>'+(c.units?'<span>⚔️ +'+c.units+' воинов</span>':'')+(c.spins?'<span>🎡 +'+c.spins+' прокр.</span>':'')+'</div><button type="button">Продолжить</button></div>';
+    ov.innerHTML='<div class="tv-reward-box"><div class="tv-pv-img small" style="background-image:url('+c.img+')"></div><div class="tv-reward-kicker">СОКРОВИЩНИЦА</div><h2>'+c.name+' открыт!</h2>'+(cardsH?'<div class="tv-rc-row">'+cardsH+'</div>':'')+'<div class="tv-gets"><span>⭐ +'+res.stars+'</span>'+(c.units?'<span>⚔️ +'+c.units+' воинов</span>':'')+(c.spins?'<span>🎡 +'+c.spins+' прокр.</span>':'')+'</div><button type="button">Продолжить</button></div>';
     document.body.appendChild(ov);ov.querySelector('button').onclick=function(){ov.remove();};ov.onclick=function(e){if(e.target===ov)ov.remove();};
   }
   window.renderTreasureVault=function(){
@@ -72,7 +76,7 @@
       html+='<button type="button" class="tv-chest v51 '+(ready?'unlocked ':'locked ')+(st.claimed?'claimed':'')+'" onclick="window.previewTreasureChest(\''+c.id+'\')"><span class="tv-chest-art img" style="background-image:url('+c.img+')">'+(st.claimed?'<i class="tv-ok">✓</i>':ready?'<i class="tv-glow">!</i>':'<i class="tv-lock">🔒</i>')+'</span><small class="tv-tag">'+c.tag+'</small><b>'+c.name+'</b><em>'+(st.claimed?'Получено':ready?'Открыть':Math.min(st.have,st.need)+'/'+st.need+' '+st.unit)+'</em></button>';});
     html+='</div><div class="tv-progress-head"><span>Путь к изумрудному сундуку</span><b>'+Math.min(s.stars,total)+' / '+total+' ⭐</b></div><div class="tv-progress"><span style="width:'+pct+'%"></span></div><div class="tv-quest-title">Задания на сегодня <small>Обновление каждый день</small></div><div class="tv-quests">';
     QUESTS.forEach(function(q){var done=!!s.done[q.id];html+='<button type="button" class="tv-quest '+(done?'is-done':'')+'" data-tv-module="'+(q.module||'')+'" '+(done?'disabled':'')+'><span class="tv-quest-icon">'+q.icon+'</span><span class="tv-quest-copy"><b>'+q.title+'</b><small>'+q.desc+'</small></span><strong>+'+q.stars+' ⭐</strong><i>'+(done?'✓':'›')+'</i></button>';});
-    html+='</div><div class="tv-weekly"><div><span>🔥 Недельная серия → Сапфировый сундук</span><b>'+(s.weekDays||0)+' / 7 дней</b></div><div class="tv-week-progress"><span style="width:'+Math.min(100,(s.weekDays||0)/7*100)+'%"></span></div><p>'+(s.weeklyClaimed?'Недельный сундук получен':s.weekDays>=7?'Сундук доступен — нажми на него выше':'Выполняй хотя бы одно задание каждый день. За 7 дней — сапфировый сундук с редкими наградами.')+'</p></div><div class="tv-footnote">Звёзды Сокровищницы — отдельный ежедневный прогресс. Они не заменяют звёзды профиля и не оценивают духовную ценность поклонения.</div></div>';
+    html+='</div><div class="tv-weekly"><div><span>Семь выполненных дней → Сапфировый сундук</span><b>'+(s.weekDays||0)+' / 7 дней</b></div><div class="tv-week-progress"><span style="width:'+Math.min(100,(s.weekDays||0)/7*100)+'%"></span></div><p>'+(s.weekDays>=7?'Сундук доступен — нажми на него выше':'Выполняй все задания в 7 разных днях. Пропуски не сжигают прогресс; после открытия начинается новый цикл.')+'</p></div><div class="tv-footnote">Звёзды Сокровищницы — отдельный ежедневный прогресс. Они не заменяют звёзды профиля и не оценивают духовную ценность поклонения.</div></div>';
     return html;
   };
   window.claimTreasureChest=function(id){var c=CHESTS.find(function(x){return x.id===id;});if(c)grant(c);};
@@ -83,16 +87,27 @@
   function state(){if(!window.userData)return null;var s=window.userData[KEY];if(!s||typeof s!=='object')s=window.userData[KEY]={day:'',stars:0,done:{},claimed:{},dailyZikr:0,weekStart:'',weekDays:0,lastActiveDay:'',weeklyClaimed:false,fragments:{}};var today=dateKey();if(s.day!==today){s.day=today;s.stars=0;s.done={};s.claimed={};s.dailyZikr=0;}return s;}
   function save(){if(typeof window.saveData==='function')window.saveData();}
   function salawatToday(){var u=window.userData;return u?.lastSalawatDate===dateKey()?Math.max(0,Number(u.dailySalawat)||0):0;}
-  function sync(){var s=state();if(!s)return;var done=s.done||{};if(window.isDailyTaskCompleted){['quran','azkar','zikr'].forEach(function(k){var q=QUESTS.find(function(x){return x.id===k;});if(window.isDailyTaskCompleted(q.source))mark(k);});}if(salawatToday()>=100)mark('salawat');if(done.quran&&done.azkar&&done.zikr&&done.salawat)mark('daily');}
-  function mark(id){var s=state();if(!s||s.done[id])return;var q=QUESTS.find(function(x){return x.id===id;});if(!q)return;s.done[id]=true;s.stars=(s.stars||0)+q.stars;save();}
+  function sync(){var s=state();if(!s)return;var done=s.done||{};if(window.userData?.streakData?.lastDate===dateKey()&&window.isDailyTaskCompleted){['quran','azkar','zikr'].forEach(function(k){var q=QUESTS.find(function(x){return x.id===k;});if(window.isDailyTaskCompleted(q.source))mark(k);});}if(salawatToday()>=100)mark('salawat');if(done.quran&&done.azkar&&done.zikr&&done.salawat)mark('daily');}
+  function mark(id){if(!window.__kunEntryReady||window.__kunEntryUid!==window._currentUser?.uid)return;var s=state();if(!s||s.done[id])return;var q=QUESTS.find(function(x){return x.id===id;});if(!q)return;s.done[id]=true;s.stars=(s.stars||0)+q.stars;window.kunArmyAwardTask?.(id,dateKey());save();}
+  // Seven distinct fully completed days, not a calendar week. Keep an earned chest ready.
   function updateWeekly(){
-    var s=state();if(!s)return;var today=dateKey();var d=new Date();var monday=new Date(d);monday.setDate(d.getDate()-((d.getDay()+6)%7));
-    var wk=monday.getFullYear()+'-'+String(monday.getMonth()+1).padStart(2,'0')+'-'+String(monday.getDate()).padStart(2,'0');
-    if(s.weekStart!==wk){s.weekStart=wk;s.weekDays=0;s.weeklyClaimed=false;s.lastActiveDay='';s.completedDays={};s.legacyWeeklyReady=false;}
-    if(!s.completedDays||typeof s.completedDays!=='object'){s.legacyWeeklyReady=Number(s.weekDays)>=7;s.completedDays={};}
-    if(s.done?.daily && !s.completedDays[today]){s.completedDays[today]=true;s.lastActiveDay=today;}
-    var days=s.legacyWeeklyReady?7:Math.min(7,Object.keys(s.completedDays).filter(key=>key>=wk&&key<=today&&s.completedDays[key]===true).length);
-    if(s.weekDays!==days){s.weekDays=days;save();}
+    var s=state();if(!s)return;var today=dateKey(),changed=false;
+    if(s.cycleVersion!==2){
+      var oldDays=Object.keys(s.completedDays||{}).filter(k=>s.completedDays[k]===true&&k<=today).sort();
+      var oldLast=oldDays[oldDays.length-1]||s.lastActiveDay||'';
+      s.cycleCount=(s.weeklyClaimed||window.userData.starRewardClaims?.includes('treasure-chest:sapphire:'+s.weekStart))?0:Math.min(7,Math.max(0,Number(s.weekDays)||0,oldDays.length));
+      s.cycleLastDay=oldLast||(s.weeklyClaimed?s.weekStart||'':'');
+      s.cycleId=s.cycleCount?'legacy-'+(s.weekStart||oldDays[0]||today):'';
+      s.cycleVersion=2;s.weeklyClaimed=false;changed=true;
+    }
+    if(s.done?.daily&&today>(s.cycleLastDay||'')&&s.cycleCount<7){
+      if(!s.cycleId)s.cycleId=today;
+      s.cycleCount=Math.min(7,(Number(s.cycleCount)||0)+1);s.cycleLastDay=today;changed=true;
+    }
+    // A ready chest does not accumulate extra days or count the day of its claim twice.
+    if(s.done?.daily&&s.cycleCount>=7&&today>(s.cycleLastDay||'')){s.cycleLastDay=today;changed=true;}
+    if(s.weekDays!==s.cycleCount){s.weekDays=s.cycleCount;changed=true;}
+    if(changed)save();
   }
   function ownedCard(card){var cards=window.getUserChestCards?window.getUserChestCards():(window.userData.chestCards||(window.userData.chestCards={}));if(!cards[card.id])cards[card.id]={firstOpened:Date.now(),count:1};else{cards[card.id].count=(cards[card.id].count||1)+1;var s=state();s.fragments[card.id]=(s.fragments[card.id]||0)+1;}return cards;}
   function render(){var el=document.getElementById('treasureVaultContent');if(el)el.innerHTML=window.renderTreasureVault();}

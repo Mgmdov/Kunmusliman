@@ -74,7 +74,7 @@ test('the free wooden chest still spends no stars and is marked opened',()=>{
   assert.deepEqual(f.calls,[1,1]);f.run(2100);assert.match(f.stage.innerHTML,/Аль-Каусар/);
 });
 
-test('treasure vault hands off only the awarded result, including both weekly cards',()=>{
+test('treasure vault animates earned chests without awarding collection cards',()=>{
   let actors=[], animations=[], awards=[], save=0;
   const today=new Date(), monday=new Date(today);
   monday.setDate(today.getDate()-(today.getDay()+6)%7);
@@ -83,18 +83,19 @@ test('treasure vault hands off only the awarded result, including both weekly ca
     createElement:()=>({querySelector:()=>({}),remove(){}}),body:{appendChild:n=>actors.push(n)}};
   const ctx=vm.createContext({document:doc,console:{log(){}},setTimeout(){},setInterval(){},
     localStorage:{getItem(){return '0'},setItem(){}},
-    userData:{chestCards:{},treasureVault:{day:date(today),stars:17,done:{},claimed:{},weeklyClaimed:false,weekDays:7,weekStart:date(monday),lastActiveDay:date(today),fragments:{}}},
+    __kunEntryReady:true,__kunEntryUid:"qa",_currentUser:{uid:"qa"},userData:{chestCards:{},treasureVault:{day:date(today),stars:17,done:{},claimed:{},weeklyClaimed:false,weekDays:7,weekStart:date(monday),lastActiveDay:date(today),fragments:{}}},
     awardStars:(...a)=>awards.push(a),saveData:()=>save++,
     animateTreasureChestReveal(...a){animations.push(a);}
   });ctx.window=ctx;
   vm.runInContext(data,ctx);
   vm.runInContext(fs.readFileSync('js/modules/treasure-vault.js','utf8'),ctx);
   for(const id of ['gold','emerald','sapphire']){ctx.claimTreasureChest(id);ctx.claimTreasureChest(id);}
-  assert.deepEqual(animations.map(a=>[a[0],a[1].length]),[['gold',1],['emerald',1],['sapphire',2]]);
+  assert.deepEqual(animations.map(a=>[a[0],a[1].length]),[['gold',0],['emerald',0],['sapphire',0]]);
   assert.ok(animations.every(a=>typeof a[2]==='function'));
-  assert.equal(awards.length,3); assert.equal(save,3); assert.equal(actors.length,0);
+  assert.equal(awards.length,3); assert.ok(save>=3); assert.equal(actors.length,0);
   for(const [, ,reveal] of animations)reveal();
   assert.equal(actors.length,3);assert.equal(awards.length,3);
   assert.match(actors[2].innerHTML,/Сапфировый сундук открыт/);
-  assert.equal((actors[2].innerHTML.match(/class="tv-rc"/g)||[]).length,2);
+  assert.equal((actors[2].innerHTML.match(/class="tv-rc"/g)||[]).length,0);
+  assert.deepEqual(Object.keys(ctx.userData.chestCards),[]);
 });
