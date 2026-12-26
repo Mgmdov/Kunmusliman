@@ -1,6 +1,6 @@
 /* First Gold Edition — never infer eligibility from mutable local/profile card counters. */
 export const SERIES='first', LIMIT=10, WORD='اقرأ';
-export const LETTERS=Object.freeze({j1:'ر',j2:'ا',j3:'أ',j4:'ق'});
+export const LETTERS=Object.freeze(['ا','ق','ر','أ']); // only alphabet, no universal card mapping
 const col=(db,name,id)=>db.collection('kun_limited_'+name+'_v1').doc(id);
 export const claimRef=(db,uid)=>col(db,'claims',uid);
 export const configRef=db=>col(db,'config',SERIES);

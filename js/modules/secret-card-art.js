@@ -3,15 +3,15 @@
   'use strict';
   const d=root.document, ids=new Set(['prophet_story','muhammad','p24','ee_midnight','ee_fajr','ee_friday13','ee_ramadan','ee_streak7','ee_streak30','ee_1000zikr','ee_quiz20','ee_allnames','ee_quran114','ee_100days','ee_newyear','ee_collector','ee_firstday','ee_tasbih1000']);
   const prefix='https://firestore.googleapis.com/v1/projects/muslim-tracker-2d567/databases/(default)/documents/kun_secret_art_v1/';
-  const cache=new Map(),pending=new Map(),failed=new Set();let generation=0,activeUid=null;
+  const cache=new Map(),pending=new Map(),failed=new Set(),pearlUrls=new Set();let generation=0,activeUid=null;
   function user(){const u=root._currentUser,a=root._auth?.currentUser;return !root.kunDeletingAccount&&u&&a?.uid===u.uid&&root.__kunEntryReady&&root.__kunEntryUid===u.uid?u:null}
   const owns=id=>{try{return typeof collectionOwnedCardIds==='function'&&collectionOwnedCardIds().has(id)}catch(_){return false}};
   function authorized(uid,id,gen){return generation===gen&&user()?.uid===uid&&ids.has(id)&&owns(id)}
   function reset(){
     generation++;activeUid=null;for(const url of cache.values())URL.revokeObjectURL(url);
-    cache.clear();for(const p of pending.values())p.controller.abort();pending.clear();failed.clear();
+    cache.clear();pearlUrls.clear();for(const p of pending.values())p.controller.abort();pending.clear();failed.clear();
     d?.querySelectorAll('img.kun-private-art').forEach(im=>im.remove());
-    root.kunCardRendererInvalidate?.();
+    root.kunCardRendererInvalidate?.();root.kunPearlInvalidate?.();
   }
   function scope(){const u=user();if((u?.uid||null)!==activeUid){if(activeUid!==null||cache.size||pending.size)reset();activeUid=u?.uid||null}return u}
   function webp(s){
@@ -33,7 +33,7 @@
         if(!response.ok){failed.add(id);return null;}
         const body=await response.json();if(!authorized(uid,id,gen)||controller.signal.aborted)return null;
         const blob=webp(body?.fields?.image?.bytesValue);if(!blob){failed.add(id);return null;}
-        const url=URL.createObjectURL(blob);cache.set(id,url);return url;
+        const url=URL.createObjectURL(blob);cache.set(id,url);if(id==='p24'&&body?.fields?.style?.stringValue==='p24-pearl-v1')pearlUrls.add(url);return url;
       }catch(_){if(authorized(uid,id,gen))failed.add(id);return null;}
       finally{clearTimeout(timer);if(pending.get(id)?.controller===controller)pending.delete(id);}
     })();pending.set(id,{promise,controller});return promise;
@@ -48,7 +48,7 @@
     if(im.src!==url)im.src=url;
     try{if(!im.complete)await im.decode()}catch(_){}
     if(!authorized(u.uid,id,gen)||!holder.isConnected){im.remove();return null;}
-    im.classList.toggle('is-ready',im.naturalWidth>0);return im.naturalWidth>0?im:null;
+    im.classList.toggle('kun-pearl-thumb',id==='p24'&&pearlUrls.has(url));im.classList.toggle('is-ready',im.naturalWidth>0);return im.naturalWidth>0?im:null;
   }
   const watched=new WeakSet();
   const io=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){io.unobserve(entry.target);ensure(entry.target);}}, {rootMargin:'100px'}):null;

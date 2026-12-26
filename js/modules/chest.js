@@ -156,6 +156,7 @@ window.closeChestSelector = function() {
   const overlay = document.getElementById('chestSelectorOverlay');
   if (overlay) {
     window.kunChestViewerStop?.(overlay);
+    window.kunPearlStop?.(overlay);
     overlay.classList.add('closing');
     setTimeout(() => overlay.remove(), 300);
   }
@@ -399,6 +400,7 @@ window.closeChestOpening = function() {
   const overlay = document.getElementById('chestOpeningOverlay');
   if (overlay) {
     window.kunChestViewerStop?.(overlay);
+    window.kunPearlStop?.(overlay);
     window.kunCollection3DStop?.(overlay);
     window.kunCardRendererStop?.(overlay);
     window.kunRiveRewardStop?.(overlay);
@@ -588,7 +590,7 @@ window.showChestCardDetail = function(cardId, visualOptions = {}) {
     mythic:{bg:'radial-gradient(ellipse at center,#2a1048 0%,#0a0218 70%,#000 100%)',accent:'#c060ff',label:'МИФИЧЕСКАЯ'}
   }[rarity]);
   const visual = {...card, rarity, title:detailTitle, arabic:collectionCardArabic(card)};
-  const old = document.getElementById('chestOpeningOverlay'); if (old) { window.kunCollection3DStop?.(old); window.kunCardRendererStop?.(old); window.kunRiveRewardStop?.(old); window.kunMythicStop?.(old); window.kunRarityStop?.(old); old.remove(); }
+  const old = document.getElementById('chestOpeningOverlay'); if (old) { window.kunPearlStop?.(old); window.kunCollection3DStop?.(old); window.kunCardRendererStop?.(old); window.kunRiveRewardStop?.(old); window.kunMythicStop?.(old); window.kunRarityStop?.(old); old.remove(); }
   const overlay = document.createElement('div');
   overlay.id = 'chestOpeningOverlay'; overlay.className = `chest-opening rarity-${rarity}`;
   overlay.innerHTML = `
@@ -607,6 +609,7 @@ window.showChestCardDetail = function(cardId, visualOptions = {}) {
     </div></div>`;
   document.body.appendChild(overlay);
   requestAnimationFrame(() => overlay.classList.add('active'));
+  if(!visualOptions.reward&&window.kunPearlMount?.(overlay,card,visualOptions)){window.kunMythicConsume?.(card.id);return;}
   if(!visualOptions.reward&&window.kunCollection3DMount?.(overlay,card,visualOptions)){window.kunMythicConsume?.(card.id);return;}
   if(!visualOptions.reward&&window.kunCardRendererMount?.(overlay,card)){window.kunMythicConsume?.(card.id);return;}
   window.kunCollectionMotionOpen?.(overlay,visualOptions.source,cardId,rarity,visualOptions.reward);
