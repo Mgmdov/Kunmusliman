@@ -1,6 +1,6 @@
 import {LETTERS,WORD,wordFrom,validEngraving,claimLimited,claimRef,configRef,eligibilityRef,counterRef,serialText,isClaim} from './limited-series-v100.mjs';
 import {nrClaimRef,nrCount,nrSerial,isNrClaim} from './limited-nur-v101.mjs';
-let state={uid:null,config:null,eligible:false,claim:null,nrClaim:null,soldOut:false,signs:new Set()},gen=0,dialog=null,dispose=null;
+let state={uid:null,config:null,eligible:false,claim:null,nrClaim:null,nrConfig:null,nrIssued:null,soldOut:false,signs:new Set()},gen=0,dialog=null,dispose=null;
 const d=document,root=window;
 const registered=()=>{const u=root._auth?.currentUser;return !root.kunDeletingAccount&&u&&!u.isAnonymous&&root._currentUser?.uid===u.uid&&root.__kunEntryReady&&root.__kunEntryUid===u.uid?u:null};
 const alive=(uid,g)=>registered()?.uid===uid&&state.uid===uid&&gen===g;
@@ -10,7 +10,7 @@ const make=(tag,cls,str)=>{const e=d.createElement(tag);if(cls)e.className=cls;i
 function b(text,fn){const el=make('button','',text);el.type='button';el.onclick=fn;return el}
 function close(){const old=dialog,clean=dispose;dialog=null;dispose=null;clean?.();if(old?.open)old.close();old?.remove()}
 function slot(){return d.getElementById('kl-collection-slot')}
-function reset(){gen++;close();state={uid:null,config:null,eligible:false,claim:null,nrClaim:null,soldOut:false,signs:new Set()};slot()?.remove();d.querySelectorAll('.kl-hidden-mark').forEach(el=>el.remove());renderSlot()}
+function reset(){gen++;close();state={uid:null,config:null,eligible:false,claim:null,nrClaim:null,nrConfig:null,nrIssued:null,soldOut:false,signs:new Set()};slot()?.remove();d.querySelectorAll('.kl-hidden-mark').forEach(el=>el.remove());renderSlot()}
 function puzzleApi(){const api=root.kunGoldPuzzleApi;return api&&typeof api.progress==='function'&&typeof api.inspectCard==='function'?api:null}
 function canonicalSigns(raw){return new Set(Array.isArray(raw)?raw.filter(letter=>LETTERS.includes(letter)):[])}
 function enabled(){return state.config?.enabled===true&&state.config?.artReady===true&&!!puzzleApi()}
@@ -21,7 +21,10 @@ async function refresh(){
  const uid=u.uid,g=gen;refreshing=true;
  try{
   const [gold,nur]=await Promise.allSettled([refData(claimRef(root._db,uid)),refData(nrClaimRef(root._db,uid))]);if(!alive(uid,g))return;
-  const c=gold.status==='fulfilled'?gold.value:null,n=nur.status==='fulfilled'?nur.value:null;state.claim=isClaim(c)?c:null;state.nrClaim=isNrClaim(n)?n:null;
+  const c=gold.status==='fulfilled'?gold.value:null,n=nur.status==='fulfilled'?nur.value:null;state.claim=isClaim(c)?c:null;if(isNrClaim(n))state.nrClaim=n;
+  const nrConfigRef=root._db.collection('kun_limited_nr_config_v1').doc('second'),nrCounterRef=root._db.collection('kun_limited_nr_counter_v1').doc('second');
+  const [nc,ni]=await Promise.allSettled([refData(nrConfigRef),refData(nrCounterRef)]);if(!alive(uid,g))return;
+  state.nrConfig=nc.status==='fulfilled'?nc.value:null;state.nrIssued=ni.status==='fulfilled'&&Number.isInteger(ni.value?.issued)&&ni.value.issued>=0&&ni.value.issued<=10?ni.value.issued:null;
   if(!state.claim){const config=await refData(configRef(root._db));if(!alive(uid,g))return;state.config=config;if(enabled()){const [e,count,progress]=await Promise.all([refData(eligibilityRef(root._db,uid)),refData(counterRef(root._db)),puzzleApi().progress()]);if(!alive(uid,g))return;state.eligible=e?.qualified===true&&e.revision===config.revision;state.soldOut=Number.isInteger(count?.issued)&&count.issued>=10;state.signs=canonicalSigns(progress?.letters)}}
  }catch(_){/* No new rules/backend yet: do not display a demo, grant or fallback ownership. */}finally{refreshing=false;if(alive(uid,g)){renderSlot();scan(d)}else if(registered())queueMicrotask(refresh)}
 }
@@ -53,8 +56,9 @@ function renderSeriesCabinet(grid){
   }else if(item.kind==='gold'&&current&&enabled()&&state.signs.size===4){
    article.append(make('p','kl-series-status','Найдены все четыре знака'),b('Собери слово',puzzle));
   }else{
-   article.append(make('p','kl-series-status',item.kind==='nur'?'Получение пока закрыто':'Экземпляр пока не получен'));
+   article.append(make('p','kl-series-status',item.kind==='nur'?(current&&state.nrConfig?.enabled===true&&state.nrConfig?.artReady===true?(state.nrIssued===10?'Все экземпляры получены':'Экземпляр пока не получен'):'Получение пока закрыто'):'Экземпляр пока не получен'));
   }
+  if(item.kind==='nur'&&current&&state.nrConfig?.enabled===true&&state.nrConfig?.artReady===true&&state.nrIssued!==null)article.append(make('small','kl-series-edition','Выдано '+state.nrIssued+' из 10'));
   shelf.append(article);
  }
  grid.replaceChildren(heading,shelf,make('p','kl-cabinet-note','Личная карточка, номер и гравировка доступны только после подтверждённого получения.'));
@@ -102,15 +106,20 @@ async function showOwned(){
  catch(_){if(el.isConnected)loading.textContent='Не удалось открыть карточку. Номер сохранён.'}
 }
 async function showNurOwned(){
- const u=registered(),c=state.nrClaim;if(!u||!isNrClaim(c))return;const uid=u.uid,g=gen;if(!alive(uid,g))return;
+ const u=registered(),c=state.nrClaim;if(!u||!isNrClaim(c))return false;const uid=u.uid,g=gen;if(!alive(uid,g))return false;
  const el=openDialog('Свет веры · Жемчуг');const loading=make('p','kl-status','Загрузка…');el.append(loading);
  try{
-  const {showNurView}=await import('./limited-nur-view-v101.mjs');if(!alive(uid,g)||!el.isConnected||!el.open)return;loading.remove();
+  const {showNurView}=await import('./limited-nur-view-v101.mjs');if(!alive(uid,g)||!el.isConnected||!el.open)return false;loading.remove();
   dispose=showNurView({dialog:el,db:root._db,claim:c,alive:()=>alive(uid,g),validateName:validEngraving,
    onUnpack:async()=>{if(!alive(uid,g))throw Error('account');await nrClaimRef(root._db,uid).update({unpacked:true});if(!alive(uid,g))throw Error('account');state.nrClaim={...state.nrClaim,unpacked:true};renderSlot()},
-   onEngrave:async name=>{if(!alive(uid,g)||!validEngraving(name))throw Error('account');await nrClaimRef(root._db,uid).update({engraving:name});if(!alive(uid,g))throw Error('account');state.nrClaim={...state.nrClaim,engraving:name};renderSlot()}});
- }catch(_){if(el.isConnected)loading.textContent='Не удалось открыть карточку. Номер сохранён.'}
+   onEngrave:async name=>{if(!alive(uid,g)||!validEngraving(name))throw Error('account');await nrClaimRef(root._db,uid).update({engraving:name});if(!alive(uid,g))throw Error('account');state.nrClaim={...state.nrClaim,engraving:name};renderSlot()}});return true;
+ }catch(_){if(el.isConnected)loading.textContent='Не удалось открыть карточку. Номер сохранён.';return false}
 }
-root.kunLimitedCollection=Object.freeze({renderSlot,refresh});
+async function openConfirmedNur(expectedSerial){
+ const u=registered();if(!u||!Number.isInteger(expectedSerial)||expectedSerial<1||expectedSerial>10)return false;
+ if(state.uid!==u.uid){reset();state.uid=u.uid;}const uid=u.uid,g=gen;
+ try{const receipt=await refData(nrClaimRef(root._db,uid));if(!alive(uid,g)||!isNrClaim(receipt)||receipt.serial!==expectedSerial)return false;state.nrClaim=receipt;renderSlot();return await showNurOwned();}catch(_){return false;}
+}
+root.kunLimitedCollection=Object.freeze({renderSlot,refresh,openConfirmedNur});
 const init=()=>{new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)scan(n)}).observe(d.body,{childList:true,subtree:true});root._auth?.onAuthStateChanged(()=>{reset();refresh()});root.addEventListener('kun:entry-ready',refresh);root.addEventListener('online',refresh);root.addEventListener('pagehide',reset);refresh()};
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init,{once:true});else init();

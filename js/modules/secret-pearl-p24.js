@@ -99,7 +99,7 @@ function prefetch(){
 const create=(name,cls='',str='')=>{const el=d.createElement(name);if(cls)el.className=cls;if(str)el.textContent=str;return el};
 function btn(label,fn){const b=create('button','kp-view-btn',label);b.type='button';b.dataset.kunHaptic='selection';b.addEventListener('click',fn);return b}
 function urlFor(s,blob){const url=URL.createObjectURL(blob);s.urls.add(url);return url}
-function clear(s,discard=false){if(!s||current!==s)return;current=null;s.dead=true;s.controller.abort();s.observer?.disconnect();clearTimeout(s.timer);clearTimeout(s.loadTimer);if(s.model){s.model.removeAttribute('src');s.model.remove();s.model=null}for(const url of s.urls)URL.revokeObjectURL(url);s.urls.clear();s.stage.replaceChildren();s.stage.remove();s.controls.remove();s.status.remove();if(discard){s.overlay.remove();return}if(s.overlay.isConnected){s.face.hidden=false;s.wrapper.classList.remove('kp-wrapper');s.overlay.classList.remove('kp-detail')}if(!discard&&user())setTimeout(()=>root.kunCollectionCarousel?.refreshActive?.(),20)}
+function clear(s,discard=false){if(!s||current!==s)return;current=null;s.dead=true;s.nrMedallion?.dispose();s.controller.abort();s.observer?.disconnect();clearTimeout(s.timer);clearTimeout(s.loadTimer);if(s.model){s.model.removeAttribute('src');s.model.remove();s.model=null}for(const url of s.urls)URL.revokeObjectURL(url);s.urls.clear();s.stage.replaceChildren();s.stage.remove();s.controls.remove();s.status.remove();if(discard){s.overlay.remove();return}if(s.overlay.isConnected){s.face.hidden=false;s.wrapper.classList.remove('kp-wrapper');s.overlay.classList.remove('kp-detail')}if(!discard&&user())setTimeout(()=>root.kunCollectionCarousel?.refreshActive?.(),20)}
 function check(s){if(live(s))return true;if(current===s)clear(s,true);return false}
 function orient(s,yaw,pitch=0){
  if(!check(s))return;s.yaw=yaw;s.pitch=pitch;const norm=((yaw%360)+360)%360,angle=Math.min(norm,360-norm);
@@ -107,7 +107,7 @@ function orient(s,yaw,pitch=0){
  s.stage.dataset.side=angle<45?'front':angle>135?'back':'edge';
  if(s.model?.loaded)s.model.cameraOrbit=(-yaw)+'deg '+Math.max(4,Math.min(176,90+pitch))+'deg auto';
 }
-function fallback(s){if(!check(s))return;clearTimeout(s.loadTimer);if(s.model){s.model.removeAttribute('src');s.model.remove();s.model=null}for(const u of s.urls)URL.revokeObjectURL(u);s.urls.clear();s.stage.classList.remove('kp-model-ready')}
+function fallback(s){if(!check(s))return;s.nrMedallion?.dispose();s.nrMedallion=null;clearTimeout(s.loadTimer);if(s.model){s.model.removeAttribute('src');s.model.remove();s.model=null}for(const u of s.urls)URL.revokeObjectURL(u);s.urls.clear();s.stage.classList.remove('kp-model-ready')}
 function webgl(){try{const c=d.createElement('canvas'),gl=c.getContext('webgl2');if(!gl)return false;gl.getExtension('WEBGL_lose_context')?.loseContext();return true}catch(_){return false}}
 function modelFor(cls,alt,yaw=0,pitch=0){
  const model=create('model-viewer',cls);
@@ -123,7 +123,7 @@ async function renderFallback(s){
   const show=blob=>{const im=create('img','kp-face');im.alt='';im.draggable=false;im.src=urlFor(s,blob);return im};
   const f=show(front),b=show(back);f.classList.add('kp-front');b.classList.add('kp-back');s.piece.append(f,b);
   await Promise.all([f.decode?.(),b.decode?.()]);if(!check(s))return;if(!f.naturalWidth||!b.naturalWidth)throw Error('image');
-  s.face.hidden=true;s.stage.hidden=false;s.controls.hidden=false;s.status.textContent='Перламутровое оформление · вращай пальцем';orient(s,0);
+  s.face.hidden=true;s.stage.hidden=false;s.controls.hidden=false;s.status.textContent='Перламутровое оформление · вращай пальцем';orient(s,0);s.nrMedallion=root.kunNrP24Medallion?.mount({stage:s.stage,piece:s.piece,controls:s.controls,alive:()=>live(s),signal:s.controller.signal,turn:()=>orient(s,180)})||null;
  }catch(_){if(check(s)){s.face.hidden=false;s.stage.hidden=true;s.controls.hidden=true;s.status.textContent='Новый 3D-вид пока недоступен. Твоя карточка сохранена.'}}
 }
 async function render(s){
@@ -133,7 +133,7 @@ async function render(s){
  try{
   const [glb]=await Promise.all([loadPrivate('model'),viewerReady()]);if(!check(s))return;
   const model=modelFor('kp-model','Мухаммад ﷺ — Печать пророков, трёхмерная карточка',s.yaw,s.pitch);s.model=model;s.stage.append(model);
-  model.addEventListener('load',()=>{if(s.model===model&&check(s)){clearTimeout(s.loadTimer);s.stage.classList.add('kp-model-ready');s.controls.hidden=false;s.status.textContent='Вращай и приближай карточку пальцами.'}},{once:true,signal:s.controller.signal});
+  model.addEventListener('load',()=>{if(s.model===model&&check(s)){clearTimeout(s.loadTimer);s.stage.classList.add('kp-model-ready');s.controls.hidden=false;s.status.textContent='Вращай и приближай карточку пальцами.';s.nrMedallion=root.kunNrP24Medallion?.mount({stage:s.stage,piece:s.piece,model:s.model,controls:s.controls,alive:()=>live(s),signal:s.controller.signal,turn:()=>orient(s,180)})||null;}},{once:true,signal:s.controller.signal});
   model.addEventListener('error',()=>{if(s.model===model&&check(s)){fallback(s);renderFallback(s)}},{once:true,signal:s.controller.signal});
   model.src=urlFor(s,glb);s.loadTimer=setTimeout(()=>{if(s.model===model&&check(s)&&!model.loaded){fallback(s);renderFallback(s)}},20000);
  }catch(_){if(check(s)){fallback(s);await renderFallback(s)}}
@@ -143,7 +143,7 @@ async function render(s){
  * Inside the model Swiper must not interpret touch as flipping to a different card. */
 function inlineAlive(s){return inline===s&&valid(s)&&s.slide.isConnected&&s.stage.isConnected&&s.active()&&!!s.slide.closest('#module-collection.active')}
 function stopInline(){
- const s=inline;if(!s)return;inline=null;s.dead=true;s.controller.abort();
+ const s=inline;if(!s)return;inline=null;s.dead=true;s.nrMedallion?.dispose();s.controller.abort();
  clearTimeout(s.timer);clearTimeout(s.loadTimer);s.observer?.disconnect();
  if(s.model){s.model.removeAttribute('src');s.model.remove();s.model=null}
  for(const u of s.urls)URL.revokeObjectURL(u);s.urls.clear();
@@ -151,7 +151,7 @@ function stopInline(){
 }
 function checkInline(s){if(inlineAlive(s))return true;if(inline===s)stopInline();return false}
 function inlineError(s){
- if(!checkInline(s))return;clearTimeout(s.loadTimer);
+ if(!checkInline(s))return;s.nrMedallion?.dispose();s.nrMedallion=null;clearTimeout(s.loadTimer);
  if(s.model){s.model.removeAttribute('src');s.model.remove();s.model=null}
  for(const u of s.urls)URL.revokeObjectURL(u);s.urls.clear();
  s.stage.classList.remove('kp-inline-ready');s.stage.classList.add('kp-inline-error');
@@ -161,7 +161,7 @@ async function renderInline(s){
  try{
   const [glb]=await Promise.all([loadPrivate('model'),viewerReady()]);if(!checkInline(s))return;
   const model=modelFor('kp-inline-model','Мухаммад ﷺ — Печать пророков, вращай в 3D',7,-2);s.model=model;
-  model.addEventListener('load',()=>{if(s.model===model&&checkInline(s)){clearTimeout(s.loadTimer);s.stage.classList.add('kp-inline-ready');s.status.textContent='Вращай пальцем · листай стрелками'}},{once:true,signal:s.controller.signal});
+  model.addEventListener('load',()=>{if(s.model===model&&checkInline(s)){clearTimeout(s.loadTimer);s.stage.classList.add('kp-inline-ready');s.status.textContent='Вращай пальцем · листай стрелками';s.nrMedallion=root.kunNrP24Medallion?.mount({stage:s.stage,model:s.model,controls:s.status,alive:()=>inlineAlive(s),signal:s.controller.signal,turn:()=>{model.cameraOrbit='180deg 90deg auto'}})||null;}},{once:true,signal:s.controller.signal});
   model.addEventListener('error',()=>{if(s.model===model)inlineError(s)},{once:true,signal:s.controller.signal});
   s.stage.prepend(model);model.src=urlFor(s,glb);s.loadTimer=setTimeout(()=>{if(s.model===model&&checkInline(s)&&!model.loaded)inlineError(s)},20000);
  }catch(_){inlineError(s)}
