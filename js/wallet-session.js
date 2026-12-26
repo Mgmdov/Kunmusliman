@@ -61,8 +61,9 @@ const create=options=>createSession(options,false);
  // The managed app uses this shared selection, not the standalone candidate
  // constructor. Hard-off is intentionally source-controlled, not a localStorage,
  // URL, or user-editable flag. Separate reviewed release is required.
- const MANAGED_PRODUCTION_RELEASE=false;
+ const MANAGED_PRODUCTION_RELEASE=true;
  const MANAGED_LIMITED_RELEASE=false;
+ const MANAGED_EXISTING_LOGIN_RELEASE=false;
  // Independent exact existing-owner pilot. No fresh provisioning or limited issue.
  const MANAGED_OWNER_RELEASE=true;
  const MANAGED_OWNER_HASH='f7289c61451b1524941e3d10345c376089684d177d9831cb86729c02aad91650';
@@ -87,6 +88,8 @@ const create=options=>createSession(options,false);
  };
 
  const managedLimitedEnabled=()=>MANAGED_PRODUCTION_RELEASE&&MANAGED_LIMITED_RELEASE;
+ const generalManagedRelease=(location,auth)=>MANAGED_PRODUCTION_RELEASE&&productionLocation(location,auth);
+ const existingLoginRelease=(location,auth)=>MANAGED_EXISTING_LOGIN_RELEASE&&generalManagedRelease(location,auth);
  function createProductionGoldCandidate({auth,gate,gateToken,profile,location=root.location,fetch=root.fetch?.bind(root),isProfileCurrent=()=>true,isOnline=()=>root.navigator?.onLine!==false}={},approvedBuild=false){
   if(approvedBuild!==true)throw Error('limited-release-disabled');
   const user=auth?.currentUser,uid=user?.uid;let disposed=false;
@@ -105,9 +108,9 @@ const create=options=>createSession(options,false);
  // Bootstrap never adopts a response as a profile; the app must read the
  // created owner document again from Firestore's server source. No local
  // legacy fallback if the approved new-account path refuses.
- async function bootstrapProductionCandidate({auth,gate,gateToken,location=root.location,fetch=root.fetch?.bind(root),isProfileCurrent=()=>true,isOnline=()=>root.navigator?.onLine!==false}={},approvedBuild=false){
+ async function bootstrapProductionCandidate({auth,gate,gateToken,location=root.location,fetch=root.fetch?.bind(root),allowOrdinarySignup=false,isProfileCurrent=()=>true,isOnline=()=>root.navigator?.onLine!==false}={},approvedBuild=false){
   if(approvedBuild!==true)throw Error('wallet-production-build-disabled');
-  const user=auth?.currentUser,uid=user?.uid,valid=()=>productionLocation(location,auth)&&typeof uid==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(uid)&&!fixtureUid(uid)&&user?.isAnonymous===false&&user.emailVerified===true&&auth.currentUser===user&&gate?.current(gateToken)&&gateToken?.uid===uid&&gateToken.anonymous===false&&gate.mode()==='pending'&&isProfileCurrent()&&isOnline();
+  const user=auth?.currentUser,uid=user?.uid,valid=()=>productionLocation(location,auth)&&typeof uid==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(uid)&&!fixtureUid(uid)&&user?.isAnonymous===false&&(user.emailVerified===true||allowOrdinarySignup===true)&&auth.currentUser===user&&gate?.current(gateToken)&&gateToken?.uid===uid&&gateToken.anonymous===false&&gate.mode()==='pending'&&isProfileCurrent()&&isOnline();
   if(!valid()||typeof user?.getIdToken!=='function'||typeof fetch!=='function')throw Error('wallet-fresh-unavailable');
   const current=()=>{if(!valid())throw Error('account-changed');};
   const body=JSON.stringify({kind:'initializeFresh'});
@@ -128,8 +131,15 @@ const create=options=>createSession(options,false);
   async function send(force){current();const token=await user.getIdToken(force);current();if(typeof token!=='string'||!token||token.length>8192)throw Error('authentication-required');const res=await fetch(PROD_ENDPOINT,{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body,cache:'no-store',credentials:'omit',mode:'cors',redirect:'error',referrerPolicy:'no-referrer'});current();if(!res||res.redirected||res.url!==PROD_ENDPOINT||!Number.isInteger(res.status)||!/^application\/json(?:;|$)/i.test(res.headers?.get('content-type')||''))throw Error('invalid-wallet-response');const out=await res.json();current();if(!records(out))throw Error('invalid-wallet-response');return {status:res.status,out};}
   let r=await send(false);if(r.status===401&&r.out.error==='authentication-required')r=await send(true);if(r.status!==200)throw Error(r.out.error||'wallet-fresh-unavailable');if(r.out.uid!==uid||!['legacy','managed','profile-exists'].includes(r.out.status)||Object.keys(r.out).sort().join(',')!=='status,uid')throw Error('invalid-wallet-response');return r.out.status;
  }
+ async function migrateExistingCandidate({auth,gate,gateToken,location=root.location,fetch=root.fetch?.bind(root),isProfileCurrent=()=>true,isOnline=()=>root.navigator?.onLine!==false}={},approvedBuild=false){
+  if(approvedBuild!==true)throw Error('wallet-production-build-disabled');const user=auth?.currentUser,uid=user?.uid,valid=()=>productionLocation(location,auth)&&typeof uid==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(uid)&&!fixtureUid(uid)&&user?.isAnonymous===false&&auth.currentUser===user&&gate?.current(gateToken)&&gateToken?.uid===uid&&gateToken.anonymous===false&&gate.mode()==='pending'&&isProfileCurrent()&&isOnline();
+  if(!valid()||typeof user?.getIdToken!=='function'||typeof fetch!=='function')throw Error('wallet-migration-unavailable');const current=()=>{if(!valid())throw Error('account-changed');};const body=JSON.stringify({kind:'migrateOnLogin'});
+  async function send(force){current();const token=await user.getIdToken(force);current();if(typeof token!=='string'||!token||token.length>8192)throw Error('authentication-required');const res=await fetch(PROD_ENDPOINT,{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body,cache:'no-store',credentials:'omit',mode:'cors',redirect:'error',referrerPolicy:'no-referrer'});current();if(!res||res.redirected||res.url!==PROD_ENDPOINT||!Number.isInteger(res.status)||!/^application\/json(?:;|$)/i.test(res.headers?.get('content-type')||''))throw Error('invalid-wallet-response');const out=await res.json();current();if(!records(out))throw Error('invalid-wallet-response');return {status:res.status,out};}
+  let r=await send(false);if(r.status===401&&r.out.error==='authentication-required')r=await send(true);if(r.status!==200)throw Error(r.out.error||'wallet-migration-unavailable');const x=r.out;if(x.uid!==uid||!['legacy','legacy-review-required','managed'].includes(x.status)||Object.keys(x).sort().join(',')!==(x.status==='managed'?'status,uid,walletRevision':'status,uid')||x.status==='managed'&&(!Number.isSafeInteger(x.walletRevision)||x.walletRevision<0))throw Error('invalid-wallet-response');return x.status==='managed'?{status:x.status,walletRevision:x.walletRevision}:{status:x.status};
+ }
+ const migrateExistingManaged=options=>migrateExistingCandidate(options,MANAGED_PRODUCTION_RELEASE&&MANAGED_EXISTING_LOGIN_RELEASE);
  const bootstrapDispositionManaged=options=>bootstrapDispositionCandidate(options,MANAGED_PRODUCTION_RELEASE);
- const bootstrapManaged=async options=>{if(!MANAGED_PRODUCTION_RELEASE)throw Error('wallet-production-build-disabled');return bootstrapProductionCandidate(options,true);};
+ const bootstrapManaged=async options=>{if(!MANAGED_PRODUCTION_RELEASE)throw Error('wallet-production-build-disabled');return bootstrapProductionCandidate({...options,allowOrdinarySignup:true},true);};
 
  const managedMode=(location,auth)=>{
   const u=auth?.currentUser;
@@ -147,5 +157,5 @@ const create=options=>createSession(options,false);
   throw Error('wallet-managed-unavailable');
  };
  async function checkManagedReady(options){let session;try{session=createManaged(options);await session.refresh();return session.isReady();}catch{return false;}finally{session?.dispose();}}
- return Object.freeze({identifyOwner,ownerPilotActive:identifiedOwner,create,createProductionCandidate,createProductionGoldCandidate,createManagedGold,managedLimitedEnabled,bootstrapProductionCandidate,bootstrapManaged,bootstrapDispositionCandidate,bootstrapDispositionManaged,productionLocation,managedMode,managedProject,createManaged,checkManagedReady,local,fixtureUid,ORIGIN,ENDPOINT,PROJECT,PROD_ENDPOINT,PROD_PROJECT});
+ return Object.freeze({identifyOwner,ownerPilotActive:identifiedOwner,create,createProductionCandidate,createProductionGoldCandidate,createManagedGold,managedLimitedEnabled,generalManagedRelease,existingLoginRelease,migrateExistingCandidate,migrateExistingManaged,bootstrapProductionCandidate,bootstrapManaged,bootstrapDispositionCandidate,bootstrapDispositionManaged,productionLocation,managedMode,managedProject,createManaged,checkManagedReady,local,fixtureUid,ORIGIN,ENDPOINT,PROJECT,PROD_ENDPOINT,PROD_PROJECT});
 });

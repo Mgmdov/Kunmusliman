@@ -606,7 +606,14 @@ const TOTAL_PAGES = 604;
         if (document.getElementById('authModal')?.style.display !== 'flex' && document.getElementById('kunOnboarding')?.style.display !== 'flex') document.body.style.overflow = '';
     }
     function signalEntryReady() {
-        if (window.kunWalletLegacyMutationAllowed?.() === false) { showWalletGate(); return; }
+        if (window.kunWalletLegacyMutationAllowed?.() === false) {
+            // General rollout authenticates and opens protected navigation on
+            // normal entry. Keep the retry screen only when server readiness fails.
+            if (managedNavigation&&managedHomeEligible?.() || managedOpening) return;
+            showWalletGate();
+            if (walletProfileGate?.mode()==='managed'&&window.KunWalletSession?.generalManagedRelease?.(location,auth)===true) startManagedNavigation().catch(()=>{});
+            return;
+        }
         hideWalletGate();
         if (window.__kunEntryReady && window.__kunEntryUid === currentUser?.uid) return;
         window.__kunEntryUid = currentUser?.uid;
@@ -936,6 +943,52 @@ const TOTAL_PAGES = 604;
             if (pilot && !progress) { walletProfileGate?.fail(gateToken); showWalletGate(); return; }
             if (walletProfileGate && registered) {
                 if (userData.walletVersion && progress?.walletVersion !== 3) { walletProfileGate.fail(gateToken); showWalletGate(); return; }
+                // Only the separately reviewed general build may bootstrap a
+                // missing registered profile. Server disposition is exact;
+                // capacity, connection or identity errors never create legacy data.
+                const S=window.KunWalletSession;
+                if (progress && (progress.walletVersion??0)===0 && S?.existingLoginRelease?.(location,auth)===true) {
+                    const u=currentUser, options={auth,gate:walletProfileGate,gateToken,location,isProfileCurrent:()=>stillCurrent()&&currentUser===u&&auth.currentUser===u};
+                    const readiness=await db.collection('reward_migration_intent_v3').doc(uid).get({source:'server'});
+                    if (!stillCurrent() || currentUser!==u || auth.currentUser!==u) return;
+                    if (readiness.metadata?.fromCache===true) throw new Error('managed-profile-review-required');
+                    if (readiness.exists) {
+                        const intent=readiness.data();if(!intent || Object.keys(intent).sort().join(',')!=='ready,revision,uid'||intent.uid!==uid||intent.revision!==1||typeof intent.ready!=='boolean')throw new Error('managed-profile-review-required');
+                        if(intent.ready){
+                            const outcome=await S.migrateExistingManaged(options);
+                            if (!stillCurrent() || currentUser!==u || auth.currentUser!==u) return;
+                            const fresh=await ref.get({source:'server'});
+                            if (!stillCurrent() || currentUser!==u || auth.currentUser!==u) return;
+                            if(!fresh.exists||fresh.metadata?.fromCache===true)throw new Error('managed-profile-review-required');
+                            progress=fresh.data();
+                            if(outcome.status==='managed'&&(progress?.walletVersion!==3||!Number.isSafeInteger(progress.walletRevision)||progress.walletRevision<outcome.walletRevision))throw new Error('managed-profile-review-required');
+                        }
+                    }
+                }
+                if (!progress && S?.managedMode(location,auth)==='production') {
+                    const u=currentUser, options={auth,gate:walletProfileGate,gateToken,location,isProfileCurrent:()=>stillCurrent()&&currentUser===u&&auth.currentUser===u};
+                    let disposition=await S.bootstrapDispositionManaged(options),opening=null;
+                    if (!stillCurrent() || currentUser!==u || auth.currentUser!==u) return;
+                    if(disposition==='managed') {
+                        try{opening=await S.bootstrapManaged(options);}
+                        catch(error){
+                            if(!['fresh-capacity','fresh-origin-conflict'].includes(error?.message))throw error;
+                            // Another registration may have consumed the final staged
+                            // slot, or an older client created this exact profile.
+                            // Only a new authoritative disposition can allow legacy.
+                            disposition=await S.bootstrapDispositionManaged(options);
+                            if(!['legacy','profile-exists'].includes(disposition))throw error;
+                        }
+                    }
+                    if (!stillCurrent() || currentUser!==u || auth.currentUser!==u) return;
+                    if (disposition==='managed' || disposition==='profile-exists') {
+                        const fresh=await ref.get({source:'server'});
+                        if (!stillCurrent() || currentUser!==u || auth.currentUser!==u) return;
+                        if (!fresh.exists || fresh.metadata?.fromCache===true) throw new Error('managed-profile-review-required');
+                        progress=fresh.data();
+                        if (opening && (progress?.walletVersion!==3 || !Number.isSafeInteger(progress.walletRevision) || progress.walletRevision<opening.walletRevision)) throw new Error('managed-profile-review-required');
+                    } else if (disposition!=='legacy') throw new Error('wallet-fresh-unavailable');
+                }
                 if (progress && (!walletProfileGate.confirm(gateToken,progress,{fromServer:true}) || !walletLegacyAllowed())) {
                     if (progress?.walletVersion === 3 && Number.isSafeInteger(progress.walletRevision)) {
                         userData = {...JSON.parse(initialData),...progress}; delete userData.email;
