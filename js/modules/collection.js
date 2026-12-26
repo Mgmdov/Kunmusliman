@@ -2,6 +2,7 @@
 function renderCollectionInner() {
     const grid = document.getElementById('collectionGrid');
     if (!grid) return;
+    grid.classList.remove('collection-album-mode');
     const tab = document.querySelector('.collection-tab.active')?.dataset.collection || 'all';
     const ownership = document.querySelector('.collection-ownership-tab.active')?.dataset.ownership || 'open';
     let all = typeof initializeAllCollectionCards === 'function' ? initializeAllCollectionCards() : (typeof getAllCollectionCards === 'function' ? [...getAllCollectionCards()] : [...(window.ALL_COLLECTION_CARDS || [])]);
@@ -60,7 +61,9 @@ function renderCollectionInner() {
       const emptyText = tab === 'recent' ? 'Пока нет полученных карточек. Откройте сундук или изучите историю!' : tab === 'secret' ? 'Секретные карты скрыты, пока вы их не откроете. Продолжайте — кто знает, что найдёте…' : ownership === 'open' ? 'Пока нет открытых карточек в этой категории.' : ownership === 'closed' ? 'Все карточки этой категории уже открыты.' : 'В этой категории пока нет карточек.';
       window.kunCollectionCarousel?.destroy(grid); grid.innerHTML = `<div class="collection-empty-state">${emptyText}</div>`; updateCollectionBadge(); return;
     }
-    if(window.kunCollectionCarousel?.mount(grid,cards,unlocked,tab+'|'+ownership+'|'+sortMode)){updateCollectionBadge();return;}
+    if(window.kunCollectionLayout !== 'album' && window.kunCollectionCarousel?.mount(grid,cards,unlocked,tab+'|'+ownership+'|'+sortMode)){updateCollectionBadge();return;}
+    window.kunCollectionCarousel?.destroy(grid);
+    grid.classList.add('collection-album-mode');
     const LIMIT = window._collectionLimit = window._collectionLimit || 48;
     const totalCards = cards.length;
     cards = cards.slice(0, LIMIT);
@@ -68,7 +71,7 @@ function renderCollectionInner() {
       const owned = unlocked.has(card.id), rarity = rarityNames[card.rarity] || 'Карточка';
       if (!owned) return `<button type="button" class="chest-card-mini chest-card-hidden collection-chest-card-locked" aria-label="Закрытая карточка" onclick="window.showChestCardLocked()"><span class="collection-locked-symbol">✦</span><span class="chest-card-bottom"><span class="chest-card-card-name">???</span><span class="chest-card-card-title">${escapeCardText(rarity)}</span></span></button>`;
       const visual = { ...card, arabic: typeof window.collectionCardArabic === 'function' ? window.collectionCardArabic(card) : (card.arabic || card.arabicTitle || card.emoji || '۞'), title: card.title || card.titleMeaning || rarity };
-      if (typeof window.renderChestCardSmall === 'function') return window.renderChestCardSmall(visual, true);
+      if (typeof window.renderChestCardSmall === 'function') return window.renderChestCardSmall(visual, true, {carousel:true});
       return `<button type="button" class="collection-flip-card rarity-${escapeCardText(card.rarity||'common')}" onclick="window.showChestCardDetail('${escapeCardText(card.id)}')"><strong>${escapeCardText(card.name||'Карточка')}</strong><small>${escapeCardText(card.title||'')}</small></button>`;
     }).join('') + (totalCards > LIMIT ? `<button type="button" class="collection-more" onclick="window._collectionLimit=(window._collectionLimit||48)+48;renderCollection()">Показать ещё · ${totalCards - LIMIT}</button>` : '');
     updateCollectionBadge();
@@ -103,7 +106,21 @@ document.getElementById('module-collection')?.addEventListener('click', function
     if (ownershipTab) { e.preventDefault(); e.stopPropagation(); document.querySelectorAll('.collection-ownership-tab').forEach(el => {el.classList.toggle('active', el === ownershipTab);el.setAttribute('aria-pressed',String(el === ownershipTab));}); window._collectionLimit=48; renderCollection(); return; }
     if (collectionTab && collectionTab.dataset.collection !== 'chest') { e.preventDefault(); e.stopPropagation(); document.querySelectorAll('.collection-tab').forEach(el => el.classList.toggle('active', el === collectionTab)); window._collectionLimit=48; renderCollection(); }
 });
+document.getElementById('collectionGrid')?.addEventListener('click', e => {
+    const grid=e.currentTarget, source=e.target.closest('button[data-card-motion-id]');
+    if (!grid.classList.contains('collection-album-mode')||!source||!grid.contains(source)) return;
+    const id=source.dataset.cardMotionId;
+    if(typeof collectionOwnedCardIds!=='function'||!collectionOwnedCardIds().has(id))return;
+    e.preventDefault();window.showChestCardDetail?.(id,{source,collectionCarousel:true});
+});
 document.getElementById('premiumCollectionSort')?.addEventListener('change', renderCollection);
+window.kunCollectionLayout = 'gallery';
+document.getElementById('collectionLayout')?.addEventListener('click', e => {
+    const b=e.target.closest('button'); if (!b) return;
+    window.kunCollectionLayout = b.id==='collectionLayoutAlbum'?'album':'gallery';
+    document.querySelectorAll('#collectionLayout button').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));
+    window._collectionLimit=48; renderCollection();
+});
 document.getElementById('refreshCollectionBtn')?.addEventListener('click', function() {
     window.ALL_COLLECTION_CARDS = initializeAllCollectionCards();
     localStorage.setItem('all_collection_cards', JSON.stringify(window.ALL_COLLECTION_CARDS));

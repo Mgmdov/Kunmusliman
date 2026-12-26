@@ -44,12 +44,29 @@
           '<b class="cc-name">' + c[1] + '</b><i class="cc-div"></i><small class="cc-cnt" data-cnt="' + c[0] + '"></small></button>';
       }).join('') + '</div>';
     row.parentNode.replaceChild(wrap, row);
-    var head = wrap.querySelector('#ccHead');
-    head.addEventListener('click', function () { var c = wrap.classList.toggle('cc-closed'); head.setAttribute('aria-expanded', String(!c)); });
-    wrap.addEventListener('click', function (e) {
-      var t = e.target.closest('.cc-tile'); if (!t) return;
-      setTimeout(function () { wrap.classList.add('cc-closed'); head.setAttribute('aria-expanded', 'false'); if (wrap.scrollIntoView) { try { wrap.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) {} } }, 60);
-    });
+    var head = wrap.querySelector('#ccHead'), grid=wrap.querySelector('#ccGrid');
+    head.innerHTML='<span class="cc-head-t"><small>Категория · нажми для выбора</small><b id="ccCur">Все</b></span><span class="cc-head-arr" aria-hidden="true">⌄</span>';
+    head.setAttribute('aria-haspopup','dialog');
+    var layout=mod.querySelector('#collectionLayout'); if(layout) wrap.insertBefore(layout,grid);
+    var sheet=document.createElement('dialog');sheet.id='collectionCategorySheet';sheet.setAttribute('aria-labelledby','collectionCategoryTitle');
+    sheet.innerHTML='<div class="collection-sheet-handle"></div><header class="collection-sheet-header"><h2 id="collectionCategoryTitle">Категория</h2><button type="button" aria-label="Закрыть" class="collection-sheet-close">×</button></header><input type="search" id="collectionCategorySearch" placeholder="Поиск категории" aria-label="Поиск категории">';
+    wrap.append(sheet);sheet.append(grid);
+    var sort=mod.querySelector('.collection-sort-row');if(sort)sheet.append(sort);
+    var search=sheet.querySelector('#collectionCategorySearch');
+    function show(){
+      wrap.classList.remove('cc-closed');head.setAttribute('aria-expanded','true');search.value='';filter();
+      if(typeof sheet.showModal==='function')sheet.showModal();else sheet.setAttribute('open','');
+    }
+    function close(){
+      if(typeof sheet.close==='function'&&sheet.open)sheet.close();else sheet.removeAttribute('open');
+      wrap.classList.add('cc-closed');head.setAttribute('aria-expanded','false');
+    }
+    function filter(){var q=search.value.trim().toLowerCase();grid.querySelectorAll('.cc-tile').forEach(function(t){t.hidden=!t.querySelector('.cc-name').textContent.toLowerCase().includes(q);});}
+    head.addEventListener('click',show);search.addEventListener('input',filter);
+    sheet.querySelector('.collection-sheet-close').addEventListener('click',close);
+    sheet.addEventListener('close',function(){wrap.classList.add('cc-closed');head.setAttribute('aria-expanded','false');});
+    sheet.addEventListener('click',function(e){if(e.target===sheet){var r=sheet.getBoundingClientRect();if(e.clientY<r.top||e.clientX<r.left||e.clientX>r.right)close();}});
+    grid.addEventListener('click',function(e){if(e.target.closest('.cc-tile'))close();});
     refresh();
   }
 

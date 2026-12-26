@@ -255,9 +255,9 @@ function refineReferenceComposition(){
  const scroll=()=>d.body.classList.toggle('em-reference-scrolled',root.scrollY>85);root.addEventListener('scroll',scroll,{passive:true});scroll();
  // Move only the existing collection header (same IDs/handlers) onto its scenic hero.
  const collection=d.getElementById('module-collection'),head=collection&&q('.collection-premium-head',collection);
- if(head){head.classList.add('em-reference-collection');collection.prepend(head);}
- const ring=d.getElementById('collectionProgressRing');if(ring)ring.classList.add('em-reference-progress');
- const own=collection&&q('.collection-ownership-tabs',collection);if(own){const all=q('[data-ownership="all"]',own);if(all){own.prepend(all);const count=make('span','em-collection-all-count');all.textContent='Все карточки ';all.append(count);const opened=d.getElementById('collectionOpenCount'),closed=d.getElementById('collectionClosedCount');const sync=()=>{const n=(Number(opened?.textContent)||0)+(Number(closed?.textContent)||0);if(count.textContent!==String(n))count.textContent=String(n);};sync();const mo=new MutationObserver(sync);for(const el of [opened,closed])if(el)mo.observe(el,{childList:true,subtree:true,characterData:true});}}
+ if(head&&!collection.querySelector('.collection-ios-shell')){head.classList.add('em-reference-collection');collection.prepend(head);}
+ const ring=d.getElementById('collectionProgressRing');if(ring&&!collection?.querySelector('.collection-ios-shell'))ring.classList.add('em-reference-progress');
+ const own=collection&&q('.collection-ownership-tabs',collection);if(own&&!collection.querySelector('.collection-ios-shell')){const all=q('[data-ownership="all"]',own);if(all){own.prepend(all);const count=make('span','em-collection-all-count');all.textContent='Все карточки ';all.append(count);const opened=d.getElementById('collectionOpenCount'),closed=d.getElementById('collectionClosedCount');const sync=()=>{const n=(Number(opened?.textContent)||0)+(Number(closed?.textContent)||0);if(count.textContent!==String(n))count.textContent=String(n);};sync();const mo=new MutationObserver(sync);for(const el of [opened,closed])if(el)mo.observe(el,{childList:true,subtree:true,characterData:true});}}
  for(const screen of d.querySelectorAll('.module-screen')){
   const hero=q(':scope > .em-photo-hero',screen),sheet=hero&&hero.nextElementSibling;
   if(sheet&&!['module-azkar','module-zikr','module-tasbih'].includes(screen.id))sheet.classList.add('em-reference-sheet');
@@ -310,6 +310,7 @@ function boot(){
   if(id==='zikr')continue;
   if(id==='tasbih'||id==='battles')continue; // controls and history overview are immediately available
   const screen=d.getElementById('module-'+id);if(!screen)continue;
+  if(id==='collection'&&q('.collection-ios-shell',screen))continue;
   const intro=q('.hub-intro',screen),special=id==='collection'?q('.collection-premium-head',screen):null;
   if(intro){intro.classList.add('em-photo-hero');intro.dataset.emHero=art;}
   else if(special){special.classList.add('em-photo-hero');special.dataset.emHero=art;}
