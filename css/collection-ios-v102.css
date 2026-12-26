@@ -1,0 +1,80 @@
+/* Approved iOS collection layout; only this module, existing card artwork and vault stay intact. */
+#module-collection{--ci-paper:#f4f4ed;--ci-panel:#fffdf6;--ci-ink:#142e27;--ci-muted:#65776b;--ci-stroke:#dbe1d8;--ci-wash:#e7ece4;--ci-accent:#145b47;--ci-on:#fff;--ci-shadow:0 6px 20px #213c2410}
+body.theme-dark #module-collection{--ci-paper:#10271f;--ci-panel:#19362c;--ci-ink:#f4f1de;--ci-muted:#a1b8aa;--ci-stroke:#2c4c3f;--ci-wash:#1b3b2e;--ci-accent:#267b61;--ci-shadow:0 6px 20px #0002}
+body #module-collection.module-screen{background:var(--ci-paper)!important;box-sizing:border-box;padding:0 0 110px!important;max-width:650px!important;color:var(--ci-ink)!important}
+body:has(#module-collection.active) #navBar:not(.hidden){margin:0 auto!important;position:sticky!important;top:0!important;min-height:calc(58px + env(safe-area-inset-top))!important;height:auto!important;padding:calc(8px + env(safe-area-inset-top)) 18px 8px!important;background:#f4f4ed!important;box-shadow:none!important;border-bottom:1px solid #dbe1d8!important;backdrop-filter:none!important}
+body.theme-dark:has(#module-collection.active) #navBar:not(.hidden){background:#10271f!important;border-color:#2c4c3f!important}
+body:has(#module-collection.active) #navBar #screenTitle{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;font-size:clamp(28px,8vw,35px)!important;font-weight:750!important;letter-spacing:-.043em!important;color:#142e27!important;text-shadow:none!important}
+body.theme-dark:has(#module-collection.active) #navBar #screenTitle{color:#f4f1de!important}
+body:has(#module-collection.active) #navBar #backButton::before{border-color:#142e27!important}
+body.theme-dark:has(#module-collection.active) #navBar #backButton::before{border-color:#f4f1de!important}
+body #module-collection .collection-ios-shell{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;margin:0!important;padding:0 clamp(16px,5vw,25px) 25px!important;overflow:visible!important;width:100%;max-width:540px;margin-inline:auto!important;color:var(--ci-ink)!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#module-collection .collection-ios-shell>.ios-card-title{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);padding:0!important;margin:0!important}
+.collection-ios-tagline{font-size:13px;margin:6px 0 17px;color:var(--ci-muted)}
+body #module-collection .collection-premium-head{display:grid!important;grid-template-columns: minmax(0,1.05fr) minmax(0,1fr)!important;gap:14px!important;padding:13px 15px!important;background:var(--ci-panel)!important;border:1px solid var(--ci-stroke)!important;border-radius:19px!important;box-shadow:var(--ci-shadow)!important;margin:0 0 14px!important;min-height:0!important;height:auto!important;align-items:center!important}
+body #module-collection .collection-progress-copy{gap:4px!important;max-width:100%!important}
+body #module-collection .collection-progress-copy>span{font-size:13px!important;font-weight:500!important;letter-spacing:0!important;color:var(--ci-muted)!important;text-transform:none!important}
+body #module-collection .collection-progress-copy strong{font:740 clamp(21px,6.6vw,27px)/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;letter-spacing:-.8px;color:var(--ci-ink)!important;white-space:nowrap}
+body #module-collection .collection-progress-copy small{color:var(--ci-muted)!important;font-size:10px!important;line-height:1.35!important}
+body #module-collection #collectionProgressRing{display:flex!important;flex-direction:column;justify-content:center;align-items:stretch;width:100%!important;height:auto!important;background:none!important;border-radius:0!important;position:relative!important;min-width:0!important;gap:7px}
+body #module-collection #collectionProgressRing::before{content:none!important;display:none!important}
+.collection-linear-label{display:flex;justify-content:space-between;font-size:12px;color:var(--ci-muted);gap:4px}
+body #module-collection #collectionProgressPercent{font:650 12px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;color:var(--ci-ink)!important}
+.collection-linear-track{height:5px;border-radius:5px;background:var(--ci-wash);overflow:hidden}.collection-linear-track i{height:100%;width:var(--collection-progress,0%);display:block;border-radius:5px;background:linear-gradient(90deg,#2c896b,#6bb797)}
+#module-collection .collection-rarity-legend{display:none!important}
+body.em-design:is(.theme-light,.theme-dark) #module-collection .collection-ownership-tabs,body #module-collection .collection-ownership-tabs{display:grid!important;grid-template-columns:.73fr .96fr .96fr 1.4fr!important;background:var(--ci-wash)!important;border:0!important;padding:4px!important;border-radius:13px!important;gap:3px!important;margin:0 0 13px!important}
+body.em-design:is(.theme-light,.theme-dark) #module-collection .collection-ownership-tab,body #module-collection .collection-ownership-tab{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px!important;margin:0!important;min-height:43px!important;border-radius:10px!important;border:0!important;padding:4px 1px!important;background:transparent!important;box-shadow:none!important;color:var(--ci-muted)!important;font:650 clamp(10px,2.9vw,13px)/1.12 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;overflow-wrap:normal!important;text-wrap:pretty;white-space:normal!important;letter-spacing:-.2px}
+body.em-design:is(.theme-light,.theme-dark) #module-collection .collection-ownership-tab.active,body #module-collection .collection-ownership-tab.active{background:var(--ci-panel)!important;color:var(--ci-ink)!important;box-shadow:0 2px 6px #0001!important}
+body.em-design:is(.theme-light,.theme-dark) #module-collection .collection-ownership-tab span,body #module-collection .collection-ownership-tab span{font-size:10px!important;margin:0!important;padding:0!important;background:none!important;color:var(--ci-muted)!important;line-height:1!important;min-width:0!important;height:auto!important;display:block!important}
+body #module-collection #collectionCats{display:flex;align-items:center;gap:8px;margin:0 0 4px!important;min-width:0}
+body.em-design:is(.theme-light,.theme-dark) #module-collection #collectionCats .cc-head,body #module-collection #collectionCats .cc-head{flex:1;min-width:0;display:flex;justify-content:flex-start;align-items:flex-end;gap:7px;padding:4px 0!important;margin:0!important;background:none!important;border:0!important;box-shadow:none!important;color:var(--ci-ink)!important}
+body #module-collection #collectionCats .cc-head-t{display:grid;gap:3px;flex:0 1 auto;min-width:0;font:700 19px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;color:var(--ci-ink)!important;letter-spacing:-.4px}
+body #module-collection #collectionCats .cc-head-t small{font-size:11px;font-weight:500;color:var(--ci-muted)!important;letter-spacing:0}
+body #module-collection #collectionCats .cc-head-t b{font:700 clamp(17px,5vw,21px)/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;color:var(--ci-ink)!important;overflow-wrap:anywhere}
+body #module-collection #collectionCats .cc-head-arr{transform:none!important;color:var(--ci-ink)!important;font-size:20px!important}
+#collectionLayout{display:flex;flex:none;gap:3px;padding:3px;border-radius:12px;background:var(--ci-wash);align-items:center}
+#collectionLayout button{border:0;background:transparent;color:var(--ci-muted);height:37px;width:39px;border-radius:9px;display:grid;place-items:center;font-size:15px;cursor:pointer}
+#collectionLayout button[aria-pressed=true]{background:var(--ci-panel);color:var(--ci-ink);box-shadow:0 1px 5px #0001}
+#collectionCategorySheet{color:var(--ci-ink)!important;background:var(--ci-panel)!important;border:0!important;box-shadow:0 -10px 60px #0003!important;border-radius:25px 25px 0 0!important;position:fixed;inset:auto 0 0!important;width:min(100%,520px)!important;max-width:100%!important;max-height:88dvh!important;margin:0 auto!important;padding:12px 21px calc(21px + env(safe-area-inset-bottom))!important;overflow:auto;overscroll-behavior:contain}
+#collectionCategorySheet::backdrop{background:#07191188;backdrop-filter:blur(5px)}
+#collectionCategorySheet:not([open]){display:none!important}
+.collection-sheet-handle{width:37px;height:5px;border-radius:5px;background:var(--ci-stroke);margin:0 auto 15px}
+.collection-sheet-header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.collection-sheet-header h2{font:750 24px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;color:var(--ci-ink)!important;margin:0!important;letter-spacing:-.5px}
+.collection-sheet-close{width:42px;height:42px;border-radius:50%;border:1px solid var(--ci-stroke);background:var(--ci-wash);color:var(--ci-ink);font:25px/1 system-ui;cursor:pointer}
+body #module-collection #collectionCategorySearch{border:0!important;border-radius:12px!important;background:var(--ci-wash)!important;color:var(--ci-ink)!important;width:100%!important;padding:13px;margin:0 0 10px;font:16px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#module-collection #collectionCategorySheet[open] #ccGrid{display:flex!important;flex-direction:column!important;gap:0!important;max-height:none!important;overflow:visible!important;opacity:1!important;pointer-events:auto!important}
+body.em-design:is(.theme-light,.theme-dark) #module-collection #collectionCategorySheet .cc-tile,body #module-collection #collectionCategorySheet .cc-tile{min-height:48px!important;min-width:0!important;padding:11px 4px!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;border:0!important;border-bottom:1px solid var(--ci-stroke)!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--ci-ink)!important;transform:none!important}
+body #module-collection #collectionCategorySheet .cc-tile[hidden]{display:none!important}
+body #module-collection #collectionCategorySheet .cc-tile :is(.cc-ic,.cc-div){display:none!important}
+body #module-collection #collectionCategorySheet .cc-tile .cc-name{font:650 16px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;color:var(--ci-ink)!important;letter-spacing:0!important;flex:1;text-align:left}
+body #module-collection #collectionCategorySheet .cc-tile .cc-cnt{font-size:13px!important;color:var(--ci-muted)!important}
+body #module-collection #collectionCategorySheet .cc-tile.active .cc-name{color:var(--ci-accent)!important}
+body.theme-dark #module-collection #collectionCategorySheet .cc-tile.active .cc-name{color:#91d9b6!important}
+#module-collection #collectionCategorySheet .cc-tile.active::after{content:"✓";position:static;color:var(--ci-accent);font-weight:750}
+#module-collection #collectionCategorySheet .collection-sort-row{background:var(--ci-wash)!important;color:var(--ci-ink)!important;padding:13px!important;margin:16px 0 0!important;font-size:14px!important}
+#module-collection #collectionCategorySheet select{background:var(--ci-panel)!important;color:var(--ci-ink)!important;font-size:12px!important}
+#module-collection #collectionGrid.kc100-mode{margin-top:0!important}
+#module-collection .kc100-shell{--kc100-line:var(--ci-stroke);--kc100-soft:var(--ci-panel);--kc100-text:var(--ci-ink);--kc100-muted:var(--ci-muted);--kc100-green:var(--ci-accent)}
+#module-collection .kc100-meta{justify-content:flex-end!important;padding:0;margin:0 4px 0!important;font-size:11px!important}
+#module-collection .kc100-meta>span{display:none!important}
+#module-collection .kc100-gallery{margin:0 calc(-1 * clamp(16px,5vw,25px))!important;padding:13px 0 17px!important}
+#module-collection .kc100-caption{margin-top:0!important;margin-bottom:11px!important}
+#module-collection .kc100-caption h3{font:750 clamp(21px,6vw,26px)/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;letter-spacing:-.65px!important;color:var(--ci-ink)!important}
+#module-collection .kc100-caption p{font-size:13px!important}
+#module-collection #collectionGrid.kc100-mode .kc100-slide>.chest-card-mini{aspect-ratio:0.72!important;box-shadow:0 13px 24px #16382a22,0 0 14px var(--kc100-glow,transparent)!important}
+#module-collection .kc100-controls>button{min-height:40px!important;width:40px!important;border-radius:50%!important;font-size:23px!important}
+#module-collection .kc100-inspect{min-height:48px!important;background:var(--ci-accent)!important;color:#fff!important;border-radius:15px!important;font:650 15px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;box-shadow:0 6px 14px #145b4718!important}
+#module-collection .kc100-inspect:disabled{background:var(--ci-wash)!important;color:var(--ci-muted)!important;opacity:1!important}
+#module-collection #collectionGrid.collection-album-mode{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;margin:12px 0 0!important}
+#module-collection #collectionGrid.collection-album-mode>.chest-card-mini{width:100%!important;height:auto!important;min-height:0!important;aspect-ratio:.72!important;border-radius:13px!important}
+#module-collection #collectionGrid.collection-album-mode>.collection-more{grid-column:1/-1}
+body #module-collection .collection-chest-cta{margin:18px 0 0!important;display:flex!important;width:100%!important;background:var(--ci-panel)!important;border:1px solid var(--ci-stroke)!important;color:var(--ci-ink)!important;border-radius:15px!important;box-shadow:none!important;padding:11px 13px!important}
+body #module-collection .collection-chest-cta b{color:var(--ci-ink)!important;font-size:14px!important}
+body #module-collection .collection-chest-cta small{color:var(--ci-muted)!important}
+body #module-collection:has(.collection-ownership-tab[data-ownership=limited].active) .collection-chest-cta{display:none!important}
+/* The approved limited cabinet remains exactly the same implementation and CSS. */
+@media(max-width:350px){#collectionLayout button{width:34px}.collection-ios-tagline{margin-bottom:11px}.collection-progress-copy strong{font-size:21px!important}}
+@media(prefers-reduced-motion:reduce){#module-collection *{scroll-behavior:auto!important}}
+
+#module-collection #collectionGrid.kc100-mode .kp-inline-stage:not(.kp-inline-error){aspect-ratio:.72!important}

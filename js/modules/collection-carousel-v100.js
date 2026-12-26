@@ -29,7 +29,7 @@ function makeSlide(card,index,owned){
   return '<div class="swiper-slide kc100-slide kc100-'+r+'" data-kc-index="'+index+'">'+html+'</div>';
 }
 let gallery=null;
-function destroy(grid){const s=gallery;if(s&&(!grid||s.grid===grid)){gallery=null;s.controller.abort();s.swiper?.destroy(true,true);s.grid.classList.remove('kc100-mode')}}
+function destroy(grid){const s=gallery;if(s&&(!grid||s.grid===grid)){gallery=null;root.kunPearlInline?.stop();s.controller.abort();s.swiper?.destroy(true,true);s.grid.classList.remove('kc100-mode')}}
 function renderCurrent(s){
   if(gallery!==s)return;const i=s.index=clampIndex(s.swiper?.activeIndex??s.index,s.cards.length),c=s.cards[i];
   s.pos.textContent=(i+1)+' / '+s.cards.length;s.seek.max=String(Math.max(0,s.cards.length-1));s.seek.value=String(i);
@@ -41,6 +41,13 @@ function renderCurrent(s){
   s.inspect.disabled=!open;
   // Only the active slide is a keyboard tab stop.
   s.swiperEl.querySelectorAll('.kc100-slide').forEach(slide=>{const b=slide.querySelector('button');if(b)b.tabIndex=Number(slide.dataset.kcIndex)===i?0:-1;});
+  // Keep normal navigation for every other slide; P24 itself rotates in an isolated touch zone.
+  const slide=s.swiperEl.querySelector('[data-kc-index="'+i+'"]');
+  if(open&&c.id==='p24'&&slide){
+    root.kunPearlInline?.mount(slide,c,()=>gallery===s&&account()===s.account&&s.cards[s.index]?.id==='p24'&&s.unlocked.has('p24')&&ownedNow('p24'));
+    s.sub.textContent='Уникальная · листай стрелками';
+  }else root.kunPearlInline?.stop();
+
 }
 function fallbackSlide(s){const c=s.cards[s.index];s.wrapper.innerHTML=makeSlide(c,s.index,s.unlocked.has(c.id)&&ownedNow(c.id));renderCurrent(s)}
 function go(s,i){if(gallery!==s||account()!==s.account)return;const n=clampIndex(i,s.cards.length);if(s.swiper){s.swiper.slideTo(n,root.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:340)}else{s.index=n;fallbackSlide(s)}}
@@ -56,7 +63,7 @@ function mount(grid,cards,unlocked,key){
   grid.innerHTML='<section class="kc100-shell" aria-label="Витрина карточек"><div class="kc100-meta"><span>КОЛЛЕКЦИЯ</span><output class="kc100-position" aria-live="polite"></output></div><div class="kc100-gallery"><div class="swiper kc100-swiper" aria-label="Листай карточки влево и вправо"><div class="swiper-wrapper"></div></div></div><header class="kc100-caption"><h3></h3><p></p></header><nav class="kc100-controls" aria-label="Навигация по коллекции"><button type="button" aria-label="Предыдущая карточка">‹</button><input type="range" min="0" aria-label="Перейти к карточке"><button type="button" aria-label="Следующая карточка">›</button></nav><button type="button" class="kc100-inspect">Рассмотреть карточку</button></section>';
   const shell=grid.querySelector('.kc100-shell'),swiperEl=shell.querySelector('.kc100-swiper'),controls=shell.querySelector('.kc100-controls');
   const s={grid,cards,unlocked,key,account:account(),index:at,swiper:null,controller:new AbortController(),swiperEl,wrapper:swiperEl.querySelector('.swiper-wrapper'),pos:shell.querySelector('.kc100-position'),title:shell.querySelector('h3'),sub:shell.querySelector('p'),prev:controls.firstElementChild,next:controls.lastElementChild,seek:controls.querySelector('input'),inspect:shell.querySelector('.kc100-inspect')};
-  gallery=s;const opts={signal:s.controller.signal};
+  gallery=s;if(cards.some(c=>c.id==='p24'&&unlocked.has('p24')&&ownedNow('p24')))root.kunPearlInline?.prefetch();const opts={signal:s.controller.signal};
   if(typeof root.Swiper==='function'){
     try{
       s.swiper=new root.Swiper(swiperEl,{initialSlide:at,effect:'coverflow',centeredSlides:true,slidesPerView:1.28,spaceBetween:12,speed:360,grabCursor:true,watchSlidesProgress:true,preventClicks:true,preventClicksPropagation:true,resizeObserver:true,coverflowEffect:{rotate:11,stretch:0,depth:65,modifier:1.1,slideShadows:false},virtual:{enabled:true,slides:cards.map((_,i)=>i),cache:false,addSlidesBefore:2,addSlidesAfter:2,renderSlide:(_,i)=>makeSlide(cards[i],i,unlocked.has(cards[i].id)&&ownedNow(cards[i].id))},on:{slideChange(sw){s.index=sw.activeIndex;renderCurrent(s)},virtualUpdate(){renderCurrent(s)},init(sw){s.index=sw.activeIndex;renderCurrent(s)}}});
@@ -64,14 +71,14 @@ function mount(grid,cards,unlocked,key){
   }else fallbackSlide(s);
   s.prev.addEventListener('click',()=>go(s,s.index-1),opts);s.next.addEventListener('click',()=>go(s,s.index+1),opts);
   s.seek.addEventListener('input',()=>go(s,s.seek.value),opts);s.inspect.addEventListener('click',()=>inspect(s,s.index),opts);
-  swiperEl.addEventListener('click',e=>{const slide=e.target.closest('.kc100-slide');if(!slide||s.swiper?.allowClick===false)return;const i=Number(slide.dataset.kcIndex);if(i!==s.index){go(s,i);return}inspect(s,i)},opts);
+  swiperEl.addEventListener('click',e=>{if(e.target.closest('.kp-inline-stage'))return;const slide=e.target.closest('.kc100-slide');if(!slide||s.swiper?.allowClick===false)return;const i=Number(slide.dataset.kcIndex);if(i!==s.index){go(s,i);return}inspect(s,i)},opts);
   // Keep the existing collection usable if the local library cannot initialize.
-  let start=null;s.swiperEl.addEventListener('touchstart',e=>{if(!s.swiper&&e.touches.length===1){const p=e.touches[0];start={x:p.clientX,y:p.clientY}}},{passive:true,...opts});
+  let start=null;s.swiperEl.addEventListener('touchstart',e=>{if(!s.swiper&&!e.target.closest('.kp-inline-stage')&&e.touches.length===1){const p=e.touches[0];start={x:p.clientX,y:p.clientY}}},{passive:true,...opts});
   s.swiperEl.addEventListener('touchend',e=>{if(!start||s.swiper)return;const p=e.changedTouches[0],x=p.clientX-start.x,y=p.clientY-start.y;start=null;if(Math.abs(x)>55&&Math.abs(x)>Math.abs(y)*1.5)go(s,s.index+(x<0?1:-1))},{passive:true,...opts});
   s.swiperEl.addEventListener('touchcancel',()=>start=null,opts);
   renderCurrent(s);return true;
 }
-root.kunCollectionCarousel=Object.freeze({mount,destroy,makeSlide,indexFor,clampIndex});
+root.kunCollectionCarousel=Object.freeze({mount,destroy,makeSlide,indexFor,clampIndex,refreshActive:()=>{if(gallery)renderCurrent(gallery)}});
 if(d&&root.addEventListener)root.addEventListener('kun:entry-ready',()=>{if(gallery&&gallery.account!==account()){const grid=gallery.grid;destroy(grid);grid.replaceChildren();if(grid.closest('#module-collection.active'))root.renderCollection?.()}});
 // A separate full-screen 3D inspection surface; never rotates the swipe carousel.
 let detail=null;
