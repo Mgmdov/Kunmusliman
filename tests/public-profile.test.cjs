@@ -14,7 +14,7 @@ function fakeRanking() {
       get:()=>Promise.resolve({exists:true,data:()=>({name:'legacy@example.test',avatar:'avatar@example.test'})})}),
     where:(...args)=>{queries.push(args);return {limit:()=>({get:()=>Promise.resolve({forEach(){}})})};}
   };
-  const ctx=vm.createContext({_currentUser:who,userData:{},_db:{collection:()=>collection},localStorage:{},
+  const ctx=vm.createContext({_currentUser:who,__kunEntryReady:true,__kunEntryUid:who.uid,userData:{xp:0},_db:{collection:()=>collection},localStorage:{},
     firebase:{firestore:{FieldValue:{serverTimestamp:()=>0,delete:()=>Symbol.for('deleted')}}},
     document:{getElementById:id=>id==='lbSearch'?{value:'legacy@example.test'}:{},
       createElement:()=>({innerHTML:''}),body:{appendChild:el=>appended.push(el)}},setTimeout(){},clearTimeout(){}
@@ -41,7 +41,7 @@ test('no account email or email-like nickname in ranking writes, even for an old
 
 test('ranking does not query by email or render an old email as a name or avatar', async () => {
   const {ctx,queries,appended}=fakeRanking();
-  ctx._lbSrch();
+  assert.equal(typeof ctx._lbSrch,'undefined');
   assert.equal(queries.length,0);
   ctx._lbProfile('synthetic');
   await Promise.resolve();
