@@ -6,6 +6,7 @@ function populateSuraSelect() {
 // Синхронизация позиции Хатма с реальной страницей Корана.
 let khatmSyncRequest = 0;
 async function syncKhatmSurahFromPage(page) {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     const k = userData.khatm || (userData.khatm = {});
     const safePage = Math.min(604, Math.max(1, Math.trunc(Number(page) || 1)));
     const requestId = ++khatmSyncRequest;
@@ -16,7 +17,7 @@ async function syncKhatmSurahFromPage(page) {
         const json = await res.json();
         const first = json?.data?.ayahs?.[0];
         // Не позволяем более старому запросу перезаписать новую позицию.
-        if (requestId !== khatmSyncRequest) return;
+        if (requestId !== khatmSyncRequest || window.kunWalletLegacyMutationAllowed?.()===false || userData.khatm!==k) return;
         if (first?.surah?.number) {
             k.currentSura = first.surah.number;
             k.currentAyah = first.numberInSurah || 1;
@@ -24,16 +25,18 @@ async function syncKhatmSurahFromPage(page) {
     } catch (e) {
         // Офлайн: сохраняем страницу и последнюю достоверно известную суру.
     }
-    if (requestId !== khatmSyncRequest) return;
+    if (requestId !== khatmSyncRequest || window.kunWalletLegacyMutationAllowed?.()===false || userData.khatm!==k) return;
     updateKhatmUI();
     saveUserData();
 }
 function resetKhatmPosition(k) {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     ++khatmSyncRequest;
     Object.assign(k, {readPages:0, currentPage:1, currentSura:1, currentAyah:1, confirmedSurahs:[]});
     writeKhatmJSON('qr_readpages', []);
 }
 function finishKhatm() {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     const k = userData.khatm;
     if (!k || checkKhatmCooldown()) return;
     if (Number(k.readPages) !== 604 && new Set(k.confirmedSurahs || []).size !== 114) return;
@@ -59,6 +62,7 @@ function finishKhatm() {
     } else showFirework(`🎉 ${k.completedKhatms}-й ХАТМ ЗАВЕРШЁН!`);
 }
 function advanceKhatmPages(count) {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     if (checkKhatmCooldown()) return;
     const k = userData.khatm || (userData.khatm = {readPages:0,currentSura:1,currentPage:1});
     const requested = Math.max(0, Math.trunc(Number(count) || 0));
@@ -134,6 +138,7 @@ function mergeKhatmPageCoverage(profile, rows){
     return [...touched].filter(n=>{const e=coverage[n],seen=new Set(e.ayahs);return seen.size===e.total&&Array.from({length:e.total},(_,i)=>i+1).every(a=>seen.has(a));});
 }
 async function trackKhatmCompletedSurahs(firstPage,lastPage){
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     const profile=window.userData;if(!profile)return;
     // Pending read claims are owned by the profile; old device-global pending
     // keys are left untouched rather than awarded to an unverified profile.
@@ -147,12 +152,12 @@ async function trackKhatmCompletedSurahs(firstPage,lastPage){
     try{
         do{
             khatmTrackAgain=false;
-            if(window.userData!==profile)break;
+            if(window.userData!==profile||window.kunWalletLegacyMutationAllowed?.()===false)break;
             const cache=readKhatmJSON(KHATM_CACHE_KEY,{}),completed=new Set(),processed=new Set(),failed=[];
             const queue=profile.surahPendingPages.slice();
             for(let i=0;i<queue.length;i+=4){
                 const batch=queue.slice(i,i+4),settled=await Promise.allSettled(batch.map(page=>fetchKhatmPageRows(page,cache)));
-                if(window.userData!==profile)return;
+                if(window.userData!==profile||window.kunWalletLegacyMutationAllowed?.()===false)return;
                 settled.forEach((res,idx)=>{if(res.status==='fulfilled'){processed.add(batch[idx]);for(const n of mergeKhatmPageCoverage(profile,res.value))completed.add(n);}else failed.push(batch[idx]);});
                 if(failed.length>=4)break;
             }
@@ -173,6 +178,7 @@ setTimeout(() => trackKhatmCompletedSurahs(), 4000);
 window.trackKhatmCompletedSurahs = trackKhatmCompletedSurahs;
 
 function unlockSurahAchievement(num) {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return false;
     num = Math.trunc(Number(num));
     if (!Number.isInteger(num) || num < 1 || num > 114) return false;
     userData.unlockedSurahs ||= [];
@@ -224,6 +230,7 @@ function unlockSurahAchievement(num) {
     return !wasCardUnlocked;
 }
 function completeCurrentSurah() {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     if (checkKhatmCooldown()) return;
     const k = userData.khatm;
     const cur = Number(k.currentSura) || 1;
@@ -281,6 +288,7 @@ function updateKhatmUI() {
     } else if (msg) { msg.textContent = ''; }
 }
 function checkKhatmCards() {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     const completed = Number(userData.khatm?.completedKhatms) || 0;
     if (completed >= 1) unlockCardIfNotHave('mira_isra');
     for (const n of [1,5,10,25,50,100]) {
@@ -288,12 +296,14 @@ function checkKhatmCards() {
     }
 }
 window.addEventListener('kun:entry-ready', () => {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     // В ранних версиях счётчик останавливался на 604.
     if (Number(userData.khatm?.readPages) === 604 && !checkKhatmCooldown()) finishKhatm();
     else checkKhatmCards();
     if (userData.totalZikrOverall >= 50000 || userData.totalSalawat >= 50000) checkZikrAchievements();
 });
 function addStarForPage() {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return false;
     if (typeof window.awardStars === 'function') {
         userData.quranPagesRewarded = (Number(userData.quranPagesRewarded)||0) + 1;
         return window.awardStars(1, 'Чтение страницы Корана', 'quran:page-read:'+userData.quranPagesRewarded,{quiet:typeof window.kunQueueReward==='function'});
@@ -303,23 +313,28 @@ function addStarForPage() {
     checkSahabiCards(); saveUserData(); if (typeof updateStarsUI === 'function') updateStarsUI();
 }
 function checkSahabiCards() {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     const totalStars = userData.stars?.totalStars || 0;
     SAHABI_DATA.forEach(s => { if (totalStars >= s.starsRequired) unlockCardIfNotHave(`s${s.id}`); });
 }
-document.getElementById('completeSurahBtn')?.addEventListener('click', () => { 
+document.getElementById('completeSurahBtn')?.addEventListener('click', () => {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return; 
     if (checkKhatmCooldown()) { showNotification('⏳ Сейчас перерыв после хатма!'); return; }
     const cur = userData.khatm?.currentSura || 1;
     if (confirm(`Завершить суру «${SURA_NAMES_RU[cur-1]}»?`)) completeCurrentSurah(); 
 });
 document.getElementById('addPageBtn')?.addEventListener('click', () => {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     if (checkKhatmCooldown()) { showNotification('⏳ Сейчас перерыв после хатма!'); return; }
     advanceKhatmPages(1);
 });
 document.getElementById('addJuzBtn')?.addEventListener('click', () => {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     if (checkKhatmCooldown()) { showNotification('⏳ Сейчас перерыв после хатма!'); return; }
     advanceKhatmPages(20);
 });
 document.getElementById('removePageBtn')?.addEventListener('click', () => {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     if (checkKhatmCooldown()) { showNotification('⏳ Сейчас перерыв после хатма!'); return; }
     const k = userData.khatm || (userData.khatm = {});
     const current = Math.max(0, Math.trunc(Number(k.readPages)||0));
@@ -331,6 +346,7 @@ document.getElementById('removePageBtn')?.addEventListener('click', () => {
     updateKhatmUI(); saveUserData(); syncKhatmSurahFromPage(k.currentPage);
 });
 document.getElementById('resetKhatmBtn')?.addEventListener('click', () => {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     if (checkKhatmCooldown()) { showNotification('⏳ Сейчас перерыв после хатма!'); return; }
     if (confirm('Сбросить прогресс чтения и вернуть позицию на первую страницу?')) {
         const k = userData.khatm || (userData.khatm = {});
@@ -339,8 +355,9 @@ document.getElementById('resetKhatmBtn')?.addEventListener('click', () => {
         updateKhatmUI(); saveUserData(); syncKhatmSurahFromPage(1);
     }
 });
-document.getElementById('khatmPeriod')?.addEventListener('change', e => { userData.khatm.period = parseInt(e.target.value); updateKhatmUI(); saveUserData(); });
+document.getElementById('khatmPeriod')?.addEventListener('change', e => { if(window.kunWalletLegacyMutationAllowed?.()===false)return; userData.khatm.period = parseInt(e.target.value); updateKhatmUI(); saveUserData(); });
 document.getElementById('setPageBtn')?.addEventListener('click', () => {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     const pageEl = document.getElementById('pageInput');
     const p = Math.trunc(Number(pageEl?.value));
     if (p >= 1 && p <= 604) {
@@ -351,6 +368,7 @@ document.getElementById('setPageBtn')?.addEventListener('click', () => {
     } else { showNotification('Введите страницу от 1 до 604'); }
 });
 document.getElementById('suraSelect')?.addEventListener('change', e => {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     const n = Number(e.target.value);
     if (n < 1 || n > 114) return;
     ++khatmSyncRequest;
@@ -360,9 +378,10 @@ document.getElementById('suraSelect')?.addEventListener('change', e => {
     updateKhatmUI();
     saveUserData();
 });
-document.getElementById('savePositionBtn')?.addEventListener('click', () => { saveUserData(); showNotification('💾 Позиция сохранена'); });
+document.getElementById('savePositionBtn')?.addEventListener('click', () => { if(window.kunWalletLegacyMutationAllowed?.()===false)return; saveUserData(); showNotification('💾 Позиция сохранена'); });
 
 function checkZikrAchievements() {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     const totalZ = Number(userData.totalZikrOverall || 0);
     const totalS = Number(userData.totalSalawat || 0);
     if ((totalZ >= 1000 && !userData.easterEggs?.ee_1000zikr) ||

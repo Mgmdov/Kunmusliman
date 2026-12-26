@@ -9,6 +9,12 @@ window.WEEKLY_TASKS = [
 ];
 
 function getWeeklyData() {
+  if(window.kunWalletLegacyMutationAllowed?.()===false){
+    const u=window.userData||{}, weekStart=getCurrentWeekStart(), progress={}, claimed={};
+    const fields={w_azkar_7:'walletAzkarWeek',w_quran_5:'walletKhatmWeek',w_quiz_10:'walletQuizWeek',w_zikr_100:'walletDhikrWeek',w_login_7:'walletActivityWeek'};
+    for(const task of window.WEEKLY_TASKS){const w=u[fields[task.id]];if(!w||w.week!==weekStart)continue;const n=task.id==='w_login_7'?(Array.isArray(w.days)?new Set(w.days).size:0):w.progress;progress[task.id]=Math.max(0,Math.min(task.target,Number.isSafeInteger(n)?n:0));claimed[task.id]=w.claimed===true;}
+    return {weekStart,progress,claimed};
+  }
   if (!window.userData) return { weekStart: '', progress: {}, claimed: {} };
   if (!window.userData.weeklyTasks) {
     window.userData.weeklyTasks = { weekStart: '', progress: {}, claimed: {} };
@@ -17,6 +23,7 @@ function getWeeklyData() {
 }
 
 function getCurrentWeekStart() {
+  if(window.kunWalletLegacyMutationAllowed?.()===false){const day=window.userData?.walletDhikrState?.day;if(!/^\d{4}-\d{2}-\d{2}$/.test(day||''))return '';const date=new Date(day+'T00:00:00Z');if(!Number.isFinite(date.getTime()))return '';date.setUTCDate(date.getUTCDate()-((date.getUTCDay()+6)%7));return date.toISOString().slice(0,10);}
   var now = new Date();
   var day = now.getDay();
   var diff = day === 0 ? 6 : day - 1; // Пн=0
@@ -26,6 +33,7 @@ function getCurrentWeekStart() {
 }
 
 window.checkWeeklyReset = function() {
+  if(window.kunWalletLegacyMutationAllowed?.()===false)return false;
   var data = getWeeklyData();
   var weekStart = getCurrentWeekStart();
   if (data.weekStart !== weekStart) {
@@ -38,6 +46,7 @@ window.checkWeeklyReset = function() {
 };
 
 window.updateWeeklyProgress = function(taskId, increment) {
+  if(window.kunWalletLegacyMutationAllowed?.()===false)return false;
   window.checkWeeklyReset();
   var data = getWeeklyData();
   var task = window.WEEKLY_TASKS.find(function(t) { return t.id === taskId; });
@@ -95,6 +104,7 @@ window.renderWeeklyTasksWidget = function() {
 
 // Каждое событие привязано к реальному действию и календарной неделе.
 function recordUniqueWeekly(taskId, key) {
+  if(window.kunWalletLegacyMutationAllowed?.()===false)return false;
   if (!window.userData || !key) return false;
   window.checkWeeklyReset();var data=getWeeklyData();
   data.events ||= {};data.events[taskId] ||= {};

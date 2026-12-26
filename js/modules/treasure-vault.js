@@ -24,6 +24,7 @@
   function chestState(c){var s=state();if(c.period==='week')return {have:s.weekDays||0,need:c.need,claimed:false,unit:'дн'};return {have:s.stars,need:c.need,claimed:!!s.claimed[c.id],unit:'⭐'};}
   function sellPrice(r){return (window.DUPLICATE_PRICES||{common:5,rare:15,epic:40,legendary:100,mythic:250})[r]||5;}
   function grant(c){
+    if(window.kunWalletLegacyMutationAllowed?.()===false){const m=window.kunWalletManagedPractice;if(!m?.ready())return;return m.treasure(c.id).then(r=>{if(r&&m.active()){render();showReward(c,{stars:r.amount,cards:[]});window.kunRenderArmy?.();}});}
     if(!window.__kunEntryReady||window.__kunEntryUid!==window._currentUser?.uid)return;
     sync();updateWeekly();var st=chestState(c);if(!st||st.claimed||st.have<st.need)return;var s=state();
     var stars=rint(c.stars[0],c.stars[1]),cards=[];
@@ -84,13 +85,14 @@
   window.TREASURE_CHESTS=CHESTS;
 
   function dateKey(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
-  function state(){if(!window.userData)return null;var s=window.userData[KEY];if(!s||typeof s!=='object')s=window.userData[KEY]={day:'',stars:0,done:{},claimed:{},dailyZikr:0,weekStart:'',weekDays:0,lastActiveDay:'',weeklyClaimed:false,fragments:{}};var today=dateKey();if(s.day!==today){s.day=today;s.stars=0;s.done={};s.claimed={};s.dailyZikr=0;}return s;}
+  function state(){if(window.kunWalletLegacyMutationAllowed?.()===false){const t=window.kunWalletManagedPractice?.treasury();if(!t)return null;const done=Object.fromEntries(t.done.map(k=>[k,true]));if(t.done.length===4)done.daily=true;return {day:t.currentDay,stars:t.done.length*3+(done.daily?5:0),done,claimed:Object.fromEntries(t.claimed.map(k=>[k,true])),weekDays:t.cycleCount,cycleId:t.cycleId,dailyZikr:window.userData?.walletDhikrState?.dailyZikr||0};}if(!window.userData)return null;var s=window.userData[KEY];if(!s||typeof s!=='object')s=window.userData[KEY]={day:'',stars:0,done:{},claimed:{},dailyZikr:0,weekStart:'',weekDays:0,lastActiveDay:'',weeklyClaimed:false,fragments:{}};var today=dateKey();if(s.day!==today){s.day=today;s.stars=0;s.done={};s.claimed={};s.dailyZikr=0;}return s;}
   function save(){if(typeof window.saveData==='function')window.saveData();}
   function salawatToday(){var u=window.userData;return u?.lastSalawatDate===dateKey()?Math.max(0,Number(u.dailySalawat)||0):0;}
-  function sync(){var s=state();if(!s)return;var done=s.done||{};if(window.userData?.streakData?.lastDate===dateKey()&&window.isDailyTaskCompleted){['quran','azkar','zikr'].forEach(function(k){var q=QUESTS.find(function(x){return x.id===k;});if(window.isDailyTaskCompleted(q.source))mark(k);});}if(salawatToday()>=100)mark('salawat');if(done.quran&&done.azkar&&done.zikr&&done.salawat)mark('daily');}
-  function mark(id){if(!window.__kunEntryReady||window.__kunEntryUid!==window._currentUser?.uid)return;var s=state();if(!s||s.done[id])return;var q=QUESTS.find(function(x){return x.id===id;});if(!q)return;s.done[id]=true;s.stars=(s.stars||0)+q.stars;window.kunArmyAwardTask?.(id,dateKey());save();}
+  function sync(){if(window.kunWalletLegacyMutationAllowed?.()===false)return;var s=state();if(!s)return;var done=s.done||{};if(window.userData?.streakData?.lastDate===dateKey()&&window.isDailyTaskCompleted){['quran','azkar','zikr'].forEach(function(k){var q=QUESTS.find(function(x){return x.id===k;});if(window.isDailyTaskCompleted(q.source))mark(k);});}if(salawatToday()>=100)mark('salawat');if(done.quran&&done.azkar&&done.zikr&&done.salawat)mark('daily');}
+  function mark(id){if(window.kunWalletLegacyMutationAllowed?.()===false)return;if(!window.__kunEntryReady||window.__kunEntryUid!==window._currentUser?.uid)return;var s=state();if(!s||s.done[id])return;var q=QUESTS.find(function(x){return x.id===id;});if(!q)return;s.done[id]=true;s.stars=(s.stars||0)+q.stars;window.kunArmyAwardTask?.(id,dateKey());save();}
   // Seven distinct fully completed days, not a calendar week. Keep an earned chest ready.
   function updateWeekly(){
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     var s=state();if(!s)return;var today=dateKey(),changed=false;
     if(s.cycleVersion!==2){
       var oldDays=Object.keys(s.completedDays||{}).filter(k=>s.completedDays[k]===true&&k<=today).sort();
@@ -114,9 +116,9 @@
   window.openTreasureVault=function(){if(typeof window.openModule==='function')window.openModule('treasure-vault');setTimeout(render,80);};
   document.addEventListener('click',function(e){var b=e.target.closest('#module-treasure-vault');if(b&&b.classList.contains('active'))render();});
   document.addEventListener('kunmusliman:daily-task-completed',function(e){var map={read_quran:'quran',read_azkar:'azkar',do_zikr:'zikr'};var id=e.detail&&e.detail.taskId;if(map[id]){mark(map[id]);sync();render();}});
-  window.recordTreasureZikr=function(amount){var s=state();if(!s)return;s.dailyZikr=(s.dailyZikr||0)+Math.max(0,Number(amount)||0);if(s.dailyZikr>=33)mark('zikr');sync();render();};
-  window.recordTreasureSalawat=function(){if(salawatToday()>=100)mark('salawat');sync();render();};
-  document.addEventListener('click',function(e){var q=e.target.closest('.tv-quest[data-tv-module]');if(!q||q.disabled)return;var target=q.getAttribute('data-tv-module');if(target&&typeof window.openModule==='function')window.openModule(target);});
+  window.recordTreasureZikr=function(amount){if(window.kunWalletLegacyMutationAllowed?.()===false)return;var s=state();if(!s)return;s.dailyZikr=(s.dailyZikr||0)+Math.max(0,Number(amount)||0);if(s.dailyZikr>=33)mark('zikr');sync();render();};
+  window.recordTreasureSalawat=function(){if(window.kunWalletLegacyMutationAllowed?.()===false)return;if(salawatToday()>=100)mark('salawat');sync();render();};
+  document.addEventListener('click',function(e){var q=e.target.closest('.tv-quest[data-tv-module]');if(!q||q.disabled)return;var target=q.getAttribute('data-tv-module');if(window.kunWalletLegacyMutationAllowed?.()===false){window.kunWalletManagedPractice?.goto(target);return;}if(target&&typeof window.openModule==='function')window.openModule(target);});
   // Салаваты также проверяются при открытии сокровищницы.
   setInterval(function(){if(window.userData){sync();render();}},15000);
   var style=document.createElement('style');style.textContent=`

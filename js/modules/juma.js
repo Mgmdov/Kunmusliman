@@ -1,10 +1,12 @@
 let currentMysteryCards = [];
 let jumaFormDate = '';
 function jumaDate(now = new Date()) {
+    if(window.kunWalletLegacyMutationAllowed?.()===false&&window.kunWalletManagedPractice?.day())return window.kunWalletManagedPractice.day();
     return [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
 }
+function jumaFriday(){return window.kunWalletLegacyMutationAllowed?.()===false?new Date(jumaDate()+'T00:00Z').getUTCDay()===5:new Date().getDay()===5;}
 function updateJumaCheckboxesState() {
-    const today = new Date(); const isFriday = (today.getDay() === 5);
+    const today = new Date(); const isFriday = jumaFriday();
     const kahfCheck = document.getElementById('jumaKahfCheck'), khutbaCheck = document.getElementById('jumaKhutbaCheck'), lockedMsg = document.getElementById('jumaLockedMessage'), hint = document.getElementById('jumaFridayOnlyHint'), claimBtn = document.getElementById('claimJumaCardBtn');
     if (jumaFormDate !== jumaDate(today)) {
         jumaFormDate = jumaDate(today);
@@ -58,6 +60,7 @@ function checkFridayAndNotify() {
 }
 function getWeekNumber() { const now = new Date(); const start = new Date(now.getFullYear(), 0, 1); return Math.ceil((((now - start) / 86400000) + start.getDay() + 1) / 7); }
 function claimedJuma() {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return userData.lastJumaClaim===jumaDate();
     if (userData.lastJumaClaim) return userData.lastJumaClaim === jumaDate();
     // Старый ключ содержал номер недели без года. Переносим его только один раз.
     const legacy = 'juma_claimed_' + getWeekNumber();
@@ -70,7 +73,7 @@ function claimedJuma() {
     return false;
 }
 function canClaimJuma() {
-    return new Date().getDay() === 5 && jumaFormDate === jumaDate() &&
+    return jumaFriday() && jumaFormDate === jumaDate() &&
         document.getElementById('jumaKahfCheck')?.checked && !!window.kunJumaKhutbaComplete?.() && !claimedJuma();
 }
 function updateJumaButton() {
@@ -92,6 +95,7 @@ function closeMysteryCards() {
 }
 function showMysteryCards() {
     if (!canClaimJuma()) return;
+    if(window.kunWalletLegacyMutationAllowed?.()===false){if(!window.kunWalletManagedPractice?.ready())return;currentMysteryCards=[null,null,null];document.getElementById('mysteryCards').innerHTML=[0,1,2].map(mysteryCardBack).join('');document.getElementById('mysteryOverlay').classList.add('active');return;}
     const pool = ALL_CARDS.filter(c => c.type === 'juma');
     const fresh = pool.filter(c => !userData.unlockedCards?.includes(c.id) && !userData.jumaCards?.some(jc => (typeof jc==='string'?jc:jc?.id) === c.id));
     const candidates=[...(fresh.length ? fresh : pool)];
@@ -106,6 +110,7 @@ function showMysteryCards() {
 }
 document.getElementById('mysteryCards')?.addEventListener('click', (e) => {
     const card = e.target.closest('.mystery-card'); if (!card) return;
+    if(window.kunWalletLegacyMutationAllowed?.()===false){const m=window.kunWalletManagedPractice,index=Number(card.dataset.index);if(!m?.ready()||!canClaimJuma())return;closeMysteryCards();return m.juma(index,true).then(r=>{if(r&&m.active()){updateJumaButton();window.showChestCardDetail?.(r.cardId,{reward:true});}});}
     const index = parseInt(card.dataset.index); const selected = currentMysteryCards[index];
     if (!selected || selected.type !== 'juma' || !canClaimJuma()) return;
     closeMysteryCards();
@@ -123,9 +128,9 @@ document.getElementById('mysteryOverlay')?.addEventListener('click', (e) => { if
 document.getElementById('mysteryClose')?.addEventListener('click', closeMysteryCards);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('mysteryOverlay')?.classList.contains('active')) closeMysteryCards(); });
 document.getElementById('jumaKahfCheck')?.addEventListener('change', function(e) { if (this.checked && !confirm('Ты точно прочитал(а) суру Аль-Кахф? Обманывать — харам.')) { this.checked = false; e.preventDefault(); } updateJumaButton(); });
-document.querySelectorAll('[data-khutba-choice]').forEach(btn=>btn.addEventListener('click',()=>{if(btn.disabled)return; const method=btn.dataset.khutbaChoice;if(!confirm(method==='mosque'?'Подтвердить, что ты послушал(а) пятничную хутбу в мечети?':'Подтвердить, что ты посмотрел(а) пятничную хутбу?'))return; const result=window.kunConfirmJumaKhutba?.(method);if(result?.ok){const check=document.getElementById('jumaKhutbaCheck');if(check){check.checked=true;check.dispatchEvent(new Event('change',{bubbles:true}));}updateJumaCheckboxesState();}}));
+document.querySelectorAll('[data-khutba-choice]').forEach(btn=>btn.addEventListener('click',()=>{if(btn.disabled)return; const method=btn.dataset.khutbaChoice;if(!confirm(method==='mosque'?'Подтвердить, что ты послушал(а) пятничную хутбу в мечети?':'Подтвердить, что ты посмотрел(а) пятничную хутбу?'))return; if(window.kunWalletLegacyMutationAllowed?.()===false){const m=window.kunWalletManagedPractice;if(!m?.ready())return;m.khutba(method).then(r=>{if(r&&m.active())updateJumaCheckboxesState();});return;}const result=window.kunConfirmJumaKhutba?.(method);if(result?.ok){const check=document.getElementById('jumaKhutbaCheck');if(check){check.checked=true;check.dispatchEvent(new Event('change',{bubbles:true}));}updateJumaCheckboxesState();}}));
 document.getElementById('claimJumaCardBtn')?.addEventListener('click', () => {
-    const today = new Date(); if (today.getDay() !== 5) { alert('🔒 Карту можно получить только в пятницу!'); return; }
+    const today = new Date(); if (!jumaFriday()) { alert('🔒 Карту можно получить только в пятницу!'); return; }
     if (!document.getElementById('jumaKahfCheck')?.checked || !document.getElementById('jumaKhutbaCheck')?.checked) { alert('⚠️ Сначала прочитай суру Аль-Кахф и подтверди хутбу!'); return; }
     if (claimedJuma()) { updateJumaButton(); return; }
     showMysteryCards();

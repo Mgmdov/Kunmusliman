@@ -7,9 +7,13 @@
         appId: "1:527056085452:web:47bf5ce838508ae2bf7d69",
         measurementId: "G-Y7TNSQYRCY"
     };
-    firebase.initializeApp(firebaseConfig);
+    // Exact localhost rehearsal only. Never connect a real account to the test transport.
+    const walletAppRehearsal = typeof location!=='undefined' && location.origin==='http://127.0.0.1:8789' && location.pathname==='/wallet-app-rehearsal.html';
+    firebase.initializeApp(walletAppRehearsal ? {projectId:'demo-kun-wallet-v3',apiKey:'fake-api-key',authDomain:'127.0.0.1'} : firebaseConfig);
     const auth = firebase.auth();
     const db = firebase.firestore();
+    if(typeof walletAppRehearsal!=='undefined'&&walletAppRehearsal){auth.useEmulator('http://127.0.0.1:9199');db.useEmulator('127.0.0.1',8183);}
+
 
     let currentUser = null;
     let userData = {
@@ -34,13 +38,140 @@
     const initialData = JSON.stringify(userData);
     let activeProfile = null;
     let offlineGuest = false;
+    // Isolated candidate: legacy reward UI is disabled for managed/unknown
+    // registered profiles until each transactional feature adapter is wired.
+    const walletProfileGate = window.KunWalletProfileGate?.createGate();
+    window.__kunWalletProfileGate = walletProfileGate;
+    function walletLegacyAllowed() {
+        return !window.kunManagedDeletionActive && (!walletProfileGate || offlineGuest || walletProfileGate.canLegacy());
+    }
+    window.kunWalletLegacyMutationAllowed = walletLegacyAllowed;
+    let managedQuizView=null,managedKhatmView=null,managedP24View=null,managedEconomyView=null,managedPracticeView=null,managedGroupView=null;
+    let managedNavigation=null,managedHomeTimer=null,managedHomeEligible=null,managedOpening=null,managedGold=null;
+    function closeManagedNavigation(){const old=managedNavigation;managedNavigation=null;managedHomeEligible=null;clearInterval(managedHomeTimer);managedHomeTimer=null;if(window.kunWalletManagedNavigation===old)delete window.kunWalletManagedNavigation;old?.dispose();if(managedGold){if(window.kunGoldPuzzleApi===managedGold)delete window.kunGoldPuzzleApi;managedGold.dispose();managedGold=null;}if(old)window.dispatchEvent?.(new CustomEvent('kun:managed-read-closed'));}
+    async function startManagedNavigation(){
+      const p=userData,t=walletProfileGate.token(),u=currentUser,S=window.KunWalletSession;
+      const mode=S?.managedMode(location,auth);
+      const eligible=()=>!window.kunManagedDeletionActive&&!!mode&&S.managedMode(location,auth)===mode&&currentUser===u&&auth.currentUser?.uid===u?.uid&&walletProfileGate.current(t)&&walletProfileGate.mode()==='managed'&&userData===p&&navigator.onLine!==false;
+      if(!eligible()||!window.KunWalletManagedNavigation||managedOpening)return false;
+      const opening={};managedOpening=opening;
+      try{
+        const ready=await S.checkManagedReady({auth,gate:walletProfileGate,gateToken:t,profile:p,isProfileCurrent:()=>eligible()&&managedOpening===opening});
+        if(!ready||!eligible()||managedOpening!==opening)return false;
+      }catch{return false;}finally{if(managedOpening===opening)managedOpening=null;}
+      hideWalletGate();managedHomeEligible=eligible;
+      const adapters={quiz:'KunWalletManagedQuiz',khatm:'KunWalletManagedKhatm',dhikr:'KunWalletManagedP24',economy:'KunWalletManagedEconomy',practice:'KunWalletManagedPractice',group:'KunWalletManagedGroup'};
+      const router=window.KunWalletManagedNavigation.createRouter({eligible,mount:(spec,onClose)=>{
+        const host=document.createElement('div');host.id='kunManagedRouteHost';host.setAttribute('role','dialog');host.setAttribute('aria-modal','true');document.body.append(host);
+        const v=window[adapters[spec.adapter]]?.mount({host,auth,gate:walletProfileGate,gateToken:t,profile:p,isProfileCurrent:()=>eligible(),initialScreen:spec.screen,initialEntry:spec.entry,onClose:()=>{host.remove();onClose();if(eligible())updateHomeWidgets();}});
+        if(!v){host.remove();return null;}return {dispose:()=>{v.dispose();host.remove();}};
+      },notify:m=>{if(typeof window.kunNotify==='function')window.kunNotify(m);else window.showNotification?.(m);},onChange:spec=>{if(eligible()&&!spec)updateHomeWidgets();}});
+      managedNavigation=router;window.kunWalletManagedNavigation=router;
+      if(mode==='production'&&S.managedLimitedEnabled?.()){try{managedGold=S.createManagedGold({auth,gate:walletProfileGate,gateToken:t,profile:p,isProfileCurrent:()=>eligible()});window.kunGoldPuzzleApi=managedGold;}catch{managedGold=null;}}
+      // Do not emit legacy entry-ready; background reward timers remain blocked.
+      window.__kunEntryReady=false;window.__kunEntryUid=undefined;hideEntryGate();window.goHome?.();updateHomeWidgets();window.dispatchEvent?.(new CustomEvent('kun:managed-read-ready'));
+      managedHomeTimer=setInterval(()=>{if(!eligible()){closeManagedNavigation();if(currentUser&&!currentUser.isAnonymous)showWalletGate();}},250);return true;
+    }
+    function hideWalletGate() {managedOpening=null;closeManagedNavigation();const prior=managedQuizView,priorKhatm=managedKhatmView,priorP24=managedP24View,priorEconomy=managedEconomyView,priorPractice=managedPracticeView,priorGroup=managedGroupView;managedQuizView=null;managedKhatmView=null;managedP24View=null;managedEconomyView=null;managedPracticeView=null;managedGroupView=null;prior?.dispose();priorKhatm?.dispose();priorP24?.dispose();priorEconomy?.dispose();priorPractice?.dispose();priorGroup?.dispose(); document.getElementById('kunWalletGate')?.remove(); }
+    function showWalletGate() {
+        if (!walletProfileGate || !currentUser || currentUser.isAnonymous || walletLegacyAllowed()) return;
+        window.__kunEntryReady = false; window.__kunEntryUid = undefined;
+        if(managedNavigation&&managedHomeEligible?.())return;
+        if((managedQuizView||managedKhatmView||managedP24View||managedEconomyView||managedPracticeView||managedGroupView)&&walletProfileGate.mode()==='managed'&&document.getElementById('kunWalletGate'))return;
+        hideWalletGate();
+        const box=document.createElement('div');box.id='kunWalletGate';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+        box.style.cssText='position:fixed;inset:0;z-index:2147483640;background:#071e17;display:grid;place-items:center;padding:24px;color:#f5ecd7';
+        const content=document.createElement('div');content.style.cssText='max-width:360px;text-align:center';
+        const title=document.createElement('h2');title.textContent='Безопасная синхронизация';
+        const detail=document.createElement('p');detail.textContent=walletProfileGate.mode().startsWith('managed')?'Прогресс защищён. Для операций нового кошелька нужно подтвердить соединение с сервером.':'Пока не удалось подтвердить версию профиля. Подключитесь к интернету и повторите загрузку.';
+        const mode=window.KunWalletSession?.managedMode(location,auth);
+        const retry=document.createElement('button');retry.type='button';retry.textContent='Повторить';retry.style.cssText='margin:10px;padding:12px;border-radius:12px';
+        retry.onclick=async()=>{retry.disabled=true;const u=auth.currentUser;try{if(auth.currentUser!==u)return;await loadUserData();signalEntryReady();}catch{detail.textContent='Не удалось подтвердить соединение. Повторите попытку.';}finally{if(retry.isConnected)retry.disabled=false;}};
+
+        const exit=document.createElement('button');exit.type='button';exit.textContent='Выйти из аккаунта';exit.style.cssText='margin:10px;padding:12px;border-radius:12px';
+        exit.onclick=async()=>{localStorage.removeItem(ENTRY_CHOICE_KEY);await auth.signOut();hideWalletGate();};
+        content.append(title,detail);
+        if(mode==='production'&&window.KunWalletAccountDeletion?.capable(location,auth)){const recovery=document.createElement('button');recovery.type='button';recovery.textContent='Незавершённое удаление аккаунта';recovery.style.cssText='display:block;width:100%;margin:12px 0;padding:14px;border-radius:12px';recovery.onclick=()=>window.kunOpenManagedDeletion?.(true);content.append(recovery);}
+        if(mode&&walletProfileGate.mode()==='managed'){
+            const full=document.createElement('button');full.type='button';full.textContent='Открыть Кун Муслиман';full.style.cssText='display:block;width:100%;margin:12px 0;padding:14px;border-radius:12px;font-weight:700';full.onclick=async()=>{full.disabled=true;try{if(!await startManagedNavigation())detail.textContent='Защищённое меню пока недоступно. Повторите синхронизацию.';}finally{if(full.isConnected)full.disabled=false;}};content.append(full);
+        }
+        // Separate diagnostic buttons are never available in a production build.
+        if(mode==='fixture'&&walletProfileGate.mode()==='managed'){
+            const quiz=document.createElement('button');quiz.type='button';quiz.textContent='Открыть викторину';quiz.style.cssText='display:block;width:100%;margin:12px 0;padding:14px;border-radius:12px';
+            quiz.onclick=()=>{const p=userData,t=walletProfileGate.token();if(!walletProfileGate.current(t)||walletProfileGate.mode()!=='managed'||managedQuizView||managedKhatmView||managedP24View||managedEconomyView||managedPracticeView||managedGroupView)return;
+              managedQuizView=window.KunWalletManagedQuiz?.mount({host:box,auth,gate:walletProfileGate,gateToken:t,profile:p,isProfileCurrent:()=>userData===p,onClose:()=>{managedQuizView=null;}})||null;
+              if(!managedQuizView)detail.textContent='Локальный проверяемый режим викторины недоступен.';
+            };content.append(quiz);
+            const khatm=document.createElement('button');khatm.type='button';khatm.textContent='Открыть личный хатм';khatm.style.cssText='display:block;width:100%;margin:12px 0;padding:14px;border-radius:12px';
+            khatm.onclick=()=>{const p=userData,t=walletProfileGate.token();if(!walletProfileGate.current(t)||walletProfileGate.mode()!=='managed'||managedQuizView||managedKhatmView||managedP24View||managedEconomyView||managedPracticeView||managedGroupView)return;
+              managedKhatmView=window.KunWalletManagedKhatm?.mount({host:box,auth,gate:walletProfileGate,gateToken:t,profile:p,isProfileCurrent:()=>userData===p,onClose:()=>{managedKhatmView=null;}})||null;
+              if(!managedKhatmView)detail.textContent='Локальный проверяемый режим хатма недоступен.';
+            };content.append(khatm);
+            const dhikr=document.createElement('button');dhikr.type='button';dhikr.textContent='Открыть зикр и салават';dhikr.style.cssText='display:block;width:100%;margin:12px 0;padding:14px;border-radius:12px';
+            dhikr.onclick=()=>{const p=userData,t=walletProfileGate.token();if(!walletProfileGate.current(t)||walletProfileGate.mode()!=='managed'||managedQuizView||managedKhatmView||managedP24View||managedEconomyView||managedPracticeView||managedGroupView)return;
+              managedP24View=window.KunWalletManagedP24?.mount({host:box,auth,gate:walletProfileGate,gateToken:t,profile:p,isProfileCurrent:()=>userData===p,onClose:()=>{managedP24View=null;}})||null;
+              if(!managedP24View)detail.textContent='Локальный проверяемый счётчик недоступен.';
+            };content.append(dhikr);
+            const economy=document.createElement('button');economy.type='button';economy.textContent='Открыть награды и коллекцию';economy.style.cssText='display:block;width:100%;margin:12px 0;padding:14px;border-radius:12px';
+            economy.onclick=()=>{const p=userData,t=walletProfileGate.token();if(!walletProfileGate.current(t)||walletProfileGate.mode()!=='managed'||managedQuizView||managedKhatmView||managedP24View||managedEconomyView||managedPracticeView||managedGroupView)return;
+              managedEconomyView=window.KunWalletManagedEconomy?.mount({host:box,auth,gate:walletProfileGate,gateToken:t,profile:p,isProfileCurrent:()=>userData===p,onClose:()=>{managedEconomyView=null;}})||null;
+              if(!managedEconomyView)detail.textContent='Локальный проверяемый режим наград недоступен.';
+            };content.append(economy);
+            const practice=document.createElement('button');practice.type='button';practice.textContent='Открыть остальные разделы';practice.style.cssText='display:block;width:100%;margin:12px 0;padding:14px;border-radius:12px';
+            practice.onclick=()=>{const p=userData,t=walletProfileGate.token();if(!walletProfileGate.current(t)||walletProfileGate.mode()!=='managed'||managedQuizView||managedKhatmView||managedP24View||managedEconomyView||managedPracticeView||managedGroupView)return;
+              managedPracticeView=window.KunWalletManagedPractice?.mount({host:box,auth,gate:walletProfileGate,gateToken:t,profile:p,isProfileCurrent:()=>userData===p,onClose:()=>{managedPracticeView=null;}})||null;
+              if(!managedPracticeView)detail.textContent='Локальный проверяемый режим разделов недоступен.';
+            };content.append(practice);
+            const group=document.createElement('button');group.type='button';group.textContent='Открыть групповой хатм';group.style.cssText='display:block;width:100%;margin:12px 0;padding:14px;border-radius:12px';
+            group.onclick=()=>{const p=userData,t=walletProfileGate.token();if(!walletProfileGate.current(t)||walletProfileGate.mode()!=='managed'||managedQuizView||managedKhatmView||managedP24View||managedEconomyView||managedPracticeView||managedGroupView)return;
+              managedGroupView=window.KunWalletManagedGroup?.mount({host:box,auth,gate:walletProfileGate,gateToken:t,profile:p,isProfileCurrent:()=>userData===p,onClose:()=>{managedGroupView=null;}})||null;
+              if(!managedGroupView)detail.textContent='Локальный проверяемый режим групп недоступен.';
+            };content.append(group);
+        }
+        content.append(retry,exit);box.append(content);document.body.append(box);retry.focus();
+    }
+    window.kunManagedReadAllowed=()=>managedHomeEligible?.()===true&&userData?.walletVersion===3;
+    // Read-only private visuals use the same confirmed managed identity without
+    // triggering legacy reward listeners. New limited issuance remains hard-off
+    // until the unified release and qualification review are approved.
+    window.kunManagedPrivateReadMode=()=>window.kunManagedReadAllowed()?window.KunWalletSession?.managedMode(location,auth):null;
+    window.kunManagedLimitedClaimsEnabled=()=>window.kunManagedPrivateReadMode()==='production'&&window.KunWalletSession?.managedLimitedEnabled?.()===true&&!!managedGold;
+
+    window.kunManagedRanking=async function(hidden){
+      if(!window.kunManagedReadAllowed()||hidden!==undefined&&typeof hidden!=='boolean')return null;
+      const p=userData,u=currentUser,t=walletProfileGate.token(),valid=()=>window.kunManagedReadAllowed()&&currentUser===u&&userData===p&&walletProfileGate.current(t);let session=null;
+      try{session=window.KunWalletSession.createManaged({auth,gate:walletProfileGate,gateToken:t,profile:p,isProfileCurrent:valid});await session.refresh();if(!valid())return null;const result=await session.publishRanking(hidden);if(!valid())return null;updateHomeWidgets();return result;}catch{return null;}finally{session?.dispose();}
+    };
+    window.kunManagedDeletionReview=async function(){
+      if(!window.kunManagedReadAllowed()||window.KunWalletSession?.managedMode(location,auth)!=='fixture')return null;const p=userData,u=currentUser,t=walletProfileGate.token(),valid=()=>window.kunManagedReadAllowed()&&currentUser===u&&userData===p&&walletProfileGate.current(t);let session=null;
+      try{session=window.KunWalletSession.createManaged({auth,gate:walletProfileGate,gateToken:t,profile:p,isProfileCurrent:valid});await session.refresh();if(!valid())return null;const review=await session.inspectAccountDeletion();return valid()?review:null;}catch{return null;}finally{session?.dispose();}
+    };
+    let deletionView=null;
+    window.kunOpenManagedDeletion=function(recoveryOnly=false){
+      const D=window.KunWalletAccountDeletion,S=window.KunWalletSession,u=auth?.currentUser;
+      if(deletionView||!u||u.isAnonymous||currentUser!==u||!D?.capable(location,auth)||S?.managedMode(location,auth)!=='production'||(!recoveryOnly&&!window.kunManagedReadAllowed()))return false;
+      window.kunManagedDeletionActive=true;closeManagedNavigation();window.__kunEntryReady=false;window.__kunEntryUid=undefined;window.kunSecretArt?.reset();
+      const same=()=>auth.currentUser===u&&currentUser===u;
+      const lang=(localStorage.getItem('kun_lang_v1')||navigator.language||'ru').slice(0,2);
+      deletionView=D.mount({auth,location,lang,recoveryOnly,onFreeze:()=>{closeManagedNavigation();window.__kunEntryReady=false;window.__kunEntryUid=undefined;},onBeforeAuthDelete:()=>{if(!same())throw Error('account-changed');window.kunDeletingAccount=true;},onAuthDeleteFailed:()=>{window.kunDeletingAccount=false;},onAuthDeleted:(uid,safe)=>{if(!safe){window.kunDeletingAccount=false;window.kunManagedDeletionActive=false;return;}try{D.eraseLocalOwnerData(localStorage,uid);}catch{}window.kunDeletingAccount=true;activeProfile=null;currentUser=null;userData=JSON.parse(initialData);window.kunSecretArt?.reset();alert(lang==='ru'?'Учётная запись удалена. Очистка связанных серверных данных ожидает завершения.':'Sign-in account deleted. Linked server data cleanup is pending.');location.reload();},onClose:()=>{deletionView=null;window.kunManagedDeletionActive=false;if(same()&&!window.kunDeletingAccount)loadUserData({requireServer:true}).then(()=>{if(same())signalEntryReady();}).catch(()=>{if(same())showWalletGate();});}});
+      if(!deletionView){window.kunManagedDeletionActive=false;if(same())showWalletGate();return false;}return true;
+    };
+    window.kunRefreshManagedProfile=async function(){
+      if(!managedHomeEligible?.())return false;const u=currentUser;await loadUserData({requireServer:true});if(currentUser!==u||walletProfileGate.mode()!=='managed')return false;return startManagedNavigation();
+    };
+    function managedProfilePatch(profile) {
+        const source = {...profile, walletVersion:3};
+        const filtered = window.KunWalletBrowser?.safeProgressPatch(source);
+        return filtered ? window.KunWalletProfileGate.managedPreferences(filtered) : {};
+    }
+
     function profileBackupKey(profile) {
         return profile && !profile.anonymous
             ? 'muslim_tracker_backup_uid:' + profile.uid
             : 'muslim_tracker_backup_guest';
     }
     function selectProfile(u) {
-        if ((activeProfile?.uid || null) === (u?.uid || null)) return;
+        if ((activeProfile?.uid || null) === (u?.uid || null) && activeProfile?.anonymous === u?.isAnonymous) return;
         // Date-sensitive tasks must wait for this account's progress to load.
         window.__kunEntryReady = false;
         window.__kunEntryUid = undefined;
@@ -48,6 +179,7 @@
         // Save under the departing profile, even if Firebase has already
         // notified us that a different account is signed in.
         if (activeProfile || offlineGuest) saveProfileBackup(activeProfile);
+        if(walletProfileGate){walletProfileGate.select(u);hideWalletGate();}
         userData = JSON.parse(initialData);
         activeProfile = u ? {uid:u.uid, anonymous:u.isAnonymous} : null;
         offlineGuest = false;
@@ -323,6 +455,7 @@ const TOTAL_PAGES = 604;
 
     function saveProfileBackup(profile) {
         if (window.kunDeletingAccount) return;
+        if (profile && !profile.anonymous && window.kunWalletLegacyMutationAllowed?.() === false) return;
         try {
             const {email: _email, adminGiftSyncAt: _as, ...progressWithoutEmail} = userData;
             localStorage.setItem(profileBackupKey(profile), JSON.stringify(progressWithoutEmail));
@@ -367,6 +500,7 @@ const TOTAL_PAGES = 604;
 
     // ========== ФУНКЦИИ XP И УРОВНЕЙ ==========
     function addXP(amount, {quiet=false}={}) {
+        if (window.kunWalletLegacyMutationAllowed?.() === false) return false;
         userData.xp = (userData.xp || 0) + amount;
         let newLevel = 1;
         for (let i = XP_LEVELS.length - 1; i >= 0; i--) {
@@ -394,6 +528,7 @@ const TOTAL_PAGES = 604;
     }
 
     function unlockProphet(id) {
+        if (window.kunWalletLegacyMutationAllowed?.() === false) return false;
         if (!userData.unlockedProphets) userData.unlockedProphets = [];
         if (!userData.unlockedProphets.includes(id)) {
             userData.unlockedProphets.push(id);
@@ -471,7 +606,8 @@ const TOTAL_PAGES = 604;
         if (document.getElementById('authModal')?.style.display !== 'flex' && document.getElementById('kunOnboarding')?.style.display !== 'flex') document.body.style.overflow = '';
     }
     function signalEntryReady() {
-        hideEntryGate();
+        if (window.kunWalletLegacyMutationAllowed?.() === false) { showWalletGate(); return; }
+        hideWalletGate();
         if (window.__kunEntryReady && window.__kunEntryUid === currentUser?.uid) return;
         window.__kunEntryUid = currentUser?.uid;
         window.__kunEntryReady = true;
@@ -488,6 +624,7 @@ const TOTAL_PAGES = 604;
         else if (document.getElementById('kunOnboarding')?.style.display !== 'flex') document.body.style.overflow = '';
     }
     window.startKunGuestEntry = async function() {
+        if(typeof walletAppRehearsal!=='undefined'&&walletAppRehearsal)return;
         localStorage.setItem(ENTRY_CHOICE_KEY, 'guest');
         const guestBtn = document.getElementById('kunEntryGuest');
         if (guestBtn) { guestBtn.disabled = true; guestBtn.textContent = 'Подключаем гостевой режим…'; }
@@ -509,6 +646,7 @@ const TOTAL_PAGES = 604;
     let guestWarningOrigin = null;
     let guestWarningDecision = false;
     function requestKunGuestEntry(event) {
+        if(typeof walletAppRehearsal!=='undefined'&&walletAppRehearsal)return;
         event?.preventDefault?.();
         const dialog = document.getElementById('kunGuestWarning');
         if (!dialog || dialog.open) return;
@@ -560,6 +698,7 @@ const TOTAL_PAGES = 604;
         }
     }
     async function startGoogleEntry(buttonId, statusId) {
+        if(typeof walletAppRehearsal!=='undefined'&&walletAppRehearsal)return;
         if (googleEntryPending || window.kunDeletingAccount) return;
         const status = document.getElementById(statusId);
         const buttons = [buttonId, 'kunEntryGoogle', 'kunModalGoogle', 'kunEntryGuest', 'kunEntryEmail', 'loginBtn', 'registerBtn']
@@ -599,6 +738,7 @@ const TOTAL_PAGES = 604;
     document.getElementById('kunModalGoogle')?.addEventListener('click', () => startGoogleEntry('kunModalGoogle','authError'));
 
     async function signInAnonymously() {
+        if(typeof walletAppRehearsal!=='undefined'&&walletAppRehearsal)return;
         localStorage.setItem(ENTRY_CHOICE_KEY, 'guest');
         try {
             loadLocalBackup();
@@ -780,22 +920,41 @@ const TOTAL_PAGES = 604;
     async function loadUserData({requireServer = false} = {}) {
         if (!currentUser) { if (loadLocalBackup()) updateAllUI(); return; }
         const uid = currentUser.uid;
+        const registered = !currentUser.isAnonymous;
+        const gateToken = walletProfileGate?.begin(currentUser);
+        const stillCurrent = () => currentUser?.uid === uid && (!walletProfileGate || walletProfileGate.current(gateToken));
         try {
             const ref = db.collection('users').doc(uid);
-            const doc = requireServer ? await ref.get({source:'server'}) : await ref.get();
-            if (currentUser?.uid !== uid) return;
+            const doc = (requireServer || (registered && walletProfileGate)) ? await ref.get({source:'server'}) : await ref.get();
+            if (!stillCurrent()) return;
+            if(walletProfileGate && registered && doc.metadata?.fromCache===true){walletProfileGate.fail(gateToken);showWalletGate();return;}
+            // The one-account pilot is only for an existing profile. Identify
+            // against the server-confirmed account, not local cache or email.
+            const pilot = registered && await window.KunWalletSession?.identifyOwner?.(location,auth);
+            if (!stillCurrent()) return;
             let progress = doc.exists ? doc.data() : null;
-            if (requireServer && !progress) {
+            if (pilot && !progress) { walletProfileGate?.fail(gateToken); showWalletGate(); return; }
+            if (walletProfileGate && registered) {
+                if (userData.walletVersion && progress?.walletVersion !== 3) { walletProfileGate.fail(gateToken); showWalletGate(); return; }
+                if (progress && (!walletProfileGate.confirm(gateToken,progress,{fromServer:true}) || !walletLegacyAllowed())) {
+                    if (progress?.walletVersion === 3 && Number.isSafeInteger(progress.walletRevision)) {
+                        userData = {...JSON.parse(initialData),...progress}; delete userData.email;
+                    }
+                    showWalletGate(); return;
+                }
+            }
+            if ((requireServer || (registered && walletProfileGate)) && !progress) {
                 ensureFullDataStructure();
                 const {email: _email, adminGiftStarsApplied: _ac, adminGiftSyncAt: _as, ...snapshot} = userData;
                 progress = await db.runTransaction(async tx => {
                     const existing = await tx.get(ref);
-                    if (currentUser?.uid !== uid) throw new Error('Profile changed');
+                    if (!stillCurrent()) throw new Error('Profile changed');
                     if (existing.exists) return existing.data();
                     tx.set(ref, {...snapshot, createdAt:firebase.firestore.FieldValue.serverTimestamp()});
                     return null;
                 });
-                if (currentUser?.uid !== uid) return;
+                if (!stillCurrent()) return;
+                if (walletProfileGate && registered && (!walletProfileGate.confirm(gateToken,progress||{},{fromServer:true}) || !walletLegacyAllowed())) { if(progress?.walletVersion===3&&Number.isSafeInteger(progress.walletRevision)){userData={...JSON.parse(initialData),...progress};delete userData.email;}showWalletGate(); return; }
                 if (!progress) {
                     saveLocalBackup();
                     updateAllUI();
@@ -816,12 +975,25 @@ const TOTAL_PAGES = 604;
                 await createNewUserInFirestore(); 
                 saveLocalBackup(); 
             }
-        } catch (e) { if (requireServer) throw e; console.error(e); if (loadLocalBackup()) updateAllUI(); }
+        } catch (e) { if (!stillCurrent()) return; if (walletProfileGate && registered) { walletProfileGate.fail(gateToken); showWalletGate(); if (requireServer) throw e; return; } if (requireServer) throw e; console.error(e); if (loadLocalBackup()) updateAllUI(); }
     }
     
     async function createNewUserInFirestore() {
         if (!currentUser) return;
         const {email: _email, adminGiftStarsApplied: _ac, adminGiftSyncAt: _as, ...progressWithoutEmail} = userData;
+        const walletProfileGate = typeof window!=='undefined' ? window.__kunWalletProfileGate : null;
+        if (walletProfileGate && !currentUser.isAnonymous) {
+            const u=currentUser;
+            const pilot=await window.KunWalletSession?.identifyOwner?.(location,auth);
+            if(currentUser!==u)return;
+            if(pilot || window.KunWalletSession?.managedMode(location,auth)==='production')return loadUserData();
+            const ref=db.collection('users').doc(u.uid), token=walletProfileGate.begin(u);
+            const data=await db.runTransaction(async tx=>{const doc=await tx.get(ref);if(currentUser?.uid!==u.uid||!walletProfileGate.current(token))throw new Error('Profile changed');if(doc.exists)return doc.data();if(userData.walletVersion)throw new Error('managed-profile-review-required');
+                tx.set(ref,{...progressWithoutEmail,createdAt:firebase.firestore.FieldValue.serverTimestamp()});return {};
+            });
+            if(currentUser?.uid!==u.uid||!walletProfileGate.current(token))return;
+            walletProfileGate.confirm(token,data,{fromServer:true});if(!walletLegacyAllowed()){showWalletGate();return;}return;
+        }
         await db.collection('users').doc(currentUser.uid).set({ 
             ...progressWithoutEmail,
             createdAt: firebase.firestore.FieldValue.serverTimestamp() 
@@ -832,24 +1004,37 @@ const TOTAL_PAGES = 604;
     // выполняется, последующие нажатия ставят в очередь только свежий снимок.
     let saving = null;
     function saveUserData() {
+        const walletProfileGate = window.__kunWalletProfileGate;
         if (window.kunDeletingAccount) return Promise.resolve(false);
         saveLocalBackup();
         const uid = currentUser?.uid;
         if (!uid) return Promise.resolve(false);
-        if (saving?.uid === uid) {
+        const gateToken = walletProfileGate?.token();
+        if (walletProfileGate && !currentUser.isAnonymous && !walletLegacyAllowed() && walletProfileGate.mode()!=='managed') return Promise.resolve(false);
+        if (saving?.uid === uid && (!walletProfileGate || saving.gateToken === gateToken)) {
             saving.dirty = true;
             return saving.promise;
         }
-        const job = saving = { uid, dirty: true };
+        const job = saving = { uid, dirty: true, gateToken };
         job.promise = Promise.resolve().then(async () => {
             const ref = db.collection('users').doc(uid);
             while (job.dirty && currentUser?.uid === uid && saving === job) {
                 job.dirty = false;
                 const current = await db.runTransaction(async tx => {
                     const doc = await tx.get(ref);
-                    if (currentUser?.uid !== uid || saving !== job || window.kunDeletingAccount) return null;
-                    ensureFullDataStructure();
+                    if (currentUser?.uid !== uid || saving !== job || window.kunDeletingAccount || (walletProfileGate && !walletProfileGate.current(job.gateToken))) return null;
                     const cloud = doc.data() || {};
+                    if(walletProfileGate) {
+                        const kind = walletProfileGate.writeKind(job.gateToken,cloud);
+                        if (!kind) return null;
+                        if(kind==='preferences') {
+                            const prefs=managedProfilePatch(userData);
+                            if(Object.keys(prefs).length)tx.set(ref,{...prefs,lastModified:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+                            return {managed:true,cloud:{...cloud,...prefs,...(prefs.settings?{settings:{...cloud.settings,...prefs.settings}}:{})}};
+                        }
+                    }
+                    if(cloud.walletVersion === 3) return null;
+                    ensureFullDataStructure();
                     const round = compareKhatm(cloud.khatm, userData.khatm);
                     if (round > 0 || (!round && (cloud.khatm?.readPages||0) > (userData.khatm.readPages||0) + 20) ||
                         (cloud.xp||0) > (userData.xp||0) + 100) return {outdated:true, cloud};
@@ -876,7 +1061,16 @@ const TOTAL_PAGES = 604;
                     }, {merge:true});
                     return {cloud, streakData, streakWoodenChests};
                 });
-                if (!current || currentUser?.uid !== uid || saving !== job) return false;
+                if (!current || currentUser?.uid !== uid || saving !== job || (walletProfileGate && !walletProfileGate.current(job.gateToken))) return false;
+                if (current.managed) {
+                    // A legacy save racing cutover must adopt the server profile.
+                    // An already-managed save is preferences-only: never replace
+                    // the live receipt projection with an older transaction read.
+                    if(userData.walletVersion!==3||!Number.isSafeInteger(userData.walletRevision)){
+                        userData={...JSON.parse(initialData),...current.cloud};delete userData.email;showWalletGate();return true;
+                    }
+                    continue;
+                }
                 if (Object.keys(avatarReceipts(current.cloud)).length || giftStarsSeen(current.cloud)) {
                     syncAvatarWallet(userData, current.cloud, current.outdated === true);
                     saveLocalBackup();
@@ -889,6 +1083,7 @@ const TOTAL_PAGES = 604;
             }
             return true;
         }).catch(e => {
+            if(walletProfileGate && currentUser?.uid===uid && !currentUser.isAnonymous && walletProfileGate.current(job.gateToken)){walletProfileGate.fail(job.gateToken);showWalletGate();}
             console.warn('Прогресс сохранён локально, облако недоступно', e.code);
             return false;
         }).finally(() => { if (saving === job) saving = null; });
@@ -896,6 +1091,7 @@ const TOTAL_PAGES = 604;
     }
 
     async function purchaseAvatar(id) {
+        if (window.kunWalletLegacyMutationAllowed?.() === false) {const m=window.kunWalletManagedEconomy;return m?m.buyAvatar(id):{status:'unavailable'};}
         const cost = Object.hasOwn(AVATAR_PRICES,id) ? AVATAR_PRICES[id] : 0;
         if(!cost)return {status:'invalid'};
         const u=currentUser;
@@ -907,6 +1103,7 @@ const TOTAL_PAGES = 604;
             const doc=await tx.get(ref);
             if(currentUser?.uid!==u.uid||window.kunDeletingAccount||!doc.exists)return {status:'unavailable'};
             const profile=doc.data();
+            if((profile.walletVersion??0) !== 0 || (window.kunWalletLegacyMutationAllowed?.() === false)) return {status:'unavailable'};
             const purchased=avatarReceipts(profile);
             const balance=starBalance(profile);
             if(purchased[id])return {status:'owned',profile};
@@ -927,6 +1124,7 @@ const TOTAL_PAGES = 604;
     }
 
     function unlockCardIfNotHave(cardId) {
+        if (window.kunWalletLegacyMutationAllowed?.() === false) return false;
         if ((/^battle_/.test(cardId)||['ch36','ch38','ch39','ch43'].includes(cardId)||window.kunIsArmyExclusiveCard?.(cardId)) && window.kunArmyGrantAllowed?.(cardId)!==true) return;
         if (cardId === 'p24' && !userData.muhammadSecretRitualClaimed) return;
         if (!userData.unlockedCards) userData.unlockedCards = [];
@@ -993,6 +1191,7 @@ const TOTAL_PAGES = 604;
     document.addEventListener('DOMContentLoaded',()=>window.kunRenderProgress?.(userData, XP_LEVELS),{once:true});
 
     function updateAllUI() {
+        if(window.kunWalletLegacyMutationAllowed?.()===false){showWalletGate();return;}
         showXPPopup();
         updateHomeWidgets();
         if (typeof updateKhatmUI === 'function') updateKhatmUI();
@@ -1024,8 +1223,10 @@ const TOTAL_PAGES = 604;
         const password = document.getElementById('loginPassword').value;
         const errorEl = document.getElementById('authError');
         if (!email || !password) { errorEl.textContent = 'Введите email и пароль'; return; }
+        if(typeof walletAppRehearsal!=='undefined'&&walletAppRehearsal&&!/^wallet-fixture-[a-z0-9-]{1,60}@fixture\.invalid$/.test(email)){errorEl.textContent='Только локальный тестовый аккаунт.';return;}
         try { 
-            const r = await auth.signInWithEmailAndPassword(email, password); 
+            const r = await auth.signInWithEmailAndPassword(email, password);
+            if(typeof walletAppRehearsal!=='undefined'&&walletAppRehearsal&&!window.KunWalletSession?.fixtureUid(r.user?.uid)){await auth.signOut();throw new Error('fixture-required');} 
             currentUser = r.user;
             selectProfile(currentUser);
             localStorage.setItem(ENTRY_CHOICE_KEY, 'email');
@@ -1038,6 +1239,7 @@ const TOTAL_PAGES = 604;
     });
     
     document.getElementById('registerBtn')?.addEventListener('click', async () => {
+        if(typeof walletAppRehearsal!=='undefined'&&walletAppRehearsal)return;
         const email = document.getElementById('regEmail').value;
         const password = document.getElementById('regPassword').value;
         const confirm = document.getElementById('regConfirmPassword').value;
@@ -1052,6 +1254,7 @@ const TOTAL_PAGES = 604;
             localStorage.setItem(ENTRY_CHOICE_KEY, 'email');
             closeAuthModal(); 
             await createNewUserInFirestore();
+            if(!walletLegacyAllowed()){signalEntryReady();return;}
             saveLocalBackup();
             updateAllUI();
             signalEntryReady(); 
@@ -1074,7 +1277,8 @@ const TOTAL_PAGES = 604;
         document.getElementById('forgotPasswordForm').style.display = 'none'; 
     });
     
-    document.getElementById('sendResetBtn')?.addEventListener('click', async () => { 
+    document.getElementById('sendResetBtn')?.addEventListener('click', async () => {
+        if(typeof walletAppRehearsal!=='undefined'&&walletAppRehearsal)return; 
         const email = document.getElementById('resetEmail').value;
         const errorEl = document.getElementById('authError');
         if (!email) { errorEl.textContent = 'Введите email'; return; } 
@@ -1110,6 +1314,7 @@ const TOTAL_PAGES = 604;
     window.onclick = (e) => { if (e.target === authModal) closeAuthModal(); };
     
     auth.onAuthStateChanged(async (u) => {
+        if(typeof walletAppRehearsal!=='undefined'&&walletAppRehearsal&&u&&!window.KunWalletSession?.fixtureUid(u.uid)){await auth.signOut();return;}
         if (window.kunDeletingAccount || (googleEntryPending && u && !u.isAnonymous)) return;
         if (u && window.__kunEntryReady && window.__kunEntryUid === u.uid) return;
         currentUser = u;
@@ -1125,9 +1330,11 @@ const TOTAL_PAGES = 604;
             return;
         }
         await loadUserData();
+        if(currentUser?.uid !== u.uid) return;
         signalEntryReady();
     });
 
+    window.addEventListener?.('offline',()=>{if(walletProfileGate && currentUser && !currentUser.isAnonymous){walletProfileGate.fail(walletProfileGate.token());showWalletGate();}});
     setInterval(() => saveLocalBackup(), 30000);
     window.addEventListener('beforeunload', () => saveLocalBackup());
 
@@ -1144,7 +1351,8 @@ const TOTAL_PAGES = 604;
     };
     // Экспорт Firebase для мультиплеер-модулей
     window.kunApplyAdminGiftWallet = async function(uid,wallet){
-        const canApply = () => currentUser && !currentUser.isAnonymous && currentUser.uid === uid &&
+        if (window.kunWalletLegacyMutationAllowed?.() === false) return false;
+        const canApply = () => window.kunWalletLegacyMutationAllowed?.() !== false && currentUser && !currentUser.isAnonymous && currentUser.uid === uid &&
             !window.kunDeletingAccount && window.__kunEntryReady && window.__kunEntryUid === uid;
         if(!canApply())return false;
         // First positive gift requires a known receipt. A legacy offline
@@ -1152,7 +1360,7 @@ const TOTAL_PAGES = 604;
         if (Number.isSafeInteger(wallet?.stars) && wallet.stars > 0 && giftStarsSeen(userData, null) === null) {
             try {
                 const doc = await db.collection('users').doc(uid).get({source:'server'});
-                if (!canApply() || !doc.exists) return false;
+                if (!canApply() || !doc.exists || (doc.data()?.walletVersion??0)!==0) return false;
                 syncAvatarWallet(userData, doc.data(), true);
             } catch (_) { return false; }
         }

@@ -281,3 +281,9 @@ test('achievement row opens its own details and shows a working card button', ()
   elements.get('openAchievementCardBtn').onclick();
   assert.equal(opened[0][0],'ach_juz1');
 });
+test('managed profile legacy P24 interval cannot grant even if local ritual appears ready',()=>{
+ const {ctx,userData,advance,stars}=app('khatm','zikr');
+ ctx.recordSalawatCount(1000);ctx.checkMuhammadCardCondition();advance(300000);
+ ctx.window.kunWalletLegacyMutationAllowed=()=>false;ctx.checkMuhammadCardCondition();
+ assert.equal(stars.length,0);assert.ok(!userData.unlockedCards.includes('p24'));assert.ok(!userData.muhammadSecretRitualClaimed);
+});

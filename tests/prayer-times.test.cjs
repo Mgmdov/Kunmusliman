@@ -202,3 +202,10 @@ test('visual context uses the actual selected coordinates and timezone without s
   assert.equal(a.nextPrayerAt().time, before);
   assert.equal(a.el('homeDhuhr').textContent, '12:30');
 });
+test('Beno-Yurt calculation uses fixed verified public village point for the same wallet sunset, while official push cities stay unchanged',async()=>{
+ const a=app(),seen=[],original=a.fetch;a.fetch=async url=>{seen.push(url);return original(url)};
+ await a.fetchPrayerByCoords(43.69,45.06,'Бено-Юрт','Россия',false,'RU-CE');
+ assert.equal(a.window.kunFastingCalendarCity(),'beno_yurt');assert.equal(a.window.kunPrayerPushCity(),null);
+ const u=new URL(seen.find(x=>x.startsWith('https://api.aladhan.com/')));assert.equal(u.searchParams.get('latitude'),'43.688387');assert.equal(u.searchParams.get('longitude'),'45.051949');assert.equal(u.searchParams.get('timezonestring'),'Europe/Moscow');
+ await a.fetchPrayerByCoords(43.69,45.06,'Бено-Юрт','Россия',false,'OTHER');assert.equal(a.window.kunFastingCalendarCity(),null);
+});

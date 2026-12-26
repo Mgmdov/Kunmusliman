@@ -238,6 +238,7 @@ document.getElementById('module-faith')?.addEventListener('keydown', event => {
 });
 
 function openModule(moduleId) {
+    if(window.kunWalletLegacyMutationAllowed?.()===false&&window.kunWalletManagedNavigation?.route(moduleId))return;
     // Historical shortcuts keep working; there is only one canonical screen per section.
     if (moduleId === 'hub-worship') moduleId = 'zikr';
     if (moduleId === 'hub-more') moduleId = 'settings';
@@ -276,6 +277,7 @@ function openModule(moduleId) {
 }
 
 function goBack() {
+    if(window.kunWalletManagedNavigation?.active()){window.kunWalletManagedNavigation.close();return;}
     if(currentScreen==='battles'&&window.kunBattleReturnToList?.())return;
     if (navigationHistory.length) {
         navigationForward.push(currentScreen);
@@ -286,6 +288,7 @@ function goBack() {
     }
 }
 function goForward() {
+    if(window.kunWalletManagedNavigation?.active()){window.kunWalletManagedNavigation.close();return;}
     if (!navigationForward.length) return;
     navigationHistory.push(currentScreen);
     const next = navigationForward.pop();
@@ -293,6 +296,7 @@ function goForward() {
 }
 
 function goHome() {
+    window.kunWalletManagedNavigation?.close();
     document.querySelectorAll('.module-screen').forEach(s => s.classList.remove('active'));
     document.getElementById('homeScreen').classList.remove('hidden');
     document.getElementById('navBar').classList.add('hidden');

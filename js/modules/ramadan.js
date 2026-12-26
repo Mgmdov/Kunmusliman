@@ -9,7 +9,7 @@
   function dkey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function parseKey(k) { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
   function addDays(d, n) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return x; }
-  function nowD() { return new Date(); }
+  function nowD() { var d=window.kunWalletLegacyMutationAllowed?.()===false?window.kunWalletManagedPractice?.day():null;return typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)?parseKey(d):new Date(); }
   var MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
   function fmtDate(d) { return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
 
@@ -53,6 +53,7 @@
   // ---------- Данные ----------
   function R() {
     var u = U(); if (!u) return null;
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return u.ramadan&&typeof u.ramadan==='object'?u.ramadan:null;
     var inf = info(); if (!inf) return null;
     if (!u.ramadan || typeof u.ramadan !== 'object') u.ramadan = { year: null, days: {} };
     var r = u.ramadan;
@@ -82,6 +83,7 @@
 
   // отметить день в календаре (общий календарь поста тоже)
   function setFasted(inf, r, key, on, manual) {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     var no = dayNoOf(key, inf);
     var u = U(); if (!u.fasting) u.fasting = { days: [], total: 0 };
     var arr = u.fasting.days; var idx = arr.findIndex(function (d) { return d.date === key; });
@@ -100,6 +102,7 @@
   function card(id) { try { if (typeof unlockCardIfNotHave === 'function') unlockCardIfNotHave(id); } catch (e) {} }
   function note(t) { try { if (typeof showNotification === 'function') showNotification(t); } catch (e) {} }
   function reward(inf, r, no) {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     var y = inf.year;
     if (typeof window.awardStars === 'function') window.awardStars(3, 'День поста Рамадана', 'ramadan:day:' + y + ':' + no);
     try { if (typeof addXP === 'function' && !(r.xpPaid = r.xpPaid || {})[no]) { r.xpPaid[no] = 1; addXP(30); } } catch (e) {}
@@ -189,13 +192,13 @@
   function askMorning(inf, r, key) {
     promptUI({ icon: '🌙', sub: 'Рамадан · день ' + inf.dayNo + ' · ' + dateLabel(key), title: 'Вы будете держать пост сегодня?', text: 'Отметка в календаре появится вечером, когда вы ответите, держали ли пост.',
       buttons: [
-        { label: 'Да, буду держать пост', cls: 'ram-yes', fn: function () { answer('m', key, 'yes'); note('🌙 Да примет Аллах ваше намерение. Вечером спросим, как прошёл день.'); } },
+        { label: 'Да, буду держать пост', cls: 'ram-yes', fn: function () { var accepted=answer('m', key, 'yes'); var msg='🌙 Да примет Аллах ваше намерение. Вечером спросим, как прошёл день.';if(window.kunWalletLegacyMutationAllowed?.()===false)return Promise.resolve(accepted).then(function(r){if(r)note(msg);});note(msg); } },
         { label: 'Нет, сегодня не пощусь', cls: 'ram-no', fn: function () { answer('m', key, 'no'); } },
         { label: 'Спросить позже', cls: 'ram-later', fn: function () { try { localStorage.setItem('kun_ram_snooze_m' + key, String(Date.now() + 3600000)); } catch (e) {} } }
       ] });
   }
   function askEvening(inf, r, key, isPast) {
-    var m = (r.log[key] || {}).m;
+    var m = (r.log?.[key] || {}).m;
     var no = dayNoOf(key, inf);
     promptUI({ icon: '🌆', sub: 'Рамадан · день ' + no + ' · ' + dateLabel(key), title: isPast ? 'Вы держали пост вчера?' : 'Вы держали пост сегодня?',
       text: m === 'yes' ? 'Утром вы сказали, что будете держать пост.' : m === 'no' ? 'Утром вы ответили «нет».' : 'Утром ответа не было.',
@@ -206,6 +209,8 @@
       ] });
   }
   function answer(kind, key, val) {
+    if(window.kunWalletLegacyMutationAllowed?.()===false){const m=window.kunWalletManagedPractice;if(!m?.ready())return;return m.fasting(kind==='m'?'morning':'evening',key,kind==='m'?{answer:val}:{answer:val,confirm:false}).then(r=>{if(!r||!m.active())return;refreshUI();const log=U().ramadan?.log?.[key];if(kind==='e'&&log?.state==='mismatch')promptUI({icon:'❓',sub:'Сверка ответов',title:'Утром «нет», вечером «да». Засчитать день?',buttons:[{label:'Да, засчитать',cls:'ram-yes',fn:()=>m.fasting('evening',key,{answer:'yes',confirm:true}).then(refreshUI)},{label:'Нет',cls:'ram-no',fn:()=>m.fasting('evening',key,{answer:'no',confirm:false}).then(refreshUI)}]});return r;});}
+
     var inf = info(); var r = R(); if (!inf || !r) return;
     var l = r.log[key] = r.log[key] || {};
     l[kind] = val;
@@ -232,6 +237,7 @@
 
   var shown = {};
   function tick() {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     if (!promptsOn()) return;
     var inf = info(); if (!inf || !inf.inRamadan) return;
     var r = R(); if (!r) return;
@@ -291,6 +297,7 @@
   };
   window.toggleRamadanDay = function (n) { var i = info(); if (i) dayTap(dkey(addDays(i.start, n - 1))); };
   function dayTap(key) {
+    if(window.kunWalletLegacyMutationAllowed?.()===false){const m=window.kunWalletManagedPractice;if(!m?.ready()||key>m.day())return;const inf=info(),r=R();if(!inf||!r)return;const no=dayNoOf(key,inf),marked=!r.days[no];if(key===m.day()&&!r.log?.[key]?.e){promptUI({icon:'🌙',sub:dateLabel(key),title:'Отметить пост сегодня',text:'Сервер проверит время Магриба выбранного города. Награда за день — после вечернего ответа.',buttons:[{label:'Утренний ответ',cls:'ram-yes',fn:()=>askMorning(inf,r,key)},{label:'Вечерний ответ',cls:'ram-yes',fn:()=>askEvening(inf,r,key,false)},{label:'Закрыть',cls:'ram-later'}]});return;}promptUI({icon:'📅',sub:dateLabel(key),title:marked?'Отметить пост?':'Снять отметку?',buttons:[{label:'Подтвердить',cls:'ram-yes',fn:()=>m.fasting('manual',key,{marked}).then(refreshUI)},{label:'Закрыть',cls:'ram-later'}]});return;}
     var inf = info(), r = R(); if (!inf || !r) return;
     var d = parseKey(key), no = dayNoOf(key, inf);
     if (d > inf.today) { note('📅 Этот день Рамадана ещё не наступил'); return; }
@@ -314,6 +321,7 @@
     var b = $('completeRamadanBtn'); if (!b) return;
     var nb = b.cloneNode(true); b.parentNode.replaceChild(nb, b);
     nb.addEventListener('click', function () {
+      if(window.kunWalletLegacyMutationAllowed?.()===false){note('Награда начисляется сервером после подтверждения всех дней.');return;}
       var inf = info(), r = R(); if (!inf || !r) return;
       var c = fastedCount(r);
       if (!inf.inRamadan && inf.start > inf.today) { note('Рамадан ещё не начался'); return; }

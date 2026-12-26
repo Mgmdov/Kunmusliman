@@ -65,7 +65,7 @@ function loadSettingsUI() {
     const hideAyahCheck = document.getElementById('hideAyahWidgetCheck');
     // Переносим старое значение из localStorage в основной профиль настроек.
     const legacyAyahSetting = localStorage.getItem('hide_ayah_widget');
-    if (legacyAyahSetting !== null) {
+    if (legacyAyahSetting !== null && window.kunWalletLegacyMutationAllowed?.()!==false) {
         if (!userData.settings) userData.settings = {};
         userData.settings.hideAyahWidget = legacyAyahSetting === 'true';
         localStorage.removeItem('hide_ayah_widget');
@@ -74,7 +74,11 @@ function loadSettingsUI() {
     if (hideAyahCheck) hideAyahCheck.checked = !!userData.settings?.hideAyahWidget;
     const ayahWidget = document.getElementById('ayahWidget');
     if (ayahWidget) ayahWidget.hidden = !!userData.settings?.hideAyahWidget;
-    updateAccountInfo(); 
+    updateAccountInfo();
+    const oldRank=document.getElementById('kunManagedRankSetting');if(oldRank)oldRank.remove();
+    if(window.kunManagedReadAllowed?.()){
+        const box=document.createElement('label');box.id='kunManagedRankSetting';box.style.cssText='display:flex;gap:12px;align-items:center;padding:12px';const chk=document.createElement('input');chk.type='checkbox';chk.checked=!!userData.hideFromLeaderboard;const txt=document.createElement('span');txt.textContent='Скрыть профиль в рейтинге';box.append(chk,txt);document.getElementById('module-settings')?.append(box);chk.onchange=async()=>{const want=chk.checked;chk.disabled=true;const ok=await window.toggleLeaderboardVisibility?.(want);if(!ok)chk.checked=!!userData.hideFromLeaderboard;chk.disabled=false;};
+    }
     loadSavedTheme(); 
     updateLastSyncTime();
 }
@@ -120,6 +124,7 @@ function saveAllSettings() {
 
 // ========== НОВАЯ ФУНКЦИЯ: ВОССТАНОВЛЕНИЕ ИЗ FIREBASE ==========
 async function restoreFromFirebase() {
+    if(window.kunWalletLegacyMutationAllowed?.()===false){return window.kunRefreshManagedProfile?.()||false;}
     if (!currentUser || currentUser.isAnonymous) {
         showNotification('❌ Войдите в аккаунт для восстановления');
         openAuthModal();
@@ -197,7 +202,7 @@ document.getElementById('signOutBtnSettings')?.addEventListener('click', async (
     button.disabled = true;
     const previousChoice = localStorage.getItem(ENTRY_CHOICE_KEY);
     try {
-        await window.kunPrayerPush?.beforeSignOut();
+        if(window.kunWalletLegacyMutationAllowed?.()!==false)await window.kunPrayerPush?.beforeSignOut();
         await saveUserData();
         // Clear the choice before Firebase's observer can start an anonymous session.
         localStorage.removeItem(ENTRY_CHOICE_KEY);

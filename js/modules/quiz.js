@@ -253,13 +253,16 @@ let quizCorrect=0,quizWrong=0,quizSkipped=0,quizAnswerProcessing=false,quizSettl
 let quizTimed=false,quizPaused=false,quizClock=null,quizSeconds=30,quizDeadline=0;
 let quizPractice=false,quizOwnerKey=null,quizRoundResults=[],quizOptions=[];
 const quizCatNamesV95={quran:'Коран',sirah:'Сира',prophets:'Пророки',sahabah:'Сподвижники',mixed:'Все темы'};
+function quizLegacyAllowedV95(){return window.kunWalletLegacyMutationAllowed?.()!==false&&!document.getElementById('module-quiz')?.hasAttribute?.('data-managed-quiz');}
 function quizOwnerV95(){
+    if(!quizLegacyAllowedV95())return null;
     const u=window._currentUser;
     if(window.__kunEntryReady!==true||window.__kunEntryUid!==u?.uid||window.kunDeletingAccount)return null;
     return u?.uid?'uid:'+u.uid:'guest:offline';
 }
 function quizEscV95(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function updateQuizStats() {
+    if(!quizLegacyAllowedV95())return;
     if(!userData.quizStats)userData.quizStats={correct:0,wrong:0,totalXP:0};
     for(const [id,key]of [['quizTotalCorrect','correct'],['quizTotalWrong','wrong'],['quizTotalXP','totalXP']]){
         const el=document.getElementById(id);if(el)el.textContent=userData.quizStats[key]||0;
@@ -291,6 +294,7 @@ function quizButtonsV95(){
     for(const b of document.querySelectorAll('.quiz-tab'))b.setAttribute('aria-pressed',String(b.dataset.quiz===currentQuizType));
 }
 function quizIntroV95(){
+    if(!quizLegacyAllowedV95())return;
     const c=document.getElementById('quizContainer');if(!c)return;
     c.innerHTML='<div class="quiz95-intro"><span>ПРОВЕРЬ СЕБЯ</span><h3>'+quizEscV95(quizCatNamesV95[currentQuizType])+'</h3><p>'+quizPoolV95(currentQuizType).length+' вопросов в этой теме. Новый раунд — случайные 12 вопросов и перемешанные ответы.</p></div>';
     quizButtonsV95();
@@ -299,6 +303,7 @@ function quizAbortV95(){
     quizStopClock();quizActive=false;quizPaused=false;quizAnswerProcessing=false;quizSettled=false;quizPractice=false;quizOwnerKey=null;currentQuestions=[];currentQuestion=0;quizScore=quizCorrect=quizWrong=quizSkipped=0;quizRoundResults=[];quizOptions=[];quizIntroV95();
 }
 function quizBeginV95(errors=null){
+    if(!quizLegacyAllowedV95())return;
     const owner=quizOwnerV95();if(!owner){showNotification('Сначала войдите в профиль.');return;}
     const source=errors||quizPoolV95(currentQuizType);
     if(!source.length){showNotification('В выбранной теме нет вопросов.');return;}
@@ -307,6 +312,7 @@ function quizBeginV95(errors=null){
     renderQuizQuestion();quizStartClock();
 }
 function quizPauseV95(){
+    if(!quizLegacyAllowedV95())return;
     if(!quizActive||quizPaused||quizAnswerProcessing)return;
     if(quizTimed)quizSeconds=Math.max(1,Math.ceil((quizDeadline-Date.now())/1000));
     quizStopClock();quizPaused=true;const c=document.getElementById('quizContainer');
@@ -318,6 +324,7 @@ function quizFeedbackV95(result){
     return '<aside class="quiz95-feedback '+(result.correct?'correct':'wrong')+'" role="status"><b>'+quizEscV95(result.correct?'✓ Верно!':result.reason||'Не совсем')+'</b><p>Правильный ответ: <strong>'+quizEscV95(q.a[q.correct])+'</strong></p>'+(detail?'<p>'+quizEscV95(detail.explain)+'</p><small>Источник: '+quizEscV95(detail.source)+'</small>':'')+'</aside>';
 }
 function quizSummaryV95(){
+    if(!quizLegacyAllowedV95())return;
     quizStopClock();
     if(quizSettled)return;quizSettled=true;quizActive=false;quizPaused=false;quizAnswerProcessing=false;
     // Normal rounds retain the v94 XP budget, statistics and achievements. New error reviews are practice-only.
@@ -335,6 +342,7 @@ function quizSummaryV95(){
     quizButtonsV95();
 }
 function renderQuizQuestion(){
+    if(!quizLegacyAllowedV95())return;
     const c=document.getElementById('quizContainer');if(!c)return;
     if(quizOwnerKey!==quizOwnerV95()){quizAbortV95();return;}
     if(currentQuestion>=currentQuestions.length){quizSummaryV95();return;}
@@ -350,6 +358,7 @@ function renderQuizQuestion(){
 }
 function secondsToPct(n){return Math.max(0,Math.min(100,n/30*100));}
 function quizApplyNormalV95(q,answer,isCorrect){
+    if(!quizLegacyAllowedV95())return;
     // v94 scoring/award rules deliberately unchanged; one invocation per normal-round question.
     if(!userData.quizStats)userData.quizStats={correct:0,wrong:0,totalXP:0};
     if(answer===null){userData.quizStreak=0;saveUserData();return;}
@@ -370,6 +379,7 @@ function quizApplyNormalV95(q,answer,isCorrect){
     saveUserData();updateQuizStats();
 }
 function quizAnswerV95(answer,reason=''){
+    if(!quizLegacyAllowedV95())return false;
     if(!quizActive||quizPaused||quizAnswerProcessing||quizOwnerKey!==quizOwnerV95())return false;
     const q=currentQuestions[currentQuestion];if(!q||quizRoundResults[currentQuestion])return false;
     if(answer!==null&&(!Number.isInteger(answer)||answer<0||answer>=q.a.length))return false;
@@ -381,11 +391,13 @@ function quizAnswerV95(answer,reason=''){
     renderQuizQuestion();return true;
 }
 function quizNextV95(){
+    if(!quizLegacyAllowedV95())return;
     if(!quizActive||!quizAnswerProcessing||!quizRoundResults[currentQuestion]||quizOwnerKey!==quizOwnerV95())return;
     currentQuestion++;quizAnswerProcessing=false;quizOptions=[];quizSeconds=30;renderQuizQuestion();quizStartClock();
 }
 const quizContainerV95=document.getElementById('quizContainer');
 quizContainerV95?.addEventListener('click',event=>{
+    if(!quizLegacyAllowedV95())return;
     const btn=event.target.closest?.('.quiz-answer');if(btn&&!btn.disabled){quizAnswerV95(Number(btn.dataset.answer));return;}
     const action=event.target.closest?.('[data-quiz95-command]')?.dataset.quiz95Command;
     if(action==='next')quizNextV95();
@@ -402,6 +414,7 @@ if(topicHostV95&&!topicHostV95.querySelector('[data-quiz="mixed"]')){
     const mixed=document.createElement('button');mixed.className='quiz-tab quiz95-mixed';mixed.type='button';mixed.dataset.quiz='mixed';mixed.textContent='✦ Все темы';topicHostV95.append(mixed);
 }
 for(const tab of document.querySelectorAll('.quiz-tab'))tab.addEventListener('click',()=>{
+    if(!quizLegacyAllowedV95())return;
     const cat=tab.dataset.quiz;if(!quizPoolV95(cat).length)return;
     currentQuizType=cat;quizAbortV95();
     for(const t of document.querySelectorAll('.quiz-tab')){const active=t===tab;t.classList.toggle('active',active);t.setAttribute('aria-pressed',String(active));}
@@ -414,7 +427,7 @@ if(quizContainerV95&&!document.getElementById('quiz95TimerToggle')){
 document.getElementById('startQuizBtn')?.addEventListener('click',()=>{if(!quizActive)quizBeginV95();});
 document.getElementById('skipQuestionBtn')?.addEventListener('click',()=>quizAnswerV95(null,'Вопрос пропущен'));
 document.getElementById('resetQuizStatsBtn')?.addEventListener('click',()=>{
-    if(!quizActive&&quizOwnerV95()&&confirm('Сбросить всю статистику викторины?')){
+    if(quizLegacyAllowedV95()&&!quizActive&&quizOwnerV95()&&confirm('Сбросить всю статистику викторины?')){
         userData.quizStats={correct:0,wrong:0,totalXP:0};userData.quizStreak=0;userData.quizCorrectAnswers=0;saveUserData();updateQuizStats();showNotification('📊 Статистика викторины сброшена');
     }
 });

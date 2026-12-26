@@ -1,6 +1,7 @@
 // ========== КОЛЕСО ФАТХ — UI И ЛОГИКА (ИСПРАВЛЕНО) ==========
 
 window.openFathWheel = function() {
+  if(window.kunWalletLegacyMutationAllowed?.()===false&&!window.kunWalletManagedEconomy?.active()){window.kunWalletManagedNavigation?.entry('wheel');return;}
   if(!window.fathState())return;
   document.body.style.overflow = 'hidden';
   const existing = document.getElementById('fathWheelOverlay');
@@ -50,7 +51,7 @@ window.switchFathHistory = function(show) {
   if(!main||!history||!button)return;
   main.hidden=!!show;history.hidden=!show;
   button.setAttribute('aria-expanded',String(!!show));button.textContent=show?'Колесо':'История';
-  if(show){const list=document.getElementById('fathHistoryList');if(list)list.innerHTML=window.renderRewardsHistoryHTML('wheel');}
+  if(show){const list=document.getElementById('fathHistoryList');if(list)list.innerHTML=window.renderRewardsHistoryHTML('wheel');if(window.kunWalletLegacyMutationAllowed?.()===false)window.kunLoadManagedRewardHistory?.();}
   const overlay=document.getElementById('fathWheelOverlay');if(overlay)overlay.scrollTop=0;
 };
 window.fathBack=function(){
@@ -156,6 +157,15 @@ let currentRotation = 0;
 let currentSpin = null;
 
 window.spinFathWheel = function() {
+  if(window.kunWalletLegacyMutationAllowed?.()===false){const managed=window.kunWalletManagedEconomy,m=fathMode();if(!managed||isSpinning||!['free','bonus','paid'].includes(m.mode))return;
+    const prizes=window.fathPrizes(m.mode);isSpinning=true;const act=document.getElementById('fathActions');if(act)act.innerHTML='<button class="fath-btn-disabled" disabled>Проверяем сервер…</button>';
+    return managed.spin(m.mode).then(r=>{if(!r||!managed.active()){isSpinning=false;currentSpin=null;refreshFathUI();return;}
+      if(!document.getElementById('fathWheelOverlay')){isSpinning=false;return;}
+      const p=r.prize,rot=document.getElementById('fathWheelRotator'),msg=document.getElementById('fathMessage'),duration=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?0.18:5.6;
+      currentSpin={prizes,index:r.index};currentRotation=2160+(360-r.index*360/prizes.length)%360;if(rot){rot.style.transition=`transform ${duration}s cubic-bezier(0.12,0.62,0.12,1)`;rot.style.transform=`rotate(${currentRotation}deg)`;}
+      setTimeout(()=>{isSpinning=false;currentSpin=null;if(!managed.active())return;refreshFathUI();const text=document.getElementById('fathMessage');if(text&&text===msg){const card=(window.CHEST_CARDS||[]).find(c=>c.id===p.cardId);text.textContent=p.type==='stars'?`Получено: ${p.amount} ★`:p.type==='nothing'?'Пусто.':card?`Получена карта: ${card.name}`:'Награда подтверждена';text.dataset.result='1';}window.refreshStarBalances?.();},duration*1000+100);
+    });
+  }
   if(isSpinning)return;
   const m=fathMode();
   if(!['free','bonus','paid'].includes(m.mode))return;
@@ -196,6 +206,7 @@ window.spinFathWheel = function() {
 
 // Выдать приз, который не был получен (приложение закрыли во время прокрута)
 window.fathClaimPending = function () {
+  if(window.kunWalletLegacyMutationAllowed?.()===false)return false;
   if(isSpinning)return false;
   const s=window.fathState(),p=s?.pending;
   if(!p)return false;

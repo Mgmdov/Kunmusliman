@@ -43,6 +43,7 @@
     return node;
   }
   window.openCompanionStories = function(){
+    if(window.kunWalletLegacyMutationAllowed?.()===false&&!window.kunWalletManagedPractice?.active()){window.kunWalletManagedNavigation?.entry('companion');return;}
     const people = (typeof SAHABI_DATA !== 'undefined' ? SAHABI_DATA : []).map(reviewed);
     const read = getRead(),count=people.filter(p=>read.has(String(p.id))).length;
     const overlay=$('companionStoriesOverlay'),oldScroll=overlay?.querySelector('.companion-scroll')?.scrollTop||0;
@@ -92,6 +93,7 @@
     focus(modal.querySelector('.companion-back'));
     modal.querySelector('#markCompanionRead')?.addEventListener('click',()=>{
       if(already)return;
+      if(window.kunWalletLegacyMutationAllowed?.()===false){const m=window.kunWalletManagedPractice;if(!m?.ready())return;const btn=modal.querySelector('#markCompanionRead');btn.disabled=true;return m.story('companion',String(id)).then(r=>{if(r&&m.active()){modal.remove();window.openCompanionStories();}}).finally(()=>{if(btn.isConnected)btn.disabled=false;});}
       // Disable the pressed control while keeping the established reward path intact.
       modal.querySelector('#markCompanionRead').disabled=true;
       userData.readCompanionStories ||= [];

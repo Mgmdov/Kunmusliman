@@ -32,6 +32,8 @@ function recordSalawatCount(inc) {
     totalSalawatLifetime = userData.totalSalawat;
 }
 function checkMuhammadCardCondition() {
+    // Managed or unresolved profiles cannot mint a legacy local P24 reward.
+    if (window.kunWalletLegacyMutationAllowed?.() === false) return;
     // Секретное испытание доступно только в пятницу по локальному календарю устройства.
     const today = new Date();
     const todayStr = salawatDay(today);

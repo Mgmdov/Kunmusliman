@@ -14,7 +14,7 @@ function fixture(){
  const ctx={window:root,collectionOwnedCardIds:()=>new Set(owns?['p24']:[]),AbortController,Uint8Array,DataView,Blob,atob,crypto:crypto.webcrypto,setTimeout,clearTimeout,fetch:async(url,opt)=>{requests.push({url,opt});let key=url.split('/').pop();return responses?responses(key):({ok:!!data[key],json:async()=>({fields:data[key]})})}};
  // Export helpers only into the isolated unit test; public runtime exposes mount/stop/invalidate.
  vm.runInNewContext(source.replace('root.kunPearlMount=mount;','root._test={user,manifest,asset};root.kunPearlMount=mount;'),ctx);
- async function read(key){try{const u=root._test.user();if(!u)return null;const s={user:u,uid:u.uid,controller:new AbortController(),dead:false},alive=()=>true;const m=await root._test.manifest(s,alive);return await root._test.asset(s,key,m[key],alive)}catch(_){return null}}
+ async function read(key){try{const u=root._test.user();if(!u)return null;const s={user:u,uid:u.uid,mode:root.__kunEntryReady?'legacy':root.kunManagedPrivateReadMode?.(),controller:new AbortController(),dead:false},alive=()=>true;const m=await root._test.manifest(s,alive);return await root._test.asset(s,key,m[key],alive)}catch(_){return null}}
  return {root,requests,read,data,change:(id,owned)=>{uid=id;owns=owned;root._currentUser=user(id);root._auth.currentUser=user(id);root.__kunEntryUid=id},respond:r=>responses=r};
 }
 test('only authenticated p24 owner fetches exact private path, never list; chunks are checked and reassemble original',async()=>{
@@ -41,4 +41,9 @@ test('presentation only; existing p24 condition, identity and access policy; no 
  const rules=fs.readFileSync('firestore.rules','utf8');a.match(rules,/match \/pearl\/\{part\}/);a.match(rules,/cardId == 'p24'/);a.match(rules,/\.data\.cards\.get\('p24',false\) == true/);
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');a.match(html,/secret-pearl-p24\.js\?rev=\d+/);a.match(sw,/secret-pearl-p24\.js\?rev=\d+/);
  a.doesNotMatch(fs.readFileSync('js/modules/collection-illustrations.js','utf8'),/"p24":"visible\//);
+});
+test('confirmed managed fixture P24 parts never ask production Firestore; lost read scope rejects later asset',async()=>{
+ const f=fixture();f.root.__kunEntryReady=false;let mode='fixture';f.root.kunManagedPrivateReadMode=()=>mode;
+ const result=await f.read('model');a.ok(result);a.ok(f.requests.every(q=>q.url.startsWith('http://127.0.0.1:8183/v1/projects/demo-kun-wallet-v3/')));
+ mode=null;a.equal(await f.read('model'),null);
 });

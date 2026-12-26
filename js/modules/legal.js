@@ -17,6 +17,7 @@
   };
   // Удаление: вошедший — облако + аккаунт + локально; гость — анонимный профиль + локально
   window.deleteMyAccount = async function () {
+    if(window.kunWalletLegacyMutationAllowed?.()===false){if(window.kunOpenManagedDeletion?.()===true)return false;const review=await window.kunManagedDeletionReview?.();const ru=lang()==='ru';const help=ru?'Удаление не выполнено. Откройте раздел «Удаление аккаунта и данных»: там указан способ подать запрос разработчику. Ничего в вашем аккаунте не изменено.':'Deletion was not performed. Open Account and data deletion for the existing support request option. Nothing in your account was changed.';if(review){const c=review.counts;alert(help+' '+(ru?'Связанные записи: группы — ':'Linked records: groups — ')+c.groups+(ru?', друзья — ':', friends — ')+c.friends+(ru?', запросы — ':', requests — ')+c.friendRequests+'.');}else alert(help);return false;}
     if (window.kunDeletingAccount) return;
     var u = window._currentUser, db = window._db, ru = lang() === 'ru';
     var guest = !u || u.isAnonymous;

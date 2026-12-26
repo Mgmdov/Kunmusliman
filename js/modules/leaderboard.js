@@ -8,8 +8,9 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function publicText(value,fallback='Мусульманин'){return window.kunPublicIdentityText?window.kunPublicIdentityText(value,fallback):fallback;}
 function validXP(x){return Number.isSafeInteger(x)&&x>=0;}
 function fmt(n){return validXP(n)?new Intl.NumberFormat('ru-RU').format(n):'—';}
-function ownReady(u){return !!(u&&!u.isAnonymous&&window.__kunEntryReady===true&&window.__kunEntryUid===u.uid&&!window.kunDeletingAccount);}
+function ownReady(u){return !!(u&&!u.isAnonymous&&(window.__kunEntryReady===true&&window.__kunEntryUid===u.uid||window.kunManagedReadAllowed?.()===true)&&!window.kunDeletingAccount);}
 function updLB(force){
+  if(window.kunWalletLegacyMutationAllowed?.()===false)return Promise.resolve(false);
   var db=window._db,u=window._currentUser,ud=window.userData;
   if(!db||!ownReady(u)||!ud)return Promise.resolve(false);
   var hidden=!!ud.hideFromLeaderboard;
@@ -58,7 +59,7 @@ window.openLeaderboard=function(){
   function show(l){all.setAttribute('aria-pressed',String(!l));league.setAttribute('aria-pressed',String(l));content.hidden=l;panel.hidden=!l;}
   all.onclick=function(){show(false);};league.onclick=function(){show(true);};
  }
- void loadLB();
+ if(window.kunWalletLegacyMutationAllowed?.()===false&&window.kunManagedReadAllowed?.())void Promise.resolve(window.kunManagedRanking?.()).then(()=>{if(document.getElementById('lbOverlay')===o)loadLB();});else void loadLB();
 };
 function ownFooter(items){
  var foot=document.getElementById('lbMine');if(!foot)return;
