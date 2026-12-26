@@ -190,7 +190,7 @@ body.em-design:is(.theme-light,.theme-dark) #module-azkar .az97-secondary-tabs .
 #module-azkar .az97-toolbar .az95-picker-label:focus-within,#module-azkar .az97-more-button:focus-visible{outline:2px solid var(--v95-green);outline-offset:2px}
 
 /* v103: the controls are anchored to the viewport, never to the height of an azkar. */
-#module-azkar.active{animation:none}
+#module-azkar.active{animation:none!important}
 #module-azkar .az95-shell{padding-bottom:132px!important}
 #module-azkar .az97-fixed-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(79px + env(safe-area-inset-bottom,0px));width:min(624px,calc(100vw - 24px));z-index:190;background:var(--v95-panel);border:1px solid var(--v95-line);border-radius:20px;padding:5px;box-shadow:0 6px 26px #102e2930}
 #module-azkar .az97-fixed-dock .az95-counter{position:static;transform:none;margin:0;padding:4px;box-shadow:none!important;border-radius:15px;grid-template-columns:44px minmax(0,1fr) 112px 44px}

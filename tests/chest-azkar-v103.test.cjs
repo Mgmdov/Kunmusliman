@@ -23,4 +23,6 @@ test('repeat and navigation are in viewport-fixed dock, independent of slide hei
  assert.match(css,/\.az97-fixed-dock\{[^}]*position:fixed[^}]*bottom:/);
  assert.match(css,/\.az97-fixed-dock \.az95-count-button\{[^}]*width:/);
  assert.match(css,/\.az95-shell\{[^}]*padding-bottom:.*!important/);
+ assert.match(css,/#module-azkar\.active\{animation:none!important\}/);
+ assert.match(css,/az97-reader-sheet\{transform:none!important;filter:none!important;backdrop-filter:none!important/);
 });
