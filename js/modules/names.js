@@ -181,6 +181,7 @@ function renderNamesOfAllah() {
 
         const num = Number.parseInt(cb.dataset.num, 10);
         if (!Number.isInteger(num) || num < 1 || num > 99) return;
+        if(window.kunWalletLegacyMutationAllowed?.()===false){const managed=window.kunWalletManagedPractice,next=cb.checked;cb.checked=!!userData.namesLearned?.includes(num);if(!managed||!managed.ready())return;cb.disabled=true;try{const receipt=await managed.name(num,next);if(receipt&&managed.active()){renderNamesOfAllah();window.updateHomeWidgets?.();}}finally{if(cb.isConnected)cb.disabled=false;}return;}
         if (!Array.isArray(userData.namesLearned)) userData.namesLearned = [];
 
         userData.rewardedNames ||= [];
@@ -217,6 +218,7 @@ function renderNamesOfAllah() {
 })();
 
 function checkNamesCards(revealNew=false) {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     const newMythic=[];
     const learned = userData.namesLearned?.length || 0;
     if (!userData.unlockedCards) userData.unlockedCards = [];

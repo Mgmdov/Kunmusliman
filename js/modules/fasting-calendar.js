@@ -120,6 +120,7 @@ function renderFastingCalendar(year, month) {
 }
 
 window.toggleFastingDay = function(dateStr) {
+  if(window.kunWalletLegacyMutationAllowed?.()===false){const m=window.kunWalletManagedPractice;if(!m?.ready()||dateStr!==m.day())return;const marked=!window.userData?.fasting?.days?.some(d=>d.date===dateStr);return m.fasting('sunnah',dateStr,{marked}).then(r=>{if(r&&m.active()){const e=document.getElementById('fastingCalendarContent');if(e)e.innerHTML=renderFastingCalendar(window._fastingCalYear,window._fastingCalMonth);window.updateFastingUI?.();}});}
   if (!window.userData) return;
   var _t = window.kunLocalDay ? window.kunLocalDay() : new Date().toISOString().slice(0,10);
   if (dateStr > _t) { if (typeof showNotification === 'function') showNotification('📅 Будущие дни отметить нельзя'); return; }

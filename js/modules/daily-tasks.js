@@ -17,6 +17,7 @@ window.STREAK_REWARDS = [
 ];
 
 function getStreakData() {
+  if(window.kunWalletLegacyMutationAllowed?.()===false)return window.userData?.streakData||{streak:0,lastDate:"",claimedToday:false,tasksCompleted:{}};
   if (!window.userData) return { streak: 0, lastDate: '', claimedToday: false };
   if (!window.userData.streakData) {
     window.userData.streakData = { streak: 0, lastDate: '', claimedToday: false, tasksCompleted: {} };
@@ -31,6 +32,7 @@ window.kunLocalDay = function (ts) {
 };
 
 function streakProfileReady() {
+  if(window.kunWalletLegacyMutationAllowed?.()===false)return false;
   return !!window.__kunEntryReady && window.__kunEntryUid === window._currentUser?.uid && !!window.userData;
 }
 
@@ -295,6 +297,7 @@ window.ownedChestCardCount = function() {
 };
 
 window.checkChestAchievements = function() {
+  if(window.kunWalletLegacyMutationAllowed?.()===false)return false;
   if (!window.userData) return;
   var ownedCount = window.ownedChestCardCount();
   if (ownedCount >= 65) window.unlockCardIfNotHave?.('zamzam');

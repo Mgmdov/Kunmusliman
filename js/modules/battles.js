@@ -69,6 +69,7 @@ function updateProphetStoryReadButton() {
         (isRead ? 'Прочитано' : 'Отметить как прочитанное') + ' · ' + done + ' / ' + total;
 }
 function completeProphetStoryIfReady() {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return false;
     const progress = userData.readEducationalStories || [];
     if (progress.includes(prophetStoryCompleteId) ||
         !Object.keys(prophetStorySections).every(key => progress.includes(prophetStoryChapterId(key)))) return false;
@@ -81,6 +82,7 @@ function completeProphetStoryIfReady() {
     return true;
 }
 function markActiveProphetChapterRead() {
+    if(window.kunWalletLegacyMutationAllowed?.()===false){const m=window.kunWalletManagedPractice;if(!m?.ready())return;const chapter=activeProphetStoryTab;return m.story('sira',chapter).then(r=>{if(r&&m.active())updateProphetStoryReadButton();});}
     if (alreadyReadProphetChapter(activeProphetStoryTab)) return;
     userData.readEducationalStories ||= [];
     userData.readEducationalStories.push(prophetStoryChapterId(activeProphetStoryTab));
@@ -115,7 +117,7 @@ const BATTLE_CONTENT = {
 
 // Связываем исторический раздел с прохождением соответствующего этапа армии.
 const CAMPAIGN_TO_BATTLE = { badr:'badr', uhud:'uhud', khandaq:'khandaq', khaybar:'khaybar', mutah:'mutah', fath:'fath', hunain:'hunain', tabuk:'tabuk', yarmouk:'yarmouk', qadisiyyah:'qadisiyyah', hattin:'hattin', aynjalut:'aynjalut' };
-function getArmyCampaignState(){try{return JSON.parse(localStorage.getItem('kun_army_v3')||'{}');}catch(_){return {};}}
+function getArmyCampaignState(){if(window.kunWalletLegacyMutationAllowed?.()===false){const t=window.kunWalletManagedPractice?.treasury();return {units:t?.units||0,completed:t?.stages||[]};}try{return JSON.parse(localStorage.getItem('kun_army_v3')||'{}');}catch(_){return {};}}
 function isCampaignBattleUnlocked(battleId){const state=getArmyCampaignState();const campaignId=Object.keys(CAMPAIGN_TO_BATTLE).find(k=>CAMPAIGN_TO_BATTLE[k]===battleId);return !!campaignId && Array.isArray(state.completed) && state.completed.includes(campaignId);}
 const BATTLE_MINI_ART={badr:'x-badr',uhud:'x-uhud',khandaq:'x-khandaq',khaybar:'x-khaybar',mutah:'x-muta',fath:'x-kaaba',hunain:'x-hunain',tabuk:'x-tabuk',yarmouk:'x-campaign-shield',qadisiyyah:'x-history-scroll',hattin:'x-army-flag',aynjalut:'flag'};
 let battleFromArmy=false,battleListScroll=0;
@@ -202,6 +204,7 @@ function updateBattlesProgress() {
 }
 
 document.getElementById('markBattleReadBtn')?.addEventListener('click', () => {
+    if(window.kunWalletLegacyMutationAllowed?.()===false){const m=window.kunWalletManagedPractice;if(!m?.ready())return;const id=currentBattle;return m.story('battle',id).then(r=>{if(r&&m.active())renderBattleContent(id);});}
     if (!isCampaignBattleUnlocked(currentBattle)) { showNotification('Сначала пройдите этот этап в разделе «Армия».'); return; }
     if (!userData.battlesRead) userData.battlesRead = [];
     if (!userData.battlesRead.includes(currentBattle)) {

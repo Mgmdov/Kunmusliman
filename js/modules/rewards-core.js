@@ -10,6 +10,7 @@
     return u;
   }
   window.awardStars=function(amount, source, claimKey, {quiet=false}={}){
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return false;
     const u=ensure(); if(!u) return false;
     const n=Math.max(0,Math.floor(Number(amount)||0)); if(!n) return false;
     if(claimKey){
@@ -29,6 +30,7 @@
     return true;
   };
   window.awardMilestoneStars=function(source,total,step,starsPerStep){
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return 0;
     const u=ensure(); if(!u)return 0;
     const key=String(source||'activity'); const safeTotal=Math.max(0,Math.floor(Number(total)||0));
     const unit=Math.max(1,Math.floor(Number(step)||100)); const reward=Math.max(1,Math.floor(Number(starsPerStep)||1));

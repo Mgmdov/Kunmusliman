@@ -34,7 +34,7 @@ test('gold: wrong puzzle, forged ownership, stale activation, and account change
  assert.equal(values.get('kun_limited_counter_v1/first').issued,0);
  assert.equal(wordFrom(['ا','ق','ر','أ']),'اقرأ');assert.equal(validEngraving('  Ислам  '),'Ислам');assert.equal(validEngraving('foo@example.com'),null);assert.equal(validEngraving('x'.repeat(25)),null);
 });
-test('certification uses exact 493 ordinary cards, no fake count or incomplete ledger',()=>{
- const {REQUIRED,qualifiedFromVerifiedCards}=require('../_limited-pilot/qualify.cjs');assert.equal(REQUIRED.length,493);assert.equal(new Set(REQUIRED).size,493);
- const cards=Object.fromEntries(REQUIRED.map(id=>[id,true]));assert.equal(qualifiedFromVerifiedCards(cards),true);delete cards[REQUIRED[7]];cards['fake-card']=true;assert.equal(qualifiedFromVerifiedCards(cards),false);assert.equal(qualifiedFromVerifiedCards({count:493}),false);assert.equal(qualifiedFromVerifiedCards(REQUIRED),false);
+test('certification uses exact 489 active ordinary cards, no fake count or incomplete ledger',()=>{
+ const {REQUIRED,qualifiedFromVerifiedCards}=require('../_limited-pilot/qualify.cjs');assert.equal(REQUIRED.length,489);assert.equal(new Set(REQUIRED).size,489);
+ const cards=Object.fromEntries(REQUIRED.map(id=>[id,true]));assert.equal(qualifiedFromVerifiedCards(cards),true);delete cards[REQUIRED[7]];cards['fake-card']=true;assert.equal(qualifiedFromVerifiedCards(cards),false);assert.equal(qualifiedFromVerifiedCards({count:489}),false);assert.equal(qualifiedFromVerifiedCards(REQUIRED),false);
 });

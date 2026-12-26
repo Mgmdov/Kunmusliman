@@ -2,8 +2,9 @@
 (function(root){
 'use strict';
 function dateKey(d=new Date()){return root.kunLocalDay?.(d.getTime())||[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
-function readClaim(d=new Date()){const u=root.userData;if(!u||d.getDay()!==5)return null;return u.jumaKhutbaClaims?.[dateKey(d)]||null;}
+function readClaim(d=new Date()){const u=root.userData;if(root.kunWalletLegacyMutationAllowed?.()===false){const day=root.kunWalletManagedPractice?.day();return day?u?.jumaKhutbaClaims?.[day]||null:null;}if(!u||d.getDay()!==5)return null;return u.jumaKhutbaClaims?.[dateKey(d)]||null;}
 function confirmClaim(method,d=new Date()){
+ if(root.kunWalletLegacyMutationAllowed?.()===false)return {ok:false,reason:'managed-profile'};
  const u=root.userData;if(!u||d.getDay()!==5||!['mosque','video'].includes(method))return {ok:false,reason:'friday-only'};
  if(root.__kunEntryReady!==undefined&&(!root.__kunEntryReady||root.__kunEntryUid!==root._currentUser?.uid))return {ok:false,reason:'profile-not-ready'};
  const key=dateKey(d);u.jumaKhutbaClaims ||= {};

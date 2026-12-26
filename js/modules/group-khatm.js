@@ -9,6 +9,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function db() { return window._db; }
   function me() { return window._currentUser; }
+  function managed(){var m=window.kunWalletManagedGroup;return window.kunWalletLegacyMutationAllowed?.()===false&&m?.active()?m:null;}
   function loggedIn() { var u = me(); return !!(db() && u && !u.isAnonymous); }
   function leader(g) { return g.leader || g.creator; }
   function refFor(col, code) { return db().collection(col).doc(code); }
@@ -126,6 +127,7 @@
     var o = $('groupKhatmOverlay'); if (o) o.remove();
     o = document.createElement('div'); o.id = 'groupKhatmOverlay'; o.className = 'fullscreen-overlay gk-wrap';
     o.innerHTML = '<div class="overlay-header"><button class="overlay-back-btn" id="gkBack">‹ Назад</button><span class="overlay-title">Групповой хатм</span><span style="width:60px"></span></div><div class="gk-body" id="gkBody"></div>';
+    if(managed())o.style.zIndex='2147483640';
     document.body.appendChild(o);
     $('gkBack').onclick = function () { if (unsub) { unsub(); unsub = null; } if (o.dataset.view === 'detail') showList(); else { viewId++; o.remove(); } };
     return o;
@@ -148,7 +150,7 @@
     var uid = me().uid, ticket = viewId;
     watchGroups();
     var errs = [];
-    Promise.all(CANDS.map(function (c) { return db().collection(c).where('memberOrder', 'array-contains', uid).get().then(function (sn) { var a = []; sn.forEach(function (d) { a.push(Object.assign({ code: d.id, _col: c }, d.data())); }); return a; }, function (e) { errs.push(e); return []; }); })).then(function (parts) {
+    var m=managed();var load=m?m.list().then(rows=>{if(!rows)throw Error(m.report()||'Нужна синхронизация группы');return [rows.map(x=>Object.assign({},x.room,{code:x.code,_col:x.collection}))];}):Promise.all(CANDS.map(function (c) { return db().collection(c).where('memberOrder', 'array-contains', uid).get().then(function (sn) { var a = []; sn.forEach(function (d) { a.push(Object.assign({ code: d.id, _col: c }, d.data())); }); return a; }, function (e) { errs.push(e); return []; }); }));load.then(function (parts) {
       var gs = [].concat.apply([], parts).filter(function (g) { return g && g.members; });
       if (!gs.length && errs.length === CANDS.length) throw errs[0];
       if (ticket !== viewId || me()?.uid !== uid) return;
@@ -173,22 +175,24 @@
     window.__gkReturn = false;
   }
   function remember(col, code, g) {
+    if(window.kunWalletLegacyMutationAllowed?.()===false&&!managed())return;
     var key = col + '/' + code;
     active.delete(key);
-    if (!g || !loggedIn() || !g.memberOrder?.includes(me().uid)) return;
+    if (!g || !loggedIn() || !g.memberOrder?.includes(me().uid)||managed()&&g.managedVersion!==3) return;
     if (g.status === 'active') active.set(key, { col, code, g });
-    if (g.status === 'done' && doneOf(g, me().uid).length && typeof window.awardStars === 'function') {
+    if (!managed()&&g.status === 'done' && doneOf(g, me().uid).length && typeof window.awardStars === 'function') {
       window.awardStars(20, 'Групповой хатм завершён', 'group:done:' + code);
     }
   }
   function watchGroups() {
+    if(window.kunWalletLegacyMutationAllowed?.()===false&&!managed())return;
     if (!loggedIn() || watching === me().uid) return;
     if (watching) stopGroups();
     var uid = watching = me().uid;
     CANDS.forEach(function (col) {
       var query = db().collection(col).where('memberOrder', 'array-contains', uid);
       stopWatching.push(query.onSnapshot(function (snap) {
-        if (watching !== uid || me()?.uid !== uid) return;
+        if (watching !== uid || me()?.uid !== uid || window.kunWalletLegacyMutationAllowed?.()===false&&(!managed()||snap.metadata?.fromCache===true||snap.metadata?.hasPendingWrites===true)) return;
         snap.docChanges().forEach(change => remember(col, change.doc.id, change.type === 'removed' ? null : change.doc.data()));
       }, function (e) { if (!perm(e)) console.warn('Группы хатма', e.code); }));
     });
@@ -218,6 +222,7 @@
     };
   }
   async function createGroup(group) {
+    if(window.kunWalletLegacyMutationAllowed?.()===false){const m=managed(),r=await m?.create(group.name,group.days,group.maxMembers,profile());if(!r)throw Error(m?.report()||'Нужна синхронизация группы');return {code:r.code,col:r.collection};}
     for (var attempt = 0; attempt < 5; attempt++) {
       var code = String(Math.floor(100000 + Math.random() * 900000));
       if (await findCol(code)) continue;
@@ -239,6 +244,7 @@
 
   /* ---------- вход ---------- */
   async function joinGroup(code) {
+    if(window.kunWalletLegacyMutationAllowed?.()===false){const m=managed();if(!m?.ready()||!/^\d{6}$/.test(code))return false;try{for(const col of CANDS){let g;try{g=await m.read(col,code);}catch(e){if(perm(e))continue;throw e;}if(!g)continue;if(g.memberOrder.includes(me().uid)){if(!$('groupKhatmOverlay'))overlay();showGroup(code,col);return true;}const r=await m.join(col,code,profile());if(!r)throw Error(m.report()||'Группа недоступна');if(!m.active())return false;if(!$('groupKhatmOverlay'))overlay();watchGroups();showGroup(code,col);if(r.room?.status==='open'&&r.room.memberOrder.length===r.room.maxMembers)await m.start(col,code,true);return true;}toast('Группа не найдена');}catch(e){toast(friendly(e));}return false;}
     if (!loggedIn()) return toast('Сначала войдите в аккаунт');
     if (!/^\d{6}$/.test(code)) return toast('Введите шестизначный код группы');
     var u = me();
@@ -266,6 +272,7 @@
   window.joinGroupKhatm = joinGroup;
 
   async function startGroup(code, col, auto) {
+    if(window.kunWalletLegacyMutationAllowed?.()===false){const m=managed(),r=await m?.start(col,code,auto);if(!r)throw Error(m?.report()||'Нужна синхронизация группы');return true;}
     var uid = me().uid, ref = refFor(col, code);
     return db().runTransaction(async function (tx) {
       var g = (await tx.get(ref)).data();
@@ -284,13 +291,17 @@
     if (unsub) unsub();
     var ticket = viewId, uid = me().uid;
     body().innerHTML = '<div class="gk-empty">Загрузка…</div>';
-    unsub = refFor(col, code).onSnapshot(function (d) {
-      if (ticket !== viewId || !body() || me()?.uid !== uid) return;
+    const ref=refFor(col,code),subscribe=managed()?fn=>ref.onSnapshot({includeMetadataChanges:true},fn,err):fn=>ref.onSnapshot(fn,err);
+    function err(e){if(ticket===viewId&&body())body().innerHTML='<div class="gk-empty">'+esc(friendly(e))+'</div>';}
+    unsub = subscribe(function (d) {
+      if (ticket !== viewId || !body() || me()?.uid !== uid || window.kunWalletLegacyMutationAllowed?.()===false&&(!managed()||d.metadata?.fromCache===true||d.metadata?.hasPendingWrites===true)) return;
       var g = d.data();
+      if(managed()&&g?.managedVersion!==3){body().innerHTML='<div class="gk-empty">Группа ожидает защищённой синхронизации.</div>';return;}
+      if(managed()&&g?.memberOrder?.includes(uid))managed().select(col,code,g);
       remember(col, code, g);
       if (!g?.memberOrder?.includes(uid)) { showList(); return; }
       renderGroup(Object.assign({}, g, { code, _col: col }));
-    }, function (e) { if (ticket === viewId && body()) body().innerHTML = '<div class="gk-empty">' + esc(friendly(e)) + '</div>'; });
+    });
   }
   function ring(pct) { var c = 264, off = Math.round(c - pct / 100 * c); return '<svg viewBox="0 0 100 100" class="gk-ring"><circle cx="50" cy="50" r="42" fill="none" stroke="rgba(128,128,128,.18)" stroke-width="8"/><circle cx="50" cy="50" r="42" fill="none" stroke="url(#gkg)" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + c + '" stroke-dashoffset="' + off + '" transform="rotate(-90 50 50)"/><defs><linearGradient id="gkg"><stop offset="0" stop-color="#f4dc93"/><stop offset="1" stop-color="#5dcaa5"/></linearGradient></defs><text x="50" y="55" text-anchor="middle" font-size="20" font-weight="700" fill="currentColor">' + pct + '%</text></svg>'; }
 
@@ -300,6 +311,7 @@
     var done = totalDone(g), pct = progress(g);
     var left = Math.max(0, Math.ceil((new Date(g.deadline) - Date.now()) / 864e5));
     var h = '<div class="gk-hero"><div class="gk-hero-t"><b>' + esc(publicText(g.name,'Хатм')) + '</b><small>Код: <span class="gk-code">' + esc(g.code) + '</span></small><small>' + n + '/' + (g.maxMembers || MAXM) + ' участников' + (g.status === 'active' ? ' · осталось ' + left + ' дн' : '') + '</small></div>' + ring(pct) + '</div>';
+    if(managed()&&g.status==='done')h+='<div class="gk-actions"><button class="gk-btn" id="gkReward">Проверить награду группы</button></div>';
     if (g.status !== 'open') h += '<div class="gk-note">Прочитано ' + done + ' из 604 стр.' + (g.archivedDone?.length ? ' · из них до выхода участников ' + g.archivedDone.length : '') + '</div>';
     if (g.status === 'done') h += '<div class="gk-banner">🎉 Хатм завершён всей группой! Да примет Аллах.</div>';
     if (g.status === 'open') {
@@ -322,16 +334,18 @@
     if (g.status === 'open') h += '<button class="gk-btn gk-ghost" id="gkInv">📨 Пригласить</button>';
     if (isAdmin && g.status === 'open') h += '<button class="gk-btn" id="gkStart"' + (n < 2 ? ' disabled' : '') + '>▶ Начать хатм</button>';
     h += '</div><div class="gk-actions">';
-    if (g.creator === uid) h += '<button class="gk-btn gk-danger" id="gkDel">Удалить группу</button>';
-    if (g.creator !== uid || n > 1) h += '<button class="gk-btn gk-danger" id="gkLeave">Выйти</button>';
+    if (g.creator === uid&&!managed()) h += '<button class="gk-btn gk-danger" id="gkDel">Удалить группу</button>';
+    if (managed()||g.creator !== uid || n > 1) h += '<button class="gk-btn gk-danger" id="gkLeave">Выйти</button>';
     h += '</div>';
     b.innerHTML = h;
     var q = function (id, f) { var e = $(id); if (e) e.onclick = f; };
-    q('gkRead', function () { var np2 = nextPage(g, uid); var o = $('groupKhatmOverlay'); if (o) o.style.display = 'none'; window.__gkReturn = true; if (typeof openQuranPage === 'function') openQuranPage(np2); });
+    q('gkRead', function () { if(managed()&&!managed().select(g._col,g.code,g))return;var np2 = nextPage(g, uid); var o = $('groupKhatmOverlay'); if (o) o.style.display = 'none'; window.__gkReturn = true; if (typeof openQuranPage === 'function') openQuranPage(np2); });
     q('gkMark', function () { markPage(g._col, g.code, nextPage(g, uid)); });
     q('gkStart', function () { startGroup(g.code, g._col, false).catch(e => toast(friendly(e))); });
     q('gkInv', function () { invite(g); });
+    q('gkReward',async function(){const m=managed();if(!m?.active())return;const r=await m.claimFor(g._col,g.code);if(m.active())toast(r?'Групповой хатм завершён · +20 ★':m.report()||'Награда уже получена или недоступна');});
     q('gkDel', function () {
+      if (window.kunWalletLegacyMutationAllowed?.()===false)return;
       if (confirm('Удалить группу для всех?')) refFor(g._col, g.code).delete().then(() => toast('Группа удалена')).catch(e => toast(friendly(e)));
     });
     q('gkLeave', function () {
@@ -351,6 +365,7 @@
     }
   }
   async function leave(ref, uid) {
+    if(window.kunWalletLegacyMutationAllowed?.()===false){const m=managed(),[col,key]=ref.path.split('/');if(uid!==me()?.uid||!m?.ready()||!await m.leave(col,key))throw Error(m?.report()||'Нужна синхронизация группы');active.delete(ref.path);return;}
     await db().runTransaction(async function (tx) {
       var g = (await tx.get(ref)).data();
       if (!g?.memberOrder?.includes(uid)) return;
@@ -366,6 +381,7 @@
   }
   // Перед удалением своего аккаунта участник должен освободить свои назначения.
   window.leaveKhatmGroups = async function (uid) {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)throw Error("Сначала необходимо безопасно передать страницы группы.");
     if (!loggedIn() || uid !== me().uid) return;
     var readable = 0;
     for (var col of CANDS) {
@@ -379,6 +395,7 @@
   };
 
   function markPage(col, code, page) {
+    if(window.kunWalletLegacyMutationAllowed?.()===false){const m=managed();return m?.mark(col,code,[page]).then(r=>{if(r?.room&&m.active()){m.select(col,code,r.room);toast('Страница '+page+' подтверждена сервером');return true;}if(m?.active())toast(m.report()||'Страница не подтверждена');return false;})||Promise.resolve(false);}
     if (!loggedIn() || !validPage(page)) return Promise.resolve(false);
     var uid = me().uid, ref = refFor(col, code), key = [uid, col, code, page].join('/');
     if (pending.has(key)) return pending.get(key);
@@ -408,7 +425,8 @@
   window.groupKhatmNeedsPage = function (p) {
     return loggedIn() && watching === me().uid && Array.from(active.values()).some(item => canMark(item.g, me().uid, p));
   };
-  function openGroupKhatm() { overlay(); showList(); }
+  function openGroupKhatm() { if(window.kunWalletLegacyMutationAllowed?.()===false&&!managed()?.ready()){if(window.kunWalletManagedNavigation?.entry('group'))return;toast("Групповой хатм требует защищённой синхронизации.");return;}overlay(); showList(); }
+  window.kunCloseManagedGroup=stopGroups;
   window.openGroupKhatm = openGroupKhatm;
   window.openCoopKhatm = openGroupKhatm;
   window.returnToGroupKhatm = function () {
@@ -419,6 +437,7 @@
   };
   var room = new URLSearchParams(location.search).get('room');
   function ready() {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     if (!loggedIn()) return;
     watchGroups();
     if (room) { var code = room; room = null; joinGroup(code); }

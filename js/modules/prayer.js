@@ -99,6 +99,19 @@ function regionalPrayerCity(place) {
 }
 
 window.kunPrayerPushCity = () => prayerState?.place ? regionalPrayerCity(prayerState.place) : null;
+// Separate fasting source: public village centroid from the regional
+// territorial scheme, not a user's private GPS position. Keep the existing
+// five-city official push mapping unchanged.
+const BENO_FASTING_POINT=Object.freeze({lat:43.688387,lng:45.051949});
+function fastingCalendarCity(place){
+  if(!place||place.method!=='14'||place.school!=='0')return null;
+  const regional=regionalPrayerCity(place);if(regional)return regional;
+  const name=String(place.city||'').trim().toLowerCase().replace(/[‐-–]/g,'-');
+  if(!['бено-юрт','beno-yurt','беной-юрт','benoy-yurt'].includes(name))return null;
+  const regionOK=place.regionCode==='RU-CE'||!place.regionCode&&Math.abs(Number(place.lat)-BENO_FASTING_POINT.lat)<0.10&&Math.abs(Number(place.lng)-BENO_FASTING_POINT.lng)<0.10;
+  return regionOK?'beno_yurt':null;
+}
+window.kunFastingCalendarCity=()=>prayerState?.place?fastingCalendarCity(prayerState.place):null;
 // Read-only visual context. Never changes the selected location or the scheduler.
 window.kunPrayerVisualContext = () => {
   const state = prayerState;
@@ -210,7 +223,8 @@ async function requestPrayerDay(state, day) {
   }
   if (state.days[day]) return;
   const { lat, lng, method, school } = state.place;
-  const params = new URLSearchParams({ latitude: lat, longitude: lng, method, school, iso8601: 'true' });
+  const beno=fastingCalendarCity(state.place)==='beno_yurt',point=beno?BENO_FASTING_POINT:{lat,lng};
+  const params = new URLSearchParams({ latitude: point.lat, longitude: point.lng, method, school, iso8601: 'true', ...(beno?{timezonestring:'Europe/Moscow'}:{}) });
   const ctrl = new AbortController();
   const timeout = setTimeout(() => ctrl.abort(), 12000);
   try {
@@ -282,7 +296,7 @@ async function refreshPrayerSchedule(state, force = false) {
 async function fetchPrayerByCoords(lat, lng, name, country, auto = false, regionCode) {
   ++locationRequest;
   const place = { lat, lng, city: name || '', country: country || '', auto, regionCode, ...currentSettings() };
-  const key = JSON.stringify([Number(lat), Number(lng), place.method, place.school]);
+  const key = JSON.stringify([Number(lat), Number(lng), place.method, place.school,...(fastingCalendarCity(place)==='beno_yurt'?['beno-centroid-v1']:[])]);
   const state = prayerState = { place, key, days: {}, events: [] };
   savePrayerLocation(state);
   try {

@@ -36,6 +36,7 @@ const EASTER_STAR_REWARDS = Object.freeze({
 });
 // Проверка условий пасхалок
 window.checkEasterEggs = function() {
+  if(window.kunWalletLegacyMutationAllowed?.()===false)return false;
   if (!window.userData) return;
   if (!window.userData.easterEggs) window.userData.easterEggs = {};
 

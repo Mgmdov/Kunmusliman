@@ -29,6 +29,7 @@ function updateFastingUI() {
 }
 
 function renderRamadanCalendar() {
+    if(window.kunWalletLegacyMutationAllowed?.()===false&&window.kunWalletManagedPractice)return;
     const container = document.getElementById('ramadanCalendar');
     if (!container) return;
     
@@ -52,6 +53,7 @@ function renderRamadanCalendar() {
 }
 
 window.toggleRamadanDay = function(day) {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     if (!userData.ramadan) userData.ramadan = { year: new Date().getFullYear(), days: {} };
     if (!userData.ramadan.days) userData.ramadan.days = {};
     
@@ -70,6 +72,7 @@ window.toggleRamadanDay = function(day) {
 };
 
 document.getElementById('completeRamadanBtn')?.addEventListener('click', () => {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     const fastedCount = Object.values(userData.ramadan.days || {}).filter(v => v).length;
     if (fastedCount < 30) {
         if (!confirm(`Вы отметили только ${fastedCount} дней из 30. Всё равно завершить Рамадан?`)) return;
@@ -90,6 +93,7 @@ document.getElementById('completeRamadanBtn')?.addEventListener('click', () => {
 });
 
 document.getElementById('toggleFastTodayBtn')?.addEventListener('click', () => {
+    if(window.kunWalletLegacyMutationAllowed?.()===false){const m=window.kunWalletManagedPractice;if(!m?.ready())return;const day=m.day(),marked=!userData.fasting?.days?.some(d=>d.date===day);return m.fasting('sunnah',day,{marked}).then(r=>{if(r&&m.active()){updateFastingUI();window.renderRamadanCalendar?.();}});}
     const today = (window.kunLocalDay?window.kunLocalDay():new Date().toISOString().split('T')[0]);
     if (!userData.fasting) userData.fasting = { days: [] };
     const fastingDays = userData.fasting.days || [];

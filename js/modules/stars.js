@@ -272,6 +272,7 @@ function showAchievementRewardDetails(id) {
 
 
 function checkAllAchievements() {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return false;
     const unlocked = (userData.achievements ||= []); let changed = false;
     // В старых профилях достижение могло сохраниться раньше его карточки.
     // Довосстанавливаем только карточку, не вызывая повторно выдачу наград.

@@ -8,6 +8,7 @@ window.getUserChestCards = function() {
 
 // ========== ГЛАВНОЕ ОКНО — ВЫБОР СУНДУКА ==========
 window.openChestRoll = function() {
+  if(window.kunWalletLegacyMutationAllowed?.()===false&&!window.kunWalletManagedEconomy?.active()){window.kunWalletManagedNavigation?.entry('chest');return;}
   // Гарантия что данные доступны
   if (!window.userData) {
     setTimeout(window.openChestRoll, 600);
@@ -139,6 +140,7 @@ window.switchChestSelectorTab = function(tab) {
     const activeFilter=(history.querySelector('.chest-history-tab.active')||{}).dataset?.filter||'all';
     const historyList=document.getElementById('chestHistoryList');
     if(historyList)historyList.innerHTML=window.renderRewardsHistoryHTML(activeFilter);
+    if(window.kunWalletLegacyMutationAllowed?.()===false)window.kunLoadManagedRewardHistory?.();
   }
 };
 
@@ -200,6 +202,11 @@ function renderChestSVGOld(type) {
 
 // ========== ОТКРЫТИЕ СУНДУКА КОНКРЕТНОГО ТИПА ==========
 window.openChestOfType = function(typeId) {
+  if(window.kunWalletLegacyMutationAllowed?.() === false){
+    const managed=window.kunWalletManagedEconomy;const type=window.CHEST_TYPES?.[typeId];if(!managed||!type||document.getElementById('chestOpeningOverlay'))return;
+    return managed.openChest(typeId).then(receipt=>{if(!receipt||managed!==window.kunWalletManagedEconomy||!managed.active())return;const card=(window.CHEST_CARDS||[]).find(x=>x.id===receipt.cardId);if(!card)return;
+      window.updateStarsDisplay?.();window.refreshStarBalances?.();const st=document.getElementById('chestSelectorStars');if(st)st.textContent=managed.balance();showChestOpening(card,type,receipt.count>1,receipt.count,{receipt:true});});
+  }
   const type = window.CHEST_TYPES[typeId];
   if (!type || !window.userData || document.getElementById('chestOpeningOverlay')) return;
 

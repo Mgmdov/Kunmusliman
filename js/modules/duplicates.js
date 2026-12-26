@@ -19,6 +19,7 @@
     return out.sort(function (a, b) { return (rank[b.card.rarity] || 0) - (rank[a.card.rarity] || 0); });
   };
   function sell(id, qty) {
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return 0;
     var cc = window.userData && window.userData.chestCards, e = cc && cc[id]; if (!e) return 0;
     var c = cardMap()[id]; if (!c || secret(c)) return 0;
     var n = Math.min(qty, Math.max(0, (Number(e.count) || 1) - 1)); if (n <= 0) return 0;
@@ -30,11 +31,13 @@
     return gain;
   }
   window.sellDuplicate = function (id) {
+    if(window.kunWalletLegacyMutationAllowed?.()===false){const m=window.kunWalletManagedEconomy;if(!m)return;return m.sell(id,1).then(r=>{if(r&&m.active()){if(typeof renderCollection==='function')renderCollection();window.refreshStarBalances?.();}});}
     var g = sell(id, 1); if (!g) return;
     if (typeof showNotification === 'function') showNotification('Дубликат продан · +' + g + ' ★');
     if (typeof renderCollection === 'function') renderCollection();
   };
   window.sellAllDuplicates = function () {
+    if(window.kunWalletLegacyMutationAllowed?.()===false){const m=window.kunWalletManagedEconomy;if(!m)return;const list=window.getDuplicateCards();if(!list.length||!confirm('Продать все дубликаты? По одной копии каждой карточки останется.'))return;return m.sellAll(list).then(()=>{if(m.active()&&typeof renderCollection==='function')renderCollection();window.refreshStarBalances?.();});}
     var list = window.getDuplicateCards(), total = list.reduce(function (s, d) { return s + d.extra * d.price; }, 0), cnt = list.reduce(function (s, d) { return s + d.extra; }, 0);
     if (!cnt) return;
     if (!confirm('Продать все дубликаты (' + cnt + ' шт.) за ' + total + ' ★?\nПо одной копии каждой карточки останется в коллекции.')) return;

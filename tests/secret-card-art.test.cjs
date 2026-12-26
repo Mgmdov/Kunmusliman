@@ -36,3 +36,8 @@ test('private original files are absent from static illustration map; renderer s
  a.doesNotMatch(map,/"(?:p24|ee_[^"]+|prophet_story|muhammad)":"visible\//);
  a.match(chest,/kunSecretArt\?\.isSecret\(card.id\) \? 'СЕКРЕТНАЯ'/);
 });
+test('confirmed managed art uses exact emulator scope for fixtures, never production; closing managed scope revokes protected URLs',async()=>{
+ const f=fixture();f.root.__kunEntryReady=false;let mode='fixture';f.root.kunManagedPrivateReadMode=()=>mode;
+ const img=await f.root.kunSecretArt.ensure(f.holder('p24'));a.ok(img);a.match(f.requests[0].url,/^http:\/\/127\.0\.0\.1:8183\/v1\/projects\/demo-kun-wallet-v3\//);
+ mode=null;f.root.kunSecretArt.refresh();a.equal(f.URLs.size,0);a.equal(await f.root.kunSecretArt.ensure(f.holder('p24')),null);
+});

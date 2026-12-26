@@ -64,6 +64,7 @@ function applyNick(nick){
 }
 // Уникальный ник: документ nicknames/{key} = {uid}. Транзакция гарантирует, что два человека не займут один ник.
 window.setNickname=function(nick){
+  if(window.kunWalletLegacyMutationAllowed?.()===false){var el=document.getElementById('settingsNickInput');if(el)el.value=window.userData?.nickname||'';nickMsg('Смена ника требует защищённой синхронизации.','err');return Promise.resolve(false);}
   if(!nick||!nick.trim())return Promise.resolve(false);
   nick=nick.trim().replace(/\s+/g,' ');
   if(!window.kunPublicIdentityText(nick,'')){nickMsg(T('Не указывайте почту в никнейме'),'err');return Promise.resolve(false);}
@@ -105,6 +106,7 @@ window.setAvatar=function(id){
 
 // Скрыть/показать рейтинг
 window.toggleLeaderboardVisibility=function(hide){
+  if(window.kunWalletLegacyMutationAllowed?.()===false)return window.kunManagedRanking?.(!!hide).then(r=>{if(!r)window.showNotification?.('Не удалось подтвердить видимость рейтинга');return !!r;});
   if(!window.userData)return;
   window.userData.hideFromLeaderboard=hide;
   if(typeof window.saveData==='function')window.saveData();
@@ -151,6 +153,7 @@ function ownsAvatar(id){return window.userData?.avatarPurchases?.[id]===true;}
 function starsText(n){return Number(n||0).toLocaleString('ru-RU');}
 var buyingAvatar=false;
 window.openAvatarPicker=function(){
+  if(window.kunWalletLegacyMutationAllowed?.()===false&&!window.kunWalletManagedEconomy?.active()){window.kunWalletManagedNavigation?.entry('avatar');return;}
   var cur=window.userData?.avatar||'👤';
   var ex=document.getElementById('avOv');if(ex)ex.remove();
   var o=document.createElement('div');o.id='avOv';o.className='av-ov';

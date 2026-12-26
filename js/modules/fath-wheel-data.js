@@ -13,6 +13,7 @@ window.FATH_WHEEL_PRIZES=PAID; // compatibility only: all production calls pass 
 window.FATH_WHEEL_COST=40;window.FATH_PAID_PER_DAY=3;window.FATH_FREE_STARS_PER_DAY=5;
 const day=(ts)=>window.kunLocalDay?window.kunLocalDay(ts):new Date(ts===undefined?Date.now():ts).toDateString();
 window.fathOwner=function(){
+ if(window.kunWalletLegacyMutationAllowed?.()===false)return window.kunWalletManagedEconomy?.owner()||null;
  const u=window._currentUser;
  if(window.__kunEntryReady!==true||window.__kunEntryUid!==u?.uid||!window.userData)return null;
  return u?.uid?'uid:'+u.uid:'guest:offline';
@@ -33,6 +34,7 @@ function legacyLimits(s,owner){
  return false;
 }
 window.fathState=function(){
+ if(window.kunWalletLegacyMutationAllowed?.()===false)return window.kunWalletManagedEconomy?.wheelState()||null;
  const owner=window.fathOwner();if(!owner)return null;
  const u=window.userData;
  if(!u.fathWheel||u.fathWheel.owner!==owner){
@@ -67,6 +69,7 @@ window.fathMarkPaid=()=>{const s=window.fathState();if(!s||s.paid>=window.FATH_P
 // Prepare a deterministic complete receipt before animation. Server ledger
 // integration remains separate; local profile receipt prevents repeated display/credit.
 window.fathPrepareSpin=function(mode){
+ if(window.kunWalletLegacyMutationAllowed?.()===false)return null;
  const s=window.fathState(),u=window.userData;
  if(!s||s.pending||!['free','bonus','paid'].includes(mode))return null;
  const balance=Number(u.stars?.totalStars)||0;
@@ -85,6 +88,7 @@ window.fathPrepareSpin=function(mode){
  window.saveData?.();return record;
 };
 window.fathTakePending=function(owner,id){
+ if(window.kunWalletLegacyMutationAllowed?.()===false)return null;
  const s=window.fathState();if(!s||s.owner!==owner)return null;
  const p=s.pending;if(!p||p.owner!==owner||p.id!==id)return null;
  if(s.claims[id]){s.pending=null;return null;}

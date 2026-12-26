@@ -2,13 +2,14 @@
 (function(root){
 'use strict';
 const d=root.document,src=d?.currentScript?.src;
-const PREFIX='https://firestore.googleapis.com/v1/projects/muslim-tracker-2d567/databases/(default)/documents/kun_secret_art_v1/p24/pearl/';
+const prefixFor=mode=>(mode==='fixture'?'http://127.0.0.1:8183/v1/projects/demo-kun-wallet-v3':'https://firestore.googleapis.com/v1/projects/muslim-tracker-2d567')+'/databases/(default)/documents/kun_secret_art_v1/p24/pearl/';
 const VERSION='p24-pearl-v1',PART_BYTES=480000,MAX_MODEL=16000000,MAX_IMAGE=1500000;
 const types={front:'image/webp',back:'image/webp',model:'model/gltf-binary'};
 let current=null,modelModule=null,pool=null,inline=null,glAvailable;
 const owns=()=>{try{return typeof collectionOwnedCardIds==='function'&&collectionOwnedCardIds().has('p24')}catch(_){return false}};
-function user(){const u=root._currentUser,a=root._auth?.currentUser;return !root.kunDeletingAccount&&u&&a?.uid===u.uid&&root.__kunEntryReady&&root.__kunEntryUid===u.uid&&owns()?u:null}
-const valid=(s)=>!!s&&!s.dead&&!s.controller.signal.aborted&&user()?.uid===s.uid;
+function readMode(u=root._currentUser){if(!u||root.kunDeletingAccount||root._auth?.currentUser?.uid!==u.uid)return null;if(root.__kunEntryReady&&root.__kunEntryUid===u.uid)return 'legacy';const mode=root.kunManagedPrivateReadMode?.();return ['fixture','production'].includes(mode)?mode:null;}
+function user(){const u=root._currentUser;return readMode(u)&&owns()?u:null}
+const valid=(s)=>!!s&&!s.dead&&!s.controller.signal.aborted&&user()?.uid===s.uid&&readMode()===s.mode;
 function live(s){return current===s&&valid(s)&&s.overlay.isConnected&&!s.overlay.classList.contains('closing')}
 function assertLive(s,alive){if(!valid(s)||!alive())throw Error('account')}
 function int(v){const x=Number(v?.integerValue);return Number.isSafeInteger(x)?x:-1}
@@ -33,7 +34,7 @@ async function document(s,part,alive){
  assertLive(s,alive);const token=await s.user.getIdToken();assertLive(s,alive);
  const ctl=new AbortController(),abort=()=>ctl.abort();s.controller.signal.addEventListener('abort',abort,{once:true});const timer=setTimeout(abort,10000);
  try{
-  const res=await fetch(PREFIX+part,{method:'GET',headers:{Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',redirect:'error',signal:ctl.signal});assertLive(s,alive);
+  const res=await fetch(prefixFor(s.mode)+part,{method:'GET',headers:{Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',redirect:'error',signal:ctl.signal});assertLive(s,alive);
   if(!res.ok)throw Error('unavailable');const j=await res.json();assertLive(s,alive);if(ctl.signal.aborted)throw Error('timeout');return j?.fields;
  }finally{clearTimeout(timer);s.controller.signal.removeEventListener('abort',abort)}
 }
@@ -65,7 +66,7 @@ function scopePool(){
  const u=user();if(!u){clearPool();return null}
  if(pool&&!valid(pool))clearPool();
  if(!pool){
-  const s={uid:u.uid,user:u,controller:new AbortController(),assets:new Map(),manifest:null,dead:false,timer:null};
+  const s={uid:u.uid,user:u,mode:readMode(u),controller:new AbortController(),assets:new Map(),manifest:null,dead:false,timer:null};
   pool=s;
   if(d?.body){const tick=()=>{if(pool!==s)return;if(!valid(s)){clearPool();return}s.timer=setTimeout(tick,1000)};s.timer=setTimeout(tick,1000)}
  }
@@ -173,7 +174,7 @@ function mountInline(slide,card,active=()=>true){
  const stage=create('div','kp-inline-stage swiper-no-swiping'),status=create('p','kp-inline-status',webglReady()?'Готовим 3D-карточку…':'3D недоступно на этом устройстве');
  status.setAttribute('role','status');stage.setAttribute('aria-label','Перламутровая карточка — вращение');stage.append(status);
  slide.append(stage);face.hidden=true;face.tabIndex=-1;
- const s={slide,face,stage,status,active,user:u,uid:u.uid,controller:new AbortController(),urls:new Set(),dead:false,model:null,timer:null,observer:null};
+ const s={slide,face,stage,status,active,user:u,uid:u.uid,mode:readMode(u),controller:new AbortController(),urls:new Set(),dead:false,model:null,timer:null,observer:null};
  inline=s;
  // Fallback touch handling and delegated click cannot navigate or open an overlay over a drag.
  stage.addEventListener('click',e=>e.stopPropagation(),{signal:s.controller.signal});
@@ -190,7 +191,7 @@ function mount(overlay,card,opts={}){
  stage.tabIndex=0;stage.hidden=true;control.hidden=true;stage.setAttribute('aria-label','Перламутровая карточка — вращение');status.setAttribute('role','status');
  for(const edge of ['left','right','top','bottom'])piece.append(create('i','kp-edge kp-'+edge));
  stage.append(piece);wrapper.append(stage);wrapper.after(control,status);wrapper.classList.add('kp-wrapper');overlay.classList.add('kp-detail');
- const s={overlay,wrapper,face,stage,piece,controls:control,status,user:u,uid:u.uid,controller:new AbortController(),urls:new Set(),observer:null,timer:null,dead:false,model:null,yaw:0,pitch:0};
+ const s={overlay,wrapper,face,stage,piece,controls:control,status,user:u,uid:u.uid,mode:readMode(u),controller:new AbortController(),urls:new Set(),observer:null,timer:null,dead:false,model:null,yaw:0,pitch:0};
  current=s;control.append(btn('Лицевая',()=>orient(s,0)),btn('Грань',()=>orient(s,90)),btn('Оборот',()=>orient(s,180)));
  const opt={signal:s.controller.signal};let drag=null;
  stage.addEventListener('pointerdown',e=>{if(e.button!==0||!e.isPrimary||s.model?.loaded||!check(s))return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:s.yaw,pitch:s.pitch};stage.setPointerCapture?.(e.pointerId);stage.classList.add('kp-drag')},opt);
@@ -206,5 +207,7 @@ root.kunPearlMount=mount;root.kunPearlStop=overlay=>{if(current?.overlay===overl
 root.kunPearlInline=Object.freeze({mount:mountInline,stop:stopInline,prefetch});
 root.addEventListener?.('kun:entry-ready',()=>{if(pool&&!valid(pool))clearPool();if(user()){prefetch();root.kunCollectionCarousel?.refreshActive?.()}});
 root.addEventListener?.('pageshow',e=>{if(e.persisted&&user()){prefetch();root.kunCollectionCarousel?.refreshActive?.()}});
+root.addEventListener?.('kun:managed-read-ready',()=>{if(pool&&!valid(pool))clearPool();if(user())prefetch()});
+root.addEventListener?.('kun:managed-read-closed',()=>root.kunPearlInvalidate());
 root.addEventListener?.('pagehide',()=>root.kunPearlInvalidate());
 })(window);

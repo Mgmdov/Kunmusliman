@@ -131,8 +131,10 @@ function azkarTextMarkup(a,esc){
     return (!translationHidden?'<p class="az95-translation">'+esc(a.translation)+'</p>':'')+(!ruHidden?'<p class="az95-translit"><b>ТРАНСКРИПЦИЯ</b>'+esc(a.translit)+'</p>':'');
 }
 
+function azkarDate(){return window.kunWalletLegacyMutationAllowed?.()===false?(window.kunWalletManagedPractice?.day()||''):window.kunLocalDay();}
 function checkAndResetAzkarDate() {
-    const t = window.kunLocalDay();
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return;
+    const t = azkarDate();
     if (!userData.azkarChecks) userData.azkarChecks = {morning:{},evening:{},morningDate:null,eveningDate:null};
     
     let changed = false;
@@ -161,6 +163,7 @@ function checkAndResetAzkarDate() {
 let azkarApi=null, azkarTimer=null, azkarResize=null, azkarOwnerKey=null, azkarPartial={}, azkarPositions={morning:0,evening:0};
 let azkarAuto=true, azkarRendering=false, azkarScope=null, azkarIndex=0;
 function azkarOwner(){
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return window.kunWalletManagedPractice?.owner()||null;
     const u=window._currentUser;
     if(window.__kunEntryReady!==true || window.__kunEntryUid!==u?.uid || window.kunDeletingAccount) return null;
     return u?.uid ? 'uid:'+u.uid : 'guest:offline';
@@ -168,14 +171,14 @@ function azkarOwner(){
 // Daily treasury eligibility must follow saved completion, not the carousel DOM.
 window.kunMorningAzkarComplete = function() {
     const checks=window.userData?.azkarChecks;
-    return !!azkarOwner() && checks?.morningDate===window.kunLocalDay() &&
+    return !!azkarOwner() && checks?.morningDate===azkarDate() &&
         MORNING_AZKAR_FULL.every((_,i)=>checks.morning?.[i]===true);
 };
 function azkarTarget(item){ return Math.max(1,parseInt(item.rec,10)||1); }
 function azkarListKey(){return currentAzkarList===MORNING_AZKAR_FULL?'morning':'evening';}
 function azkarCancel(){if(azkarTimer!==null){clearTimeout(azkarTimer);azkarTimer=null;}}
 function azkarLoadPartial(){
-    const owner=azkarOwner(), day=window.kunLocalDay(), key=owner?JSON.stringify([owner,day]):null;
+    const owner=azkarOwner(), day=azkarDate(), key=owner?JSON.stringify([owner,day]):null;
     if(key===azkarOwnerKey)return;
     azkarCancel();azkarOwnerKey=key;azkarPositions={morning:0,evening:0};azkarPartial={morning:{},evening:{}};
     if(!key)return;
@@ -184,7 +187,7 @@ function azkarLoadPartial(){
     catch(_){}
 }
 function azkarSavePartial(){
-    const owner=azkarOwner(),day=window.kunLocalDay();
+    const owner=azkarOwner(),day=azkarDate();
     if(!owner||azkarOwnerKey!==JSON.stringify([owner,day]))return;
     try{localStorage.setItem('kunAzkarPartialsV95:'+owner,JSON.stringify({day,...azkarPartial}));}catch(_){}
 }
@@ -193,8 +196,9 @@ function azkarRepetitions(time,idx,item){
     return userData.azkarChecks?.[time]?.[idx]?target:Math.max(0,Math.min(target-1,Number(azkarPartial[time]?.[idx])||0));
 }
 function completeAzkar(time,idx,owner,date){
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return false;
     // Identical completion/rewards to v94. Only newly completed, valid, same-day items qualify.
-    if(!owner||owner!==azkarOwner()||date!==window.kunLocalDay())return false;
+    if(!owner||owner!==azkarOwner()||date!==azkarDate())return false;
     checkAndResetAzkarDate();
     const list=time==='morning'?MORNING_AZKAR_FULL:time==='evening'?EVENING_AZKAR_FULL:null;
     if(!list||!Number.isInteger(idx)||!list[idx]||userData.azkarChecks[time]?.[idx])return false;
@@ -215,7 +219,8 @@ function completeAzkar(time,idx,owner,date){
     return true;
 }
 function azkarRecordRepeat(time,idx,owner,date,all=false){
-    if(!owner||owner!==azkarOwner()||date!==window.kunLocalDay())return {changed:false,complete:false};
+    if(window.kunWalletLegacyMutationAllowed?.()===false)return {changed:false,complete:false};
+    if(!owner||owner!==azkarOwner()||date!==azkarDate())return {changed:false,complete:false};
     azkarLoadPartial();checkAndResetAzkarDate();
     const list=time==='morning'?MORNING_AZKAR_FULL:time==='evening'?EVENING_AZKAR_FULL:null,item=list?.[idx];
     if(!item||!Number.isInteger(idx)||userData.azkarChecks[time]?.[idx])return {changed:false,complete:false};
@@ -307,7 +312,7 @@ function renderAzkar() {
         if(translationToggle){translationToggle.setAttribute('aria-pressed',String(!translationHidden));translationToggle.textContent=translationHidden?'Перевод: нет':'Перевод: да';}
         azkarLoadPartial();checkAndResetAzkarDate();
         azkarCancel();azkarResize?.disconnect();azkarApi?.destroy();azkarApi=null;
-        const time=azkarListKey(),list=currentAzkarList,owner=azkarOwner(),date=window.kunLocalDay();
+        const time=azkarListKey(),list=currentAzkarList,owner=azkarOwner(),date=azkarDate();
         azkarScope={time,owner,date};azkarIndex=Math.min(list.length-1,azkarPositions[time]||0);
         const segment=document.querySelector("#module-azkar .az97-segment");if(segment)segment.dataset.pack=time;
         for(const [key,items] of [['morning',MORNING_AZKAR_FULL],['evening',EVENING_AZKAR_FULL]]){
@@ -335,15 +340,21 @@ document.getElementById('azkarContent')?.addEventListener('click',event=>{
     const button=event.target.closest?.('[data-az95-command]');if(!button||button.disabled||!azkarScope)return;
     const cmd=button.dataset.az95Command;if(cmd==='prev'||cmd==='next'){azkarGo(azkarIndex+(cmd==='prev'?-1:1));return;}
     if(cmd!=='repeat'&&cmd!=='all')return;
-    if(!azkarVisible()||azkarScope.owner!==azkarOwner()||azkarScope.date!==window.kunLocalDay()){renderAzkar();return;}
+    if(!azkarVisible()||azkarScope.owner!==azkarOwner()||azkarScope.date!==azkarDate()){renderAzkar();return;}
     if(cmd==='all'&&!window.confirm('Подтвердите, что вы прочитали все '+azkarTarget(currentAzkarList[azkarIndex])+' повторений этого азкара.'))return;
+    if(window.kunWalletLegacyMutationAllowed?.()===false){
+        const managed=window.kunWalletManagedPractice,scope=azkarScope,idx=azkarIndex,time=scope.time,item=currentAzkarList[idx];if(!managed||!item||!managed.ready()||userData.azkarChecks?.[time]?.[idx])return;
+        azkarLoadPartial();const target=azkarTarget(item),next=cmd==='all'?target:azkarRepetitions(time,idx,item)+1;
+        if(next<target){azkarPartial[time][idx]=next;azkarSavePartial();azkarUI();return;}
+        button.disabled=true;return managed.azkar(time,[idx]).then(receipt=>{if(!receipt||!managed.active())return;delete azkarPartial[time][idx];azkarSavePartial();azkarUI();if(azkarAuto&&scope===azkarScope&&idx===azkarIndex&&idx<currentAzkarList.length-1)azkarGo(idx+1);}).finally(()=>{if(button.isConnected)button.disabled=false;});
+    }
     const scope=azkarScope,idx=azkarIndex,result=azkarRecordRepeat(scope.time,idx,scope.owner,scope.date,cmd==='all');
     if(!result.changed){azkarUI();return;}
     azkarUI();
     if(result.complete){
         const status=document.querySelector('#azkarContent .az95-status');if(status)status.textContent='Азкар отмечен полностью';
         if(azkarAuto&&idx<currentAzkarList.length-1){
-            azkarCancel();azkarTimer=setTimeout(()=>{azkarTimer=null;if(azkarScope===scope&&azkarIndex===idx&&azkarVisible()&&scope.owner===azkarOwner()&&scope.date===window.kunLocalDay()&&azkarAuto)azkarGo(idx+1);},380);
+            azkarCancel();azkarTimer=setTimeout(()=>{azkarTimer=null;if(azkarScope===scope&&azkarIndex===idx&&azkarVisible()&&scope.owner===azkarOwner()&&scope.date===azkarDate()&&azkarAuto)azkarGo(idx+1);},380);
         }
     }
 });

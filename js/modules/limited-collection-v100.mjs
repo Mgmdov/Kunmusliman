@@ -1,8 +1,10 @@
-import {LETTERS,WORD,wordFrom,validEngraving,claimLimited,claimRef,configRef,eligibilityRef,counterRef,serialText,isClaim} from './limited-series-v100.mjs';
+import {LETTERS,WORD,wordFrom,validEngraving,claimRef,configRef,eligibilityRef,counterRef,serialText,isClaim} from './limited-series-v100.mjs';
 import {nrClaimRef,nrCount,nrSerial,isNrClaim} from './limited-nur-v101.mjs';
 let state={uid:null,config:null,eligible:false,claim:null,nrClaim:null,nrConfig:null,nrIssued:null,soldOut:false,signs:new Set()},gen=0,dialog=null,dispose=null;
 const d=document,root=window;
-const registered=()=>{const u=root._auth?.currentUser;return !root.kunDeletingAccount&&u&&!u.isAnonymous&&root._currentUser?.uid===u.uid&&root.__kunEntryReady&&root.__kunEntryUid===u.uid?u:null};
+const managedMode=()=>root.kunManagedPrivateReadMode?.();
+const claimAllowed=()=>!managedMode()||root.kunManagedLimitedClaimsEnabled?.()===true;
+const registered=()=>{const u=root._auth?.currentUser;return !root.kunDeletingAccount&&u&&!u.isAnonymous&&root._currentUser?.uid===u.uid&&((root.__kunEntryReady&&root.__kunEntryUid===u.uid)||['fixture','production'].includes(managedMode()))?u:null};
 const alive=(uid,g)=>registered()?.uid===uid&&state.uid===uid&&gen===g;
 const owned=id=>{try{return typeof collectionOwnedCardIds==='function'&&collectionOwnedCardIds().has(id)}catch(_){return false}};
 const refData=async ref=>{const s=await ref.get({source:'server'});return s.exists?s.data():null};
@@ -13,7 +15,7 @@ function slot(){return d.getElementById('kl-collection-slot')}
 function reset(){gen++;close();state={uid:null,config:null,eligible:false,claim:null,nrClaim:null,nrConfig:null,nrIssued:null,soldOut:false,signs:new Set()};slot()?.remove();d.querySelectorAll('.kl-hidden-mark').forEach(el=>el.remove());renderSlot()}
 function puzzleApi(){const api=root.kunGoldPuzzleApi;return api&&typeof api.progress==='function'&&typeof api.inspectCard==='function'?api:null}
 function canonicalSigns(raw){return new Set(Array.isArray(raw)?raw.filter(letter=>LETTERS.includes(letter)):[])}
-function enabled(){return state.config?.enabled===true&&state.config?.artReady===true&&!!puzzleApi()}
+function enabled(){return claimAllowed()&&state.config?.enabled===true&&state.config?.artReady===true&&!!puzzleApi()}
 const inspectedFaces=new WeakSet();
 let refreshing=false;
 async function refresh(){
@@ -25,7 +27,7 @@ async function refresh(){
   const nrConfigRef=root._db.collection('kun_limited_nr_config_v1').doc('second'),nrCounterRef=root._db.collection('kun_limited_nr_counter_v1').doc('second');
   const [nc,ni]=await Promise.allSettled([refData(nrConfigRef),refData(nrCounterRef)]);if(!alive(uid,g))return;
   state.nrConfig=nc.status==='fulfilled'?nc.value:null;state.nrIssued=ni.status==='fulfilled'&&Number.isInteger(ni.value?.issued)&&ni.value.issued>=0&&ni.value.issued<=10?ni.value.issued:null;
-  if(!state.claim){const config=await refData(configRef(root._db));if(!alive(uid,g))return;state.config=config;if(enabled()){const [e,count,progress]=await Promise.all([refData(eligibilityRef(root._db,uid)),refData(counterRef(root._db)),puzzleApi().progress()]);if(!alive(uid,g))return;state.eligible=e?.qualified===true&&e.revision===config.revision;state.soldOut=Number.isInteger(count?.issued)&&count.issued>=10;state.signs=canonicalSigns(progress?.letters)}}
+  if(!state.claim){const config=await refData(configRef(root._db));if(!alive(uid,g))return;state.config=config;if(enabled()){const [e,count,progress]=await Promise.all([refData(eligibilityRef(root._db,uid)),refData(counterRef(root._db)),puzzleApi().progress()]);if(!alive(uid,g))return;state.eligible=progress?.eligible===true||(e?.qualified===true&&e.revision===config.revision);state.soldOut=Number.isInteger(count?.issued)&&count.issued>=10;state.signs=canonicalSigns(progress?.letters)}}
  }catch(_){/* No new rules/backend yet: do not display a demo, grant or fallback ownership. */}finally{refreshing=false;if(alive(uid,g)){renderSlot();scan(d)}else if(registered())queueMicrotask(refresh)}
 }
 function openDialog(label){close();dialog=make('dialog','kl-dialog');dialog.setAttribute('aria-label',label);const head=make('header','kl-head');head.append(make('strong','',label),b('×',close));dialog.append(head);const current=dialog;current.addEventListener('close',()=>{if(dialog===current){dispose?.();dispose=null;dialog=null}current.remove()},{once:true});d.body.append(current);current.showModal();return current}
@@ -56,9 +58,9 @@ function renderSeriesCabinet(grid){
   }else if(item.kind==='gold'&&current&&enabled()&&state.signs.size===4){
    article.append(make('p','kl-series-status','Найдены все четыре знака'),b('Собери слово',puzzle));
   }else{
-   article.append(make('p','kl-series-status',item.kind==='nur'?(current&&state.nrConfig?.enabled===true&&state.nrConfig?.artReady===true?(state.nrIssued===10?'Все экземпляры получены':'Экземпляр пока не получен'):'Получение пока закрыто'):'Экземпляр пока не получен'));
+   article.append(make('p','kl-series-status',item.kind==='nur'?(current&&claimAllowed()&&state.nrConfig?.enabled===true&&state.nrConfig?.artReady===true?(state.nrIssued===10?'Все экземпляры получены':'Экземпляр пока не получен'):'Получение пока закрыто'):'Экземпляр пока не получен'));
   }
-  if(item.kind==='nur'&&current&&state.nrConfig?.enabled===true&&state.nrConfig?.artReady===true&&state.nrIssued!==null)article.append(make('small','kl-series-edition','Выдано '+state.nrIssued+' из 10'));
+  if(item.kind==='nur'&&current&&claimAllowed()&&state.nrConfig?.enabled===true&&state.nrConfig?.artReady===true&&state.nrIssued!==null)article.append(make('small','kl-series-edition','Выдано '+state.nrIssued+' из 10'));
   shelf.append(article);
  }
  grid.replaceChildren(heading,shelf,make('p','kl-cabinet-note','Личная карточка, номер и гравировка доступны только после подтверждённого получения.'));
@@ -77,7 +79,7 @@ function scan(node){
    if(!alive(uid,g)||!face.isConnected||!enabled()||!info||!LETTERS.includes(info.letter)||info.found===true||state.signs.has(info.letter)||!owned(id))return;
    const mark=b(info.letter,async()=>{if(!alive(uid,g)||!enabled()||!owned(id)||mark.disabled)return;mark.disabled=true;
     try{const answer=await api.inspectCard(id,true);if(!alive(uid,g)||answer?.found!==true||answer?.letter!==info.letter){mark.disabled=false;return}
-     state.signs.add(answer.letter);mark.classList.add('kl-mark-fly');setTimeout(()=>{if(!alive(uid,g))return;mark.remove();renderSlot();if(state.signs.size===4)puzzle()},450)
+     state.eligible=answer.eligible===true;state.signs.add(answer.letter);mark.classList.add('kl-mark-fly');setTimeout(()=>{if(!alive(uid,g))return;mark.remove();renderSlot();if(state.signs.size===4)puzzle()},450)
     }catch(_){mark.disabled=false}
    });
    mark.className='kl-hidden-mark';mark.lang='ar';mark.setAttribute('aria-label','Скрытый знак');mark.addEventListener('pointerdown',e=>e.stopPropagation());mark.addEventListener('click',e=>e.stopPropagation());face.append(mark);
@@ -94,7 +96,7 @@ function puzzle(){
   if(!state.eligible){message.textContent='Слово верное: اقْرَأْ. Для получения необходимо завершить обычную коллекцию.';return}
   if(state.soldOut){message.textContent='Все десять экземпляров уже нашли владельцев.';return}
   check.disabled=true;message.textContent='Подтверждаем уникальный номер…';const uid=state.uid,g=gen;
-  try{const receipt=await claimLimited({db:root._db,uid,word:WORD,timestamp:()=>root.firebase.firestore.FieldValue.serverTimestamp(),alive:()=>alive(uid,g)});if(!alive(uid,g))return;state.claim=receipt;renderSlot();if(el.isConnected&&el.open)showOwned()}
+  try{const api=puzzleApi();if(typeof api?.claim!=='function')throw Error('not-open');const assigned=await api.claim(WORD);if(!alive(uid,g))return;const receipt=await refData(claimRef(root._db,uid));if(!alive(uid,g)||!isClaim(receipt)||receipt.serial!==assigned.serial)throw Error('invalid-claim');state.claim=receipt;renderSlot();if(el.isConnected&&el.open)showOwned()}
   catch(e){if(!alive(uid,g))return;message.textContent=e.message==='sold-out'?'Все десять экземпляров уже получены.':e.message==='not-qualified'?'Требуется полная подтверждённая коллекция.':'Не удалось проверить выдачу. Повтори позже.';check.disabled=false}
  });
  function paint(){slots.replaceChildren();available.replaceChildren();for(let i=0;i<4;i++){const item=chosen[i],btn=b(item?.letter||'·',()=>{if(item){chosen.splice(i,1);paint()}});btn.disabled=!item;slots.append(btn)}for(const it of letters){const btn=b(it.letter,()=>{chosen.push(it);paint()});btn.hidden=chosen.includes(it);available.append(btn)}check.disabled=chosen.length!==4}
@@ -121,5 +123,5 @@ async function openConfirmedNur(expectedSerial){
  try{const receipt=await refData(nrClaimRef(root._db,uid));if(!alive(uid,g)||!isNrClaim(receipt)||receipt.serial!==expectedSerial)return false;state.nrClaim=receipt;renderSlot();return await showNurOwned();}catch(_){return false;}
 }
 root.kunLimitedCollection=Object.freeze({renderSlot,refresh,openConfirmedNur});
-const init=()=>{new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)scan(n)}).observe(d.body,{childList:true,subtree:true});root._auth?.onAuthStateChanged(()=>{reset();refresh()});root.addEventListener('kun:entry-ready',refresh);root.addEventListener('online',refresh);root.addEventListener('pagehide',reset);refresh()};
+const init=()=>{new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)scan(n)}).observe(d.body,{childList:true,subtree:true});root._auth?.onAuthStateChanged(()=>{reset();refresh()});root.addEventListener('kun:entry-ready',refresh);root.addEventListener('kun:managed-read-ready',refresh);root.addEventListener('kun:managed-read-closed',reset);root.addEventListener('online',refresh);root.addEventListener('pagehide',reset);refresh()};
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init,{once:true});else init();

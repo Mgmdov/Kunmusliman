@@ -26,6 +26,9 @@ window.openSettingsThemes=function(){
   o.querySelectorAll('[data-theme]').forEach(function(b){if(b.dataset.theme===saved)b.classList.add('selected');b.addEventListener('click',function(){window.applyTheme(b.dataset.theme);o.querySelectorAll('[data-theme]').forEach(x=>x.classList.toggle('selected',x===b));});});
 };
 window.openSettingsData=function(){
+  if(window.kunWalletLegacyMutationAllowed?.()===false){
+    var old=document.getElementById('kunManagedDataOverlay');if(old)old.remove();var panel=document.createElement('div');panel.id='kunManagedDataOverlay';panel.className='fullscreen-overlay';panel.innerHTML='<div class="overlay-header"><button class="overlay-back-btn" id="kunManagedDataBack">← Назад</button><span class="overlay-title">Защищённые данные</span></div><div class="overlay-body"><p>Прогресс и награды синхронизируются с сервером. Восстановление из старой копии не может изменить баланс.</p><button id="kunManagedRefresh" class="ios-button">Синхронизировать профиль</button></div>';document.body.appendChild(panel);document.getElementById('kunManagedDataBack').onclick=()=>panel.remove();document.getElementById('kunManagedRefresh').onclick=async e=>{e.currentTarget.disabled=true;const ok=await window.kunRefreshManagedProfile?.();if(ok)panel.remove();else e.currentTarget.disabled=false;};return;
+  }
   var ex=document.getElementById('settingsDataOverlay');if(ex)ex.remove();
   var content=document.getElementById('settingsDataContent');if(!content)return;
   var home=content.parentNode;
