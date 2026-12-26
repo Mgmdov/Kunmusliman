@@ -2,12 +2,10 @@
 // Trusted-server only. Generate stable account-specific placements once.
 // Never ship the four placements to an unauthenticated or ordinary client.
 const {randomInt}=require('node:crypto');
+const {REVISION,DIGEST,REQUIRED,exactCatalog}=require('./catalog.cjs');
 const LETTERS=Object.freeze(['ا','ق','ر','أ']);
 const WORD=LETTERS.join('');
-function validateCatalog(catalog){
- if(!Array.isArray(catalog)||catalog.length!==493||new Set(catalog).size!==493||
-    catalog.some(id=>typeof id!=='string'||!id||id.includes('/')||id.startsWith('ee_'))) throw Error('catalog');
-}
+function validateCatalog(catalog){if(!exactCatalog(catalog))throw Error('catalog');}
 function sample(catalog,choose=randomInt){
  validateCatalog(catalog); const pool=[...catalog],layout={};
  for(const letter of LETTERS){
@@ -18,12 +16,13 @@ function sample(catalog,choose=randomInt){
  return layout;
 }
 function validateLayout(layout,catalog){
- if(!layout||typeof layout!=='object'||Array.isArray(layout))return false;
+ if(!exactCatalog(catalog)||!layout||typeof layout!=='object'||Array.isArray(layout))return false;
  const ids=Object.keys(layout);
  return ids.length===4&&ids.every(id=>catalog.includes(id))&&LETTERS.every(c=>Object.values(layout).filter(x=>x===c).length===1);
 }
 function validatedUID(uid){if(typeof uid!=='string'||!uid||uid.includes('/'))throw Error('account');return uid}
-function ownVerified(ledger,id){return ledger?.source==='server-earned-cards-v1'&&Object.hasOwn(ledger.cards??{},id)&&ledger.cards[id]===true}
+function bound(p,uid){return p?.uid===uid&&p.series==='first'&&p.revision===REVISION&&p.catalogDigest===DIGEST;}
+function ownVerified(ledger,id,uid){return ledger?.uid===uid&&ledger.source==='server-earned-cards-v2'&&ledger.revision===REVISION&&ledger.catalogDigest===DIGEST&&Object.hasOwn(ledger.cards??{},id)&&ledger.cards[id]===true}
 function ref(db,c,uid){return db.collection(c).doc(uid)}
 function asData(s){return s?.exists?s.data():null}
 function checks(db,catalog,uid){if(!db?.runTransaction)throw Error('db');validateCatalog(catalog);validatedUID(uid)}
@@ -32,8 +31,8 @@ async function ensurePuzzle(db,uid,catalog,choose=randomInt){
  const p=ref(db,'kun_limited_puzzle_private_v1',uid);
  return db.runTransaction(async tx=>{
   const prior=asData(await tx.get(p));
-  if(prior){if(!validateLayout(prior.layout,catalog))throw Error('invalid stored layout');return {initialized:true}}
-  tx.set(p,{series:'first',layout:sample(catalog,choose),found:{}});return {initialized:true};
+  if(prior){if(!bound(prior,uid)||!validateLayout(prior.layout,catalog))throw Error('invalid stored layout');return {initialized:true}}
+  tx.set(p,{uid,series:'first',revision:REVISION,catalogDigest:DIGEST,layout:sample(catalog,choose),found:{}});return {initialized:true};
  });
 }
 // Server API must derive the UID from a verified registered Firebase ID token, not request.body.
@@ -45,7 +44,7 @@ async function inspectCard(db,uid,catalog,id,collect=false){
  return db.runTransaction(async tx=>{
   const [rec,ledger]=await Promise.all([tx.get(p),tx.get(l)]);
   const puzzle=asData(rec);
-  if(!puzzle||!validateLayout(puzzle.layout,catalog)||!ownVerified(asData(ledger),id))return {letter:null,found:false};
+  if(!bound(puzzle,uid)||!validateLayout(puzzle.layout,catalog)||!ownVerified(asData(ledger),id,uid))return {letter:null,found:false};
   const letter=Object.hasOwn(puzzle.layout,id)?puzzle.layout[id]:null;
   if(!letter)return {letter:null,found:false};
   let found=Object.hasOwn(puzzle.found??{},id)&&puzzle.found[id]===true;
@@ -57,10 +56,10 @@ async function progress(db,uid,catalog){
  checks(db,catalog,uid);
  return db.runTransaction(async tx=>{
   const p=asData(await tx.get(ref(db,'kun_limited_puzzle_private_v1',uid)));
-  if(!p||!validateLayout(p.layout,catalog))return {letters:[],complete:false};
+  if(!bound(p,uid)||!validateLayout(p.layout,catalog))return {letters:[],complete:false};
   const letters=Object.keys(p.layout).filter(id=>p.found?.[id]===true).map(id=>p.layout[id]);
   return {letters,complete:letters.length===4};
  })
 }
-function isComplete(p,catalog){return !!p&&validateLayout(p.layout,catalog)&&Object.keys(p.layout).every(id=>p.found?.[id]===true)}
+function isComplete(p,catalog){return !!p&&p.revision===REVISION&&p.catalogDigest===DIGEST&&validateLayout(p.layout,catalog)&&Object.keys(p.layout).every(id=>p.found?.[id]===true)}
 module.exports={LETTERS,WORD,sample,validateLayout,ensurePuzzle,inspectCard,progress,isComplete};
