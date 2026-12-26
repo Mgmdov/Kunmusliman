@@ -188,3 +188,27 @@ body.em-design:is(.theme-light,.theme-dark) #module-azkar .az97-secondary-tabs .
 body.em-design:is(.theme-light,.theme-dark) #module-azkar .az97-secondary-tabs .azkar-tab:last-child{grid-column:span 2!important}
 #module-azkar .az95-counter .az97-arrow{color:var(--v95-ink)!important}
 #module-azkar .az97-toolbar .az95-picker-label:focus-within,#module-azkar .az97-more-button:focus-visible{outline:2px solid var(--v95-green);outline-offset:2px}
+
+/* v103: the controls are anchored to the viewport, never to the height of an azkar. */
+#module-azkar.active{animation:none}
+#module-azkar .az95-shell{padding-bottom:132px!important}
+#module-azkar .az97-fixed-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(79px + env(safe-area-inset-bottom,0px));width:min(624px,calc(100vw - 24px));z-index:190;background:var(--v95-panel);border:1px solid var(--v95-line);border-radius:20px;padding:5px;box-shadow:0 6px 26px #102e2930}
+#module-azkar .az97-fixed-dock .az95-counter{position:static;transform:none;margin:0;padding:4px;box-shadow:none!important;border-radius:15px;grid-template-columns:44px minmax(0,1fr) 112px 44px}
+#module-azkar .az97-fixed-dock .az95-count-button{width:112px;min-width:0;white-space:nowrap}
+#module-azkar .az97-fixed-dock .az95-actions{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);margin:4px 0 0;gap:5px}
+#module-azkar .az97-fixed-dock .az95-actions :is(button,label){padding:6px;min-height:44px;font-size:11px;line-height:1.15;margin:0;min-width:0}
+#module-azkar .az97-settings #toggleArabicSize{grid-column:span 2}
+@media(min-width:400px){#module-azkar .az97-fixed-dock{bottom:calc(86px + env(safe-area-inset-bottom,0px))}}
+@media(max-width:350px){#module-azkar .az97-fixed-dock .az95-counter{grid-template-columns:36px minmax(0,1fr) 96px 36px;gap:3px;padding:2px}#module-azkar .az97-fixed-dock .az95-count-button{width:96px}#module-azkar .az97-fixed-dock .az97-arrow{width:36px}}
+
+#module-azkar .az97-toolbar{grid-template-columns:minmax(0,1fr) auto}
+#module-azkar .az97-more{margin:0 0 8px}
+
+/* Third full-width control immediately after the morning/evening pair. */
+#module-azkar .az97-more{border:0;background:transparent;border-radius:20px;overflow:visible}
+#module-azkar .az97-more summary{min-height:44px;padding:7px 13px;border-radius:15px;background:var(--v95-paper,#e7ebdf);border:1px solid var(--v95-line,#cdd8c7);font:650 13px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.25px;color:var(--v95-ink,#143a2f)}
+#module-azkar .az97-more[open]{background:var(--em-panel,#faf9f0);box-shadow:0 2px 6px #101e2214;overflow:hidden}
+#module-azkar .az97-more[open] summary{background:var(--em-panel,#faf9f0)}
+/* Backdrop filters/transforms establish a containing block for fixed controls on iOS.
+   Keep the reading sheet itself flat; its colors stay unchanged. */
+html body #module-azkar,html body #module-azkar>.az97-reader-sheet{transform:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;perspective:none!important}

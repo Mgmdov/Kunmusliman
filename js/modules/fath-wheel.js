@@ -111,7 +111,7 @@ function renderFathOdds(mode,prizes){
     const name=prize.type==='chest'?'Деревянный сундук':prize.type==='card'?'Обычная или редкая карта':prize.label;
     grouped.set(name,(grouped.get(name)||0)+prize.weight);
   }
-  return `<header class="fath-odds-heading"><div class="fath-odds-kicker">ВЕРОЯТНОСТИ НАГРАД</div><strong>${cash?'Платный прокрут · 60 ★':'Бесплатный / бонусный прокрут'}</strong></header>
+  return `<header class="fath-odds-heading"><div class="fath-odds-kicker">ВЕРОЯТНОСТИ НАГРАД</div><strong>${cash?'Платный прокрут · '+window.FATH_WHEEL_COST+' ★':'Бесплатный / бонусный прокрут'}</strong></header>
     <div class="fath-odds-note">${cash?'До 3 платных прокрутов в день. Возможен проигрыш звёзд.':'Осталось звёзд с бесплатных прокрутов сегодня: '+window.fathFreeStarsRemaining()+' / 5.'}</div>
     <ul>${[...grouped].sort(([a],[b])=>Number(b.endsWith(' ★'))-Number(a.endsWith(' ★'))).map(([label,pct])=>`<li class="${label.endsWith(' ★')?'is-stars':'is-item'}"><span>${label}</span><b>${pct}%</b></li>`).join('')}</ul>
     <small>Размеры секторов декоративные. Вероятности указаны выше.</small>`;

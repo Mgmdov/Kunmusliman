@@ -18,7 +18,7 @@ test('wheel displays emerald and gold sectors with no SVG neon glow and every cu
 test('odds are presented before the spin action and identify decorative sector sizes',()=>{
  const {context}=harness();
  const table=vm.runInContext("renderFathOdds('paid',window.fathPrizes('paid'))",context);
- assert.match(table,/60 ★/);
+ assert.match(table,/40 ★/);
  for(const [name,pct] of [['10 ★',15],['25 ★',28],['50 ★',27],['100 ★',12],['Деревянный сундук',5],['Обычная или редкая карта',5],['Пусто',8]])assert.match(table,new RegExp(name+'[\\s\\S]*?'+pct+'%'));
  assert.match(table,/Размеры секторов декоративные/);
  assert.ok(ui.indexOf('id="fathOdds"')<ui.indexOf('id="fathActions"'));

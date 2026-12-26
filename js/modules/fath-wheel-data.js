@@ -10,7 +10,7 @@ const FREE=make([1,2,3,0,2,0,5,0],[27,20,10,8,20,8,2,5],'free');
 const PAID=make([10,25,50,0,25,0,100,0],[15,14,27,5,14,5,12,8],'paid');
 window.FATH_WHEEL_FREE_PRIZES=FREE;window.FATH_WHEEL_PAID_PRIZES=PAID;
 window.FATH_WHEEL_PRIZES=PAID; // compatibility only: all production calls pass explicit mode
-window.FATH_WHEEL_COST=60;window.FATH_PAID_PER_DAY=3;window.FATH_FREE_STARS_PER_DAY=5;
+window.FATH_WHEEL_COST=40;window.FATH_PAID_PER_DAY=3;window.FATH_FREE_STARS_PER_DAY=5;
 const day=(ts)=>window.kunLocalDay?window.kunLocalDay(ts):new Date(ts===undefined?Date.now():ts).toDateString();
 window.fathOwner=function(){
  const u=window._currentUser;

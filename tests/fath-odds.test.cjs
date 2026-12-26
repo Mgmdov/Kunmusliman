@@ -34,7 +34,7 @@ test('paid and free table probabilities, draw boundaries, price and expected cas
  const directEv=pool.reduce((a,c)=>a+prices[c.rarity],0)/pool.length;
  const maxReturn=cash(paid)+.05*woodEv+.05*directEv;
  assert.ok(maxReturn<35.1&&maxReturn<w.FATH_WHEEL_COST);
- assert.equal(w.FATH_PAID_PER_DAY,3);assert.equal(w.FATH_WHEEL_COST,60);
+ assert.equal(w.FATH_PAID_PER_DAY,3);assert.equal(w.FATH_WHEEL_COST,40);
 });
 test('shared daily free and bonus cash limit, paid order and daily count',()=>{
  const h=harness(),w=h.window;h.random(.94); // free index 6: exact 5 stars
@@ -47,7 +47,7 @@ test('shared daily free and bonus cash limit, paid order and daily count',()=>{
  assert.equal(w.fathBonusSpins(),1);w.fathPrepareSpin('bonus');w.fathClaimPending();
  assert.equal(w.userData.stars.totalStars,505);
  for(let i=0;i<3;i++){h.random(.01);rec=w.fathPrepareSpin('paid');assert.equal(rec.prize.amount,10);assert.equal(w.fathClaimPending(),true);}
- assert.equal(w.fathPrepareSpin('paid'),null);assert.equal(w.userData.stars.totalStars,355);assert.equal(w.fathPaidToday(),3);
+ assert.equal(w.fathPrepareSpin('paid'),null);assert.equal(w.userData.stars.totalStars,415);assert.equal(w.fathPaidToday(),3);
  h.setDay('2026-12-26');assert.equal(w.fathPaidToday(),0);assert.equal(w.fathFreeStarsRemaining(),5);assert.equal(w.canSpinFathFree(),true);
 });
 test('pending card stored before animation is exact and one-time; receipt survives repeated pending record',()=>{

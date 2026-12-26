@@ -1,32 +1,7 @@
-/* A single real GLB viewer for a selected chest or already-paid reveal.
-   A CSS chest remains visible until the 3D model is fully loaded. */
-.chest-svg-wrapper.kun-glb-trigger{position:relative;cursor:pointer;touch-action:manipulation;isolation:isolate}
-.kun-glb-trigger:focus-visible{outline:2px solid #e8cc80;outline-offset:3px}
-.kun-glb-badge{position:absolute;bottom:2px;right:2px;z-index:5;display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:20px;border:1px solid #d6cb9770;border-radius:8px;background:#0a3429d9;color:#fff4d6!important;font:800 10px/1 -apple-system,BlinkMacSystemFont,Arial,sans-serif;pointer-events:none}
-.chest-svg-large .kun-glb-viewer,.kun-glb-preview-art .kun-glb-viewer{position:absolute;inset:0;width:100%;height:100%;visibility:hidden;opacity:0;background:transparent;--poster-color:transparent;z-index:2;transition:opacity .1s ease}
-.chest-svg-large.kun-glb-ready .kun-glb-viewer,.kun-glb-preview-art.kun-glb-ready .kun-glb-viewer{visibility:visible;opacity:1}
-.chest-svg-large.kun-glb-ready>:not(.kun-glb-viewer),.kun-glb-preview-art.kun-glb-ready>.kun-glb-static{visibility:hidden!important}
+/* One real GLB viewer for actual chest opening; CSS remains the fallback. */
+.chest-svg-large .kun-glb-viewer{position:absolute;inset:0;width:100%;height:100%;visibility:hidden;opacity:0;background:transparent;--poster-color:transparent;z-index:2;transition:opacity .1s ease}
+.chest-svg-large.kun-glb-ready .kun-glb-viewer{visibility:visible;opacity:1}
+.chest-svg-large.kun-glb-ready>:not(.kun-glb-viewer){visibility:hidden!important}
 .chest-svg-large.kun-glb-ready{position:relative;overflow:visible!important;filter:none!important}
 .chest-opening-stage .kun-glb-viewer{pointer-events:none}
-.kun-glb-dialog{position:fixed;inset:auto 0 max(12px,env(safe-area-inset-bottom)) 0;margin:auto;width:min(94vw,420px);max-width:94vw;max-height:calc(100dvh - 28px);overflow:auto;padding:17px;border-radius:25px;border:1px solid #a68b4e88;background:#10352a;color:#f5e9d1;box-shadow:0 12px 45px #0009;font:15px/1.35 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;overscroll-behavior:contain}
-.kun-glb-dialog::backdrop{background:#03150dcc;backdrop-filter:blur(7px)}
-.kun-glb-dialog header{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin:0 0 12px}
-.kun-glb-dialog header small{font-size:9px;font-weight:700;letter-spacing:1.6px;color:#b9c9b9}
-.kun-glb-dialog h2{color:#f5e9d1!important;font:700 clamp(21px,5.5vw,26px)/1.15 Georgia,serif!important;margin:6px 0 0!important}
-.kun-glb-dialog button{font:650 14px/1.1 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;cursor:pointer;min-height:44px;touch-action:manipulation;border:1px solid #d9c18170}
-.kun-glb-dialog button:focus-visible{outline:2px solid #f5d686;outline-offset:3px}
-.kun-glb-dialog .kun-glb-close,.kun-glb-dialog .kun-glb-reset{flex:none;width:44px;height:44px;border-radius:14px;background:#275343;color:#f9edcf;font-size:23px}
-.kun-glb-dialog button:disabled{opacity:.45;cursor:default}
-.kun-glb-preview-art{position:relative;margin:0 auto;width:100%;aspect-ratio:1.1;max-height:285px;overflow:hidden;border-radius:22px;border:1px solid #d8c07838;background:radial-gradient(ellipse at 50% 63%,#356b56,#0d3226 63%,#08251b);isolation:isolate}
-.kun-glb-static{position:absolute;inset:16% 12%;display:grid;place-items:center}
-.kun-glb-static .kun-chest-model{width:90%;max-width:235px}
-.kun-glb-dialog .kun-glb-viewer{touch-action:pan-y}
-.kun-glb-label,.kun-glb-note{text-align:center;color:#b8cdbb!important;font-size:11px!important;line-height:1.35;margin:10px 0!important}
-.kun-glb-controls{display:flex;gap:9px}.kun-glb-demo{flex:1;background:linear-gradient(145deg,#edcf83,#ba8a3c);color:#152c22!important;border-radius:15px;min-height:46px}
-body.theme-light .kun-glb-dialog{background:#f8f6e8;color:#10352b;border-color:#58766990}
-body.theme-light .kun-glb-dialog h2{color:#10352b!important}
-body.theme-light .kun-glb-dialog header small,body.theme-light .kun-glb-dialog :is(.kun-glb-label,.kun-glb-note){color:#526f61!important}
-body.theme-light .kun-glb-dialog .kun-glb-close,body.theme-light .kun-glb-dialog .kun-glb-reset{background:#e2ebdb;color:#183e30}
-@media(min-height:780px){.kun-glb-dialog{inset:0;margin:auto}}
-@media(max-width:350px){.kun-glb-dialog{padding:13px;border-radius:21px}.kun-glb-dialog header small{letter-spacing:.9px}.kun-glb-preview-art{max-height:232px}}
-@media(prefers-reduced-motion:reduce){.kun-glb-dialog *,.kun-glb-viewer{transition:none!important;animation:none!important}}
+@media(prefers-reduced-motion:reduce){.kun-glb-viewer{transition:none!important;animation:none!important}}
