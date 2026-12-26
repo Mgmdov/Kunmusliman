@@ -210,6 +210,35 @@ test('private artwork is readable only by explicitly entitled account, not edita
  await assertFails(getDoc(doc(alice,'kun_secret_art_v1','p24')));
 });
 
+test('P24 pearl model is the existing server-owned private entitlement only; no client mutation or list',async()=>{
+ const own=env.authenticatedContext('p24-owner-fixture',{firebase:{sign_in_provider:'password'}}).firestore();
+ const stranger=env.authenticatedContext('p24-other-fixture',{firebase:{sign_in_provider:'password'}}).firestore();
+ const a='kun_secret_art_v1/p24/pearl',wrong='kun_secret_art_v1/ee_firstday/pearl';
+ await env.withSecurityRulesDisabled(async c=>{
+  const d=c.firestore();
+  await setDoc(doc(d,'users/p24-owner-fixture'),{unlockedCards:['p24']});
+  await setDoc(doc(d,'users/p24-other-fixture'),{unlockedCards:['p24']});
+  await setDoc(doc(d,'kun_secret_art_access_v1/p24-owner-fixture'),{cards:{p24:true,ee_firstday:true}});
+  await setDoc(doc(d,a+'/manifest'),{version:'p24-pearl-v1'});
+  await setDoc(doc(d,a+'/model-000'),{data:'fixture'});
+  await setDoc(doc(d,a+'/unexpected'),{uid:'p24-owner-fixture'});
+  await setDoc(doc(d,wrong+'/manifest'),{version:'fixture'});
+ });
+ await assertSucceeds(getDoc(doc(own,a+'/manifest')));
+ await assertSucceeds(getDoc(doc(own,a+'/model-000')));
+ await assertFails(getDoc(doc(stranger,a+'/manifest')));
+ await assertFails(getDoc(doc(none,a+'/model-000')));
+ await assertFails(getDoc(doc(own,a+'/unexpected')));
+ await assertFails(getDoc(doc(own,wrong+'/manifest')));
+ await assertFails(getDocs(collection(own,a)));
+ await assertFails(setDoc(doc(own,a+'/model-001'),{data:'bad'}));
+ await assertFails(setDoc(doc(own,a+'/model-000'),{data:'bad'}));
+ await assertFails(deleteDoc(doc(own,a+'/model-000')));
+ await assertFails(setDoc(doc(stranger,'kun_secret_art_access_v1/p24-other-fixture'),{cards:{p24:true}}));
+ await assertSucceeds(deleteDoc(doc(own,'kun_secret_art_access_v1/p24-owner-fixture')));
+ await assertFails(getDoc(doc(own,a+'/manifest')));
+});
+
 test('limited series: ten atomic unique serials, certified registered owners only, immutable engraving and private artwork', async()=>{
   const col='kun_limited_claims_v1', counter='kun_limited_counter_v1/first', config='kun_limited_config_v1/first', elig='kun_limited_eligibility_v1/', art='kun_limited_art_v1/test-piece';
   const uid=i=>'limited-fixture-'+i;

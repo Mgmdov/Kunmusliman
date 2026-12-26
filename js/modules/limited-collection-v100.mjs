@@ -1,5 +1,6 @@
 import {LETTERS,WORD,wordFrom,validEngraving,claimLimited,claimRef,configRef,eligibilityRef,counterRef,serialText,isClaim} from './limited-series-v100.mjs';
-let state={uid:null,config:null,eligible:false,claim:null,soldOut:false,signs:new Set()},gen=0,dialog=null,dispose=null;
+import {nrClaimRef,nrCount,nrSerial,isNrClaim} from './limited-nur-v101.mjs';
+let state={uid:null,config:null,eligible:false,claim:null,nrClaim:null,soldOut:false,signs:new Set()},gen=0,dialog=null,dispose=null;
 const d=document,root=window;
 const registered=()=>{const u=root._auth?.currentUser;return !root.kunDeletingAccount&&u&&!u.isAnonymous&&root._currentUser?.uid===u.uid&&root.__kunEntryReady&&root.__kunEntryUid===u.uid?u:null};
 const alive=(uid,g)=>registered()?.uid===uid&&state.uid===uid&&gen===g;
@@ -9,41 +10,81 @@ const make=(tag,cls,str)=>{const e=d.createElement(tag);if(cls)e.className=cls;i
 function b(text,fn){const el=make('button','',text);el.type='button';el.onclick=fn;return el}
 function close(){const old=dialog,clean=dispose;dialog=null;dispose=null;clean?.();if(old?.open)old.close();old?.remove()}
 function slot(){return d.getElementById('kl-collection-slot')}
-function reset(){gen++;close();state={uid:null,config:null,eligible:false,claim:null,soldOut:false,signs:new Set()};slot()?.remove();d.querySelectorAll('.kl-hidden-mark').forEach(el=>el.remove())}
-function storageKey(uid){return 'kun-limited-first-signs:'+uid}
-function readSigns(uid){try{const arr=JSON.parse(localStorage.getItem(storageKey(uid))||'[]');return new Set(Array.isArray(arr)?arr.filter(id=>Object.hasOwn(LETTERS,id)&&owned(id)):[])}catch(_){return new Set()}}
-function saveSigns(){if(state.uid)try{localStorage.setItem(storageKey(state.uid),JSON.stringify([...state.signs]))}catch(_){}}
-function enabled(){return state.config?.enabled===true&&state.config?.artReady===true}
+function reset(){gen++;close();state={uid:null,config:null,eligible:false,claim:null,nrClaim:null,soldOut:false,signs:new Set()};slot()?.remove();d.querySelectorAll('.kl-hidden-mark').forEach(el=>el.remove());renderSlot()}
+function puzzleApi(){const api=root.kunGoldPuzzleApi;return api&&typeof api.progress==='function'&&typeof api.inspectCard==='function'?api:null}
+function canonicalSigns(raw){return new Set(Array.isArray(raw)?raw.filter(letter=>LETTERS.includes(letter)):[])}
+function enabled(){return state.config?.enabled===true&&state.config?.artReady===true&&!!puzzleApi()}
+const inspectedFaces=new WeakSet();
 let refreshing=false;
 async function refresh(){
- const u=registered();if(!u){reset();return}if(state.uid!==u.uid){reset();state.uid=u.uid;state.signs=readSigns(u.uid)}if(refreshing)return;
+ const u=registered();if(!u){reset();return}if(state.uid!==u.uid){reset();state.uid=u.uid}if(refreshing)return;
  const uid=u.uid,g=gen;refreshing=true;
  try{
-  const c=await refData(claimRef(root._db,uid));if(!alive(uid,g))return;state.claim=isClaim(c)?c:null;
-  if(!state.claim){const config=await refData(configRef(root._db));if(!alive(uid,g))return;state.config=config;if(enabled()){const [e,count]=await Promise.all([refData(eligibilityRef(root._db,uid)),refData(counterRef(root._db))]);if(!alive(uid,g))return;state.eligible=e?.qualified===true&&e.revision===config.revision;state.soldOut=Number.isInteger(count?.issued)&&count.issued>=10}}
+  const [gold,nur]=await Promise.allSettled([refData(claimRef(root._db,uid)),refData(nrClaimRef(root._db,uid))]);if(!alive(uid,g))return;
+  const c=gold.status==='fulfilled'?gold.value:null,n=nur.status==='fulfilled'?nur.value:null;state.claim=isClaim(c)?c:null;state.nrClaim=isNrClaim(n)?n:null;
+  if(!state.claim){const config=await refData(configRef(root._db));if(!alive(uid,g))return;state.config=config;if(enabled()){const [e,count,progress]=await Promise.all([refData(eligibilityRef(root._db,uid)),refData(counterRef(root._db)),puzzleApi().progress()]);if(!alive(uid,g))return;state.eligible=e?.qualified===true&&e.revision===config.revision;state.soldOut=Number.isInteger(count?.issued)&&count.issued>=10;state.signs=canonicalSigns(progress?.letters)}}
  }catch(_){/* No new rules/backend yet: do not display a demo, grant or fallback ownership. */}finally{refreshing=false;if(alive(uid,g)){renderSlot();scan(d)}else if(registered())queueMicrotask(refresh)}
 }
 function openDialog(label){close();dialog=make('dialog','kl-dialog');dialog.setAttribute('aria-label',label);const head=make('header','kl-head');head.append(make('strong','',label),b('×',close));dialog.append(head);const current=dialog;current.addEventListener('close',()=>{if(dialog===current){dispose?.();dispose=null;dialog=null}current.remove()},{once:true});d.body.append(current);current.showModal();return current}
+function renderSeriesCabinet(grid){
+ grid.classList.add('kl-series-mode');
+ const current=registered()?.uid===state.uid;
+ const gold=current&&isClaim(state.claim)?state.claim:null,nur=current&&isNrClaim(state.nrClaim)?state.nrClaim:null;
+ const heading=make('header','kl-series-heading');heading.append(make('small','','KUNMUSLIMAN · COLLECTION'),make('h2','','Лимитированные'),make('p','','Две серии. По 10 уникальных экземпляров.'));
+ const shelf=make('div','kl-series-shelf');
+ const definitions=[
+  {kind:'gold',name:'Золотая серия',edition:'ПЕРВАЯ СЕРИЯ · GOLD',mark:'اقرأ',receipt:gold,serial:gold?serialText(gold.serial)+' / 10':'',browse:showOwned},
+  {kind:'nur',name:'Свет веры',edition:'ВТОРАЯ СЕРИЯ · ЖЕМЧУГ',mark:'نور',receipt:nur,serial:nur?nrCount(nur.serial):'',browse:showNurOwned}
+ ];
+ for(const item of definitions){
+  const article=make('article','kl-series-card kl-series-'+item.kind+(item.receipt?' kl-series-owned':' kl-series-locked'));
+  article.setAttribute('aria-label',item.name+(item.receipt?' — получена':' — пока закрыта'));
+  const cabinet=make('div','kl-cabinet'),visual=make('div','kl-cabinet-cover'),ring=make('div','kl-cabinet-ring'),glass=make('div','kl-cabinet-glass');
+  cabinet.setAttribute('aria-hidden','true');
+  visual.append(make('small','','KUNMUSLIMAN'),ring,make('span','kl-cabinet-mark',item.mark),make('strong','',item.kind==='gold'?'GOLD EDITION':'СВЕТ ВЕРЫ'),make('small','','LIMITED · 10'));
+  // This is a reduced, frosted center-only display preview, not any awarded or protected original.
+  const preview=make('img','kl-cabinet-preview');preview.alt='';preview.draggable=false;preview.onload=()=>visual.classList.add('kl-preview-loaded');
+  preview.src='images/limited-preview/'+item.kind+'-display.webp?rev=101';visual.append(preview);
+  cabinet.append(visual,glass);
+  if(!item.receipt){const lock=make('span','kl-cabinet-lock');lock.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 118 0v3M12 14v3"/></svg>';cabinet.append(lock)}
+  article.append(cabinet,make('small','kl-series-edition',item.edition),make('h3','',item.name));
+  if(item.receipt){
+   article.append(make('p','kl-series-status','№ '+item.serial),b(item.receipt.unpacked?'Рассмотреть карточку':'Открыть упаковку',item.browse));
+  }else if(item.kind==='gold'&&current&&enabled()&&state.signs.size===4){
+   article.append(make('p','kl-series-status','Найдены все четыре знака'),b('Собери слово',puzzle));
+  }else{
+   article.append(make('p','kl-series-status',item.kind==='nur'?'Получение пока закрыто':'Экземпляр пока не получен'));
+  }
+  shelf.append(article);
+ }
+ grid.replaceChildren(heading,shelf,make('p','kl-cabinet-note','Личная карточка, номер и гравировка доступны только после подтверждённого получения.'));
+}
 function renderSlot(){
- const grid=d.getElementById('collectionGrid');if(!grid)return;let el=slot();
- const show=!!registered()&&(!!state.claim||(enabled()&&state.signs.size===4));
- if(!show){el?.remove();return}if(!el){el=make('section','kl-collection-slot');el.id='kl-collection-slot';grid.before(el)}
- el.replaceChildren();if(state.claim){const title=make('strong','','Золотая серия · № '+serialText(state.claim.serial)+' / 10');const text=make('small','','Твой уникальный экземпляр');const open=b(state.claim.unpacked?'Рассмотреть карточку':'Открыть упаковку',showOwned);el.append(title,text,open)}
- else{el.append(make('strong','','Первая тайна'),make('small','','Найдены все четыре знака'),b('Собери слово',puzzle))}
+ const grid=d.getElementById('collectionGrid');if(!grid)return;slot()?.remove();
+ const inLimited=d.querySelector('.collection-ownership-tab.active')?.dataset.ownership==='limited';
+ if(inLimited){renderSeriesCabinet(grid)}else grid.classList.remove('kl-series-mode');
 }
 function scan(node){
- if(!enabled()||state.claim||!registered()||!node?.querySelectorAll)return;
+ const api=puzzleApi();if(!enabled()||state.claim||!registered()||!node?.querySelectorAll||!api)return;
  for(const face of [...(node.matches?.('.chest-opening .chest-card')?[node]:[]),...node.querySelectorAll('.chest-opening .chest-card')]){
-  const id=face.querySelector('.chest-card-art')?.dataset.card;if(!Object.hasOwn(LETTERS,id)||state.signs.has(id)||!owned(id)||face.querySelector('.kl-hidden-mark'))continue;
-  const mark=b(LETTERS[id],()=>{if(!registered()||!owned(id)||state.signs.has(id))return;state.signs.add(id);saveSigns();mark.classList.add('kl-mark-fly');mark.disabled=true;setTimeout(()=>{mark.remove();renderSlot();if(state.signs.size===4&&registered())puzzle()},450)});
-  mark.className='kl-hidden-mark';mark.lang='ar';mark.setAttribute('aria-label','Скрытый знак');mark.addEventListener('pointerdown',e=>e.stopPropagation());mark.addEventListener('click',e=>e.stopPropagation());face.append(mark);
+  const id=face.querySelector('.chest-card-art')?.dataset.card;if(!id||!owned(id)||inspectedFaces.has(face))continue;
+  inspectedFaces.add(face);const uid=state.uid,g=gen;
+  Promise.resolve(api.inspectCard(id,false)).then(info=>{
+   if(!alive(uid,g)||!face.isConnected||!enabled()||!info||!LETTERS.includes(info.letter)||info.found===true||state.signs.has(info.letter)||!owned(id))return;
+   const mark=b(info.letter,async()=>{if(!alive(uid,g)||!enabled()||!owned(id)||mark.disabled)return;mark.disabled=true;
+    try{const answer=await api.inspectCard(id,true);if(!alive(uid,g)||answer?.found!==true||answer?.letter!==info.letter){mark.disabled=false;return}
+     state.signs.add(answer.letter);mark.classList.add('kl-mark-fly');setTimeout(()=>{if(!alive(uid,g))return;mark.remove();renderSlot();if(state.signs.size===4)puzzle()},450)
+    }catch(_){mark.disabled=false}
+   });
+   mark.className='kl-hidden-mark';mark.lang='ar';mark.setAttribute('aria-label','Скрытый знак');mark.addEventListener('pointerdown',e=>e.stopPropagation());mark.addEventListener('click',e=>e.stopPropagation());face.append(mark);
+  }).catch(()=>inspectedFaces.delete(face));
  }
 }
 function puzzle(){
  if(!enabled()||state.signs.size!==4||!registered())return;const el=openDialog('Первая тайна'),body=make('section','kl-puzzle');el.append(body);
  body.append(make('h2','','Собери слово'),make('p','','Расставь четыре найденные буквы справа налево.'));
  const slots=make('div','kl-letter-slots'),available=make('div','kl-letter-bank'),message=make('p','kl-status','');slots.dir='rtl';available.dir='rtl';message.setAttribute('role','status');
- const letters=[...state.signs].map(id=>({id,letter:LETTERS[id]})),chosen=[];
+ const letters=[...state.signs].map(letter=>({letter})),chosen=[];
  const check=b('Проверить',async()=>{
   if(chosen.length!==4||!registered()||check.disabled)return;if(wordFrom(chosen.map(x=>x.letter))!==WORD){message.textContent='Порядок неверный. Попробуй ещё раз.';return}
   if(!state.eligible){message.textContent='Слово верное: اقْرَأْ. Для получения необходимо завершить обычную коллекцию.';return}
@@ -59,6 +100,16 @@ async function showOwned(){
  const u=registered(),c=state.claim;if(!u||!isClaim(c))return;const uid=u.uid,g=gen,el=openDialog('Gold Edition');const loading=make('p','kl-status','Загрузка…');el.append(loading);
  try{const {showGoldView}=await import('./limited-gold-view-v100.mjs');if(!alive(uid,g)||!el.isConnected||!el.open)return;loading.remove();dispose=showGoldView({dialog:el,db:root._db,claim:c,alive:()=>alive(uid,g),validateName:validEngraving,onUnpack:async()=>{if(!alive(uid,g))throw Error('account');await claimRef(root._db,uid).update({unpacked:true});if(!alive(uid,g))throw Error('account');state.claim={...state.claim,unpacked:true};renderSlot()},onEngrave:async name=>{if(!alive(uid,g)||!validEngraving(name))throw Error('account');await claimRef(root._db,uid).update({engraving:name});if(!alive(uid,g))throw Error('account');state.claim={...state.claim,engraving:name};renderSlot()}})}
  catch(_){if(el.isConnected)loading.textContent='Не удалось открыть карточку. Номер сохранён.'}
+}
+async function showNurOwned(){
+ const u=registered(),c=state.nrClaim;if(!u||!isNrClaim(c))return;const uid=u.uid,g=gen;if(!alive(uid,g))return;
+ const el=openDialog('Свет веры · Жемчуг');const loading=make('p','kl-status','Загрузка…');el.append(loading);
+ try{
+  const {showNurView}=await import('./limited-nur-view-v101.mjs');if(!alive(uid,g)||!el.isConnected||!el.open)return;loading.remove();
+  dispose=showNurView({dialog:el,db:root._db,claim:c,alive:()=>alive(uid,g),validateName:validEngraving,
+   onUnpack:async()=>{if(!alive(uid,g))throw Error('account');await nrClaimRef(root._db,uid).update({unpacked:true});if(!alive(uid,g))throw Error('account');state.nrClaim={...state.nrClaim,unpacked:true};renderSlot()},
+   onEngrave:async name=>{if(!alive(uid,g)||!validEngraving(name))throw Error('account');await nrClaimRef(root._db,uid).update({engraving:name});if(!alive(uid,g))throw Error('account');state.nrClaim={...state.nrClaim,engraving:name};renderSlot()}});
+ }catch(_){if(el.isConnected)loading.textContent='Не удалось открыть карточку. Номер сохранён.'}
 }
 root.kunLimitedCollection=Object.freeze({renderSlot,refresh});
 const init=()=>{new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)scan(n)}).observe(d.body,{childList:true,subtree:true});root._auth?.onAuthStateChanged(()=>{reset();refresh()});root.addEventListener('kun:entry-ready',refresh);root.addEventListener('online',refresh);root.addEventListener('pagehide',reset);refresh()};

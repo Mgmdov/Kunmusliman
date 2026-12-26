@@ -250,6 +250,17 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/kun_secret_art_access_v1/$(request.auth.uid)) &&
         get(/databases/$(database)/documents/kun_secret_art_access_v1/$(request.auth.uid)).data.cards.get(cardId,false) == true;
       allow list, create, update, delete: if false;
+      // Exact same protected server entitlement for the replacement visual only.
+      // No new awards, no broadened access; only fixed P24 model parts.
+      match /pearl/{part} {
+        allow get: if cardId == 'p24' &&
+          part.matches('manifest|front-[0-9]{3}|back-[0-9]{3}|model-[0-9]{3}') &&
+          signedIn() &&
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          exists(/databases/$(database)/documents/kun_secret_art_access_v1/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/kun_secret_art_access_v1/$(request.auth.uid)).data.cards.get('p24',false) == true;
+        allow list, create, update, delete: if false;
+      }
     }
     match /kun_secret_art_access_v1/{uid} {
       allow delete: if owner(uid);
@@ -280,6 +291,9 @@ service cloud.firestore {
     match /kun_limited_config_v1/{series} {
       allow get: if registered() && series == 'first';
       allow list, write: if false;
+    }
+    match /kun_limited_puzzle_private_v1/{uid} {
+      allow read, write: if false;
     }
     match /kun_limited_verified_cards_v1/{uid} {
       // Only a trusted reward service can certify ordinary card ownership.
@@ -318,9 +332,42 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
+    // NR "Свет веры": separate, disabled-by-default series. No browser award path.
+    // The earning method is intentionally unset. Config, qualification, counter and receipt creation are server-owned.
+    function nrClaimShape(d) {
+      return d.keys().hasOnly(['series','serial','claimedAt','unpacked','engraving']) &&
+        d.series == 'second' && d.serial is int && d.serial >= 1 && d.serial <= 10 &&
+        d.claimedAt is timestamp && d.unpacked is bool && d.engraving is string && d.engraving.size() <= 24;
+    }
+    match /kun_limited_nr_config_v1/{series} {
+      allow read, write: if false;
+    }
+    match /kun_limited_nr_eligibility_v1/{uid} {
+      allow read, write: if false;
+    }
+    match /kun_limited_nr_counter_v1/{series} {
+      allow read, write: if false;
+    }
+    match /kun_limited_nr_claims_v1/{uid} {
+      allow get: if registered() && owner(uid);
+      allow update: if registered() && owner(uid) && nrClaimShape(resource.data) && nrClaimShape(request.resource.data) &&
+        ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['unpacked']) &&
+          resource.data.unpacked == false && request.resource.data.unpacked == true) ||
+         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['engraving']) &&
+          resource.data.unpacked == true && resource.data.engraving == '' &&
+          request.resource.data.engraving.size() >= 1 && noEmailText(request.resource.data.engraving)));
+      allow list, create, delete: if false;
+    }
+    match /kun_limited_nr_art_v1/{part} {
+      allow get: if registered() &&
+        exists(/databases/$(database)/documents/kun_limited_nr_claims_v1/$(request.auth.uid)) &&
+        nrClaimShape(get(/databases/$(database)/documents/kun_limited_nr_claims_v1/$(request.auth.uid)).data);
+      allow list, write: if false;
+    }
+
     // Preserve the deployed fallback elsewhere, but never let it widen private users or the leaderboard.
     match /{collection}/{record}/{nested=**} {
-      allow read, write: if !(collection in ['users','leaderboard','khatm_rooms','khatm_groups','admin_roles','admin_directory','admin_email_index','admin_reward_wallets','admin_reward_log','kun_secret_art_v1','kun_secret_art_access_v1','kun_limited_config_v1','kun_limited_eligibility_v1','kun_limited_verified_cards_v1','kun_limited_counter_v1','kun_limited_claims_v1','kun_limited_art_v1']) &&
+      allow read, write: if !(collection in ['users','leaderboard','khatm_rooms','khatm_groups','admin_roles','admin_directory','admin_email_index','admin_reward_wallets','admin_reward_log','kun_secret_art_v1','kun_secret_art_access_v1','kun_limited_config_v1','kun_limited_eligibility_v1','kun_limited_verified_cards_v1','kun_limited_puzzle_private_v1','kun_limited_counter_v1','kun_limited_claims_v1','kun_limited_art_v1','kun_limited_nr_config_v1','kun_limited_nr_eligibility_v1','kun_limited_nr_counter_v1','kun_limited_nr_claims_v1','kun_limited_nr_art_v1']) &&
         signedIn() && request.auth.uid == resource.data.uid;
     }
   }

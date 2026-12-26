@@ -26,6 +26,12 @@ function renderCollectionInner() {
     const openCount = document.getElementById('collectionOpenCount'), closedCount = document.getElementById('collectionClosedCount');
     if (openCount) openCount.textContent = ownedCount; if (closedCount) closedCount.textContent = Math.max(0,all.length-ownedCount);
     if (pct) pct.textContent = `${percent}%`; if (ring) ring.style.setProperty('--collection-progress', `${percent}%`);
+    if (ownership === 'limited') {
+      window.kunCollectionCarousel?.destroy(grid); grid.classList.add('kl-series-mode');
+      // These globally limited series are not ordinary cards or counts; never consult mutable ownership for them.
+      grid.innerHTML = '<div class="collection-empty-state">Лимитированные серии</div>'; updateCollectionBadge(); return;
+    }
+    grid.classList.remove('kl-series-mode');
     if (tab === 'dupes' && typeof window.renderDuplicatesInto === 'function') { window.kunCollectionCarousel?.destroy(grid); window.renderDuplicatesInto(grid); updateCollectionBadge(); return; }
     let cards = all;
     if (tab === 'rare') cards = all.filter(c => ['legendary','epic'].includes(c.rarity));
