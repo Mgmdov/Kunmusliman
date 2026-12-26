@@ -93,7 +93,9 @@ async function loadLB(){
  if(!db){c.innerHTML='<div class="lb-msg">'+T('Войдите в аккаунт')+'</div>';ownFooter([]);return;}
  c.innerHTML='<div class="lb-skel"></div><div class="lb-skel"></div><div class="lb-skel"></div>';ownFooter([]);
  try{
-  await updLB(true);
+  // An offline pending write must never keep the ranking spinner open.
+  var syncTimer;
+  try{await Promise.race([updLB(true),new Promise(function(resolve){syncTimer=setTimeout(resolve,1500);})]);}finally{clearTimeout(syncTimer);}
   var snap=await db.collection(COL).orderBy('xp','desc').limit(LIMIT).get(),items=[];
   snap.forEach(function(d){var x=d.data();if(!x.hidden&&validXP(x.xp))items.push({id:d.id,name:x.name,avatar:x.avatar,xp:x.xp});});
   if(epoch===loadEpoch&&document.getElementById('lbContent')===c)renderLB(c,items);
