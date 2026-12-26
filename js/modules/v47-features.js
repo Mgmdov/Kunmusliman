@@ -37,17 +37,32 @@
   migrateWidgetHide(); document.addEventListener('DOMContentLoaded', applyHide); applyHide();
   function wcfg() { return Object.assign({ next: true, coll: true, cards: [] }, lsGet(W_KEY, {})); }
   function ownedCards() {
-    var ud = window.userData || {};
-    var all = [].concat(typeof getAllCollectionCards === 'function' ? getAllCollectionCards() : [], window.ALL_COLLECTION_CARDS || [], window.CHEST_CARDS || [], window.EASTER_EGG_CARDS || []);
-    var own = new Set([].concat(ud.unlockedCards || [], (ud.jumaCards || []).map(function (c) { return typeof c === 'string' ? c : c.id; }), Object.keys(ud.chestCards || {}), Object.keys(ud.easterEggs || {}).filter(function (k) { return ud.easterEggs[k]; })));
-    var seen = {}, res = [];
-    all.forEach(function (c) { if (c && c.id && own.has(c.id) && !seen[c.id]) { seen[c.id] = 1; res.push(c); } });
+    // Never use an account's previous collection while a new profile is loading.
+    if (window._currentUser && (!window.__kunEntryReady || window.__kunEntryUid !== window._currentUser.uid)) return [];
+    var all = [].concat(typeof getAllCollectionCards === 'function' ? getAllCollectionCards() : [], window.ALL_COLLECTION_CARDS || [], window.NAMES_CARDS || [], window.CHEST_CARDS || [], window.EASTER_EGG_CARDS || []);
+    var own; try { own = collectionOwnedCardIds(); } catch (_) { return []; }
+    var seen = new Set(), res = [];
+    all.forEach(function (c) { if (c && typeof c.id === 'string' && own.has(c.id) && !seen.has(c.id)) { seen.add(c.id); res.push(c); } });
     return res;
   }
   var RC = { mythic: '#c084fc', legendary: '#f4c542', epic: '#a78bfa', rare: '#60a5fa', common: '#9ca3af' };
+  var RN = { mythic: 'Мифическая', legendary: 'Легендарная', epic: 'Эпическая', rare: 'Редкая', common: 'Обычная' };
   function cardMini(c) {
-    var col = RC[c.rarity] || '#d8b66a';
-    return '<div class="w-card" style="--rc:' + col + '"><div class="w-card-art">' + esc(c.arabic || c.emoji || '✦') + '</div><b>' + esc(c.name || '') + '</b></div>';
+    var rarity = Object.hasOwn(RC,c.rarity) ? c.rarity : 'common';
+    var secret = window.kunSecretArt?.isSecret(c.id) || c.secret === true || /^ee_/.test(c.id) || ['p24','prophet_story','muhammad'].includes(c.id);
+    var path = !secret && Object.hasOwn(window.KUN_COLLECTION_ILLUSTRATIONS || {},c.id) ? window.KUN_COLLECTION_ILLUSTRATIONS[c.id] : '';
+    var image = typeof path === 'string' && /^visible\/[a-zA-Z0-9_-]+\.webp$/.test(path) ? '<img class="collection-illustration" src="./images/collection-illustrations/' + esc(path) + '" width="418" height="418" loading="lazy" alt="" decoding="async" draggable="false">' : '';
+    var arabic = c.arabic || c.arabicTitle || '۞';
+    return '<div class="w-card v47-cabinet" style="--rc:' + RC[rarity] + '"><div class="v47-cabinet-face"><div class="v47-cabinet-brand">KUNMUSLIMAN</div><div class="chest-card-art v47-cabinet-art" data-card="' + esc(c.id) + '"><span class="v47-cabinet-fallback" aria-hidden="true">' + esc(arabic) + '</span>' + image + '</div><b>' + esc(c.name || 'Карточка') + '</b><span class="v47-cabinet-rarity">' + RN[rarity] + '</span></div><i class="v47-cabinet-glass" aria-hidden="true"></i></div>';
+  }
+  function selectedCards(own,cfg) {
+    var ids = Array.isArray(cfg.cards) ? cfg.cards : [];
+    var pick = [...new Set(ids)].map(function (id) { return own.find(function (x) { return x.id === id; }); }).filter(Boolean).slice(0,3);
+    if (!ids.length) {
+      var rank = { mythic: 5, legendary: 4, epic: 3, rare: 2, common: 1 };
+      pick = own.slice().sort(function (a,b) { return (rank[b.rarity]||0)-(rank[a.rarity]||0); }).slice(0,3);
+    }
+    return pick;
   }
   function ensureHost() {
     var anchor = document.querySelector('body.em-design .home-hub-grid') || $('prayerWidget'); if (!anchor) return null;
@@ -57,7 +72,7 @@
   }
   function renderWidgets() {
     var host = ensureHost(); if (!host) return;
-    var c = wcfg(), html = '';
+    var c = wcfg(), html = '', collectionHtml = ''; 
     if (c.next) {
       var n = nextPrayerAt();
       if (n) {
@@ -65,16 +80,22 @@
       }
     }
     if (c.coll) {
-      var own = ownedCards(), pick = (c.cards || []).map(function (id) { return own.find(function (x) { return x.id === id; }); }).filter(Boolean);
-      if (pick.length < 3) {
-        var rank = { mythic: 5, legendary: 4, epic: 3, rare: 2, common: 1 };
-        own.slice().sort(function (a, b) { return (rank[b.rarity] || 0) - (rank[a.rarity] || 0); }).forEach(function (x) { if (pick.length < 3 && pick.indexOf(x) < 0 && !(c.cards || []).length) pick.push(x); });
-      }
-      html += '<div class="widget v47-w v47-coll"><div class="v47-coll-h" onclick="openModule(\'collection\')"><small>МОЯ КОЛЛЕКЦИЯ</small><span>' + own.length + ' карт ›</span></div><div class="v47-coll-row">' +
-        (pick.length ? pick.map(cardMini).join('') : '<p class="v47-empty">Откройте первую карточку в сундуке</p>') +
+      var own = ownedCards(), pick = selectedCards(own,c);
+      collectionHtml = '<div class="widget v47-w v47-coll"><div class="v47-coll-h" onclick="openModule(\'collection\')"><small>МОЯ КОЛЛЕКЦИЯ</small><span>' + own.length + ' карт ›</span></div><div class="v47-coll-row">' +
+        (pick.length ? pick.map(function(card){return '<button type="button" class="v47-cabinet-open" data-widget-card="'+esc(card.id)+'" aria-label="Рассмотреть: '+esc(card.name || 'Карточка')+'">'+cardMini(card)+'</button>';}).join('') : '<p class="v47-empty">' + (own.length ? 'Выберите карточки для витрины' : 'Откройте первую карточку в сундуке') + '</p>') +
         '</div><button type="button" class="v47-pick" onclick="openCardWidgetPicker()">Выбрать карточки</button></div>';
     }
-    host.innerHTML = html;
+    // Prayer countdown updates must not replace the collection's loaded images.
+    var next = host.querySelector('.v47-next'), coll = host.querySelector('.v47-coll');
+    if (next && html) next.outerHTML = html; else if (next) next.remove(); else if (html) host.insertAdjacentHTML('afterbegin',html);
+    if (host._collectionMarkup !== collectionHtml || (!coll && collectionHtml)) {
+      if (coll && collectionHtml) coll.outerHTML = collectionHtml; else if (coll) coll.remove(); else if (collectionHtml) host.insertAdjacentHTML('beforeend',collectionHtml);
+      host._collectionMarkup = collectionHtml;
+    }
+    if (!host._cabinetClick) {
+      host._cabinetClick = true;
+      host.addEventListener('click',function(e){var button=e.target.closest('[data-widget-card]');if(!button)return;var id=button.dataset.widgetCard;if(ownedCards().some(function(card){return card.id===id;}))window.showChestCardDetail?.(id,{collectionCarousel:true});});
+    }
   }
   window.renderV47Widgets = renderWidgets;
 
@@ -105,16 +126,16 @@
     ['hAll', 'hPrayer', 'hDay', 'hXp', 'hNext', 'hColl'].forEach(function (i) { $(i).addEventListener('change', hu); });
   };
   window.openCardWidgetPicker = function () {
-    var own = ownedCards(), sel = (wcfg().cards || []).slice(0, 3);
+    var own = ownedCards(), sel = selectedCards(own,wcfg()).map(function(c){return c.id;});
     var el = sheet('v47PickSheet', 'Карточки для виджета',
       '<p class="v47-note">Выберите до 3 карточек (открытых).</p><div class="v47-pick-grid" id="v47PickGrid"></div>');
     var draw = function () {
-      $('v47PickGrid').innerHTML = own.length ? own.map(function (c) { return '<button type="button" class="v47-pick-item' + (sel.indexOf(c.id) >= 0 ? ' on' : '') + '" data-id="' + esc(c.id) + '">' + cardMini(c) + '</button>'; }).join('') : '<p class="v47-empty">У вас пока нет открытых карточек.</p>';
+      $('v47PickGrid').innerHTML = own.length ? own.map(function (c) { return '<button type="button" class="v47-pick-item' + (sel.indexOf(c.id) >= 0 ? ' on' : '') + '" aria-pressed="' + (sel.indexOf(c.id) >= 0) + '" data-id="' + esc(c.id) + '">' + cardMini(c) + '</button>'; }).join('') : '<p class="v47-empty">У вас пока нет открытых карточек.</p>';
     };
     draw();
     el.addEventListener('click', function (e) {
       var b = e.target.closest('.v47-pick-item'); if (!b) return;
-      var id = b.dataset.id, i = sel.indexOf(id);
+      var id = b.dataset.id, i = sel.indexOf(id); if(!ownedCards().some(function(c){return c.id===id;}))return;
       if (i >= 0) sel.splice(i, 1); else if (sel.length < 3) sel.push(id); else sel.shift(), sel.push(id);
       lsSet(W_KEY, Object.assign(wcfg(), { cards: sel })); draw(); renderWidgets();
     });
@@ -180,6 +201,7 @@
 
   function init() {
     applyGlass(); renderWidgets();
+    window.addEventListener('kun:entry-ready',function(){ $('v47PickSheet')?.remove(); var host=$('v47Widgets');if(host){host._collectionMarkup=null;host.querySelector('.v47-coll')?.remove();}renderWidgets(); });
     document.addEventListener('kunmusliman:prayer-times', function () { renderWidgets(); tick(); });
     setInterval(function () { renderWidgets(); tick(); }, 20000);
     setTimeout(renderWidgets, 1500); setTimeout(renderWidgets, 5000);
