@@ -110,7 +110,8 @@ window.toggleLeaderboardVisibility=function(hide){
   if(typeof window.saveData==='function')window.saveData();
   var db=window._db,u=window._currentUser;
   if(db&&u&&!u.isAnonymous){
-    db.collection('leaderboard').doc(u.uid).update({hidden:hide}).catch(function(){});
+    if(typeof window._updLB==='function')window._updLB(true);
+    else db.collection('leaderboard').doc(u.uid).update({hidden:hide}).catch(function(){});
   }
 };
 
