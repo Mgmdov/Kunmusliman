@@ -136,6 +136,9 @@
     // until the unified release and qualification review are approved.
     window.kunManagedPrivateReadMode=()=>window.kunManagedReadAllowed()?window.KunWalletSession?.managedMode(location,auth):null;
     window.kunManagedLimitedClaimsEnabled=()=>window.kunManagedPrivateReadMode()==='production'&&window.KunWalletSession?.managedLimitedEnabled?.()===true&&!!managedGold;
+    // NR can open independently to a protected prior P24 owner without requiring
+    // wallet migration or Gold progress. No local marker is an entitlement.
+    window.kunNrClaimsAllowed=()=>window.KunWalletSession?.nrReleaseEnabled?.(location,auth)===true&&!window.kunDeletingAccount&&!window.kunManagedDeletionActive&&!!currentUser&&auth.currentUser===currentUser&&navigator.onLine!==false&&((walletLegacyAllowed()&&window.__kunEntryReady&&window.__kunEntryUid===currentUser.uid)||window.kunManagedPrivateReadMode()==='production');
 
     window.kunManagedRanking=async function(hidden){
       if(!window.kunManagedReadAllowed()||hidden!==undefined&&typeof hidden!=='boolean')return null;

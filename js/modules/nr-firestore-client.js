@@ -17,12 +17,12 @@ async function productionClaim({user,challenge,check}){
 }
 function create({auth,location,adapter,alive=()=>true}){
  const user=auth?.currentUser;
- if(root.kunManagedPrivateReadMode?.()&&root.kunManagedLimitedClaimsEnabled?.()!==true)throw Error('not-open');
+ if(root.kunNrClaimsAllowed?.()!==true)throw Error('not-open');
  if(!adapter||!claimApi||!supported(user,location,adapter.projectId))throw Error('unsupported-origin');
  const uid=user.uid,{ref,read,transaction,serverTimestamp}=adapter;
  const qref=ref('medallion',uid),cref=ref('claims',uid),config=ref('config','second');
  let state=null,disposed=false,busy=false;
- const check=()=>{if(disposed||!alive()||auth.currentUser!==user||!supported(user,location,adapter.projectId)||(root.kunManagedPrivateReadMode?.()&&root.kunManagedLimitedClaimsEnabled?.()!==true))throw Error('account-changed')};
+ const check=()=>{if(disposed||!alive()||auth.currentUser!==user||!supported(user,location,adapter.projectId)||root.kunNrClaimsAllowed?.()!==true)throw Error('account-changed')};
  const setState=v=>{if(v?.uid!==uid||v.series!=='second'||!Number.isInteger(v.revision)||!/^[a-f0-9]{32}$/.test(v.challenge)||!Number.isInteger(v.stage)||v.stage<0||v.stage>3||state&&(state.challenge!==v.challenge||v.stage<state.stage))throw Error('invalid-challenge');state={challenge:v.challenge,stage:v.stage};return {...state}};
  const guard=async fn=>{check();if(busy)throw Error('pending');busy=true;try{return await fn()}finally{busy=false}};
  const readQuest=async()=>{const v=await read(qref);check();if(!v.exists())throw Error('p24-not-verified');return setState(v.data())};

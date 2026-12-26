@@ -3,7 +3,7 @@
 const local=(auth,location,db=root._db)=>root.kunNrFirestoreRehearsal?.supported(auth?.currentUser,location,db?.app?.options?.projectId)===true;
 const el=(tag,cls,text)=>{const a=root.document.createElement(tag);if(cls)a.className=cls;if(text)a.textContent=text;return a};
 function mount({stage,piece,model,controls,alive,signal,turn,onReceipt=receipt=>root.kunLimitedCollection?.openConfirmedNur?.(receipt.serial),auth=root._auth,location=root.location}={}){
- if(root.kunManagedPrivateReadMode?.()&&root.kunManagedLimitedClaimsEnabled?.()!==true)return null;
+ if(root.kunNrClaimsAllowed?.()!==true)return null;
  if(!root.document||!stage||!controls||typeof alive!=='function'||!alive()||!local(auth,location))return null;
  let api;try{api=root.kunNrFirestoreRehearsal?.create({auth,location,alive,adapter:root.kunNrFirestoreRehearsal.compat({db:root._db,fieldValue:root.firebase.firestore.FieldValue})});}catch(_){return null;}if(!api)return null;const ctl=new AbortController(),opt={signal:ctl.signal};let panel=null,started=false,back=false,disposed=false,hinted=false,pending=false,available=false;
  function button(text,fn,cls='nr-med-btn'){const b=el('button',cls,text);b.type='button';b.addEventListener('pointerdown',e=>e.stopPropagation(),opt);b.addEventListener('click',e=>{e.stopPropagation();fn()},opt);return b}

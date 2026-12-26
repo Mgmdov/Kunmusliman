@@ -63,6 +63,7 @@ const create=options=>createSession(options,false);
  // URL, or user-editable flag. Separate reviewed release is required.
  const MANAGED_PRODUCTION_RELEASE=true;
  const MANAGED_LIMITED_RELEASE=false;
+ const NR_FIRST_RELEASE=true; // Gold remains closed; independent NR release
  const MANAGED_EXISTING_LOGIN_RELEASE=false;
  // Independent exact existing-owner pilot. No fresh provisioning or limited issue.
  const MANAGED_OWNER_RELEASE=true;
@@ -88,6 +89,7 @@ const create=options=>createSession(options,false);
  };
 
  const managedLimitedEnabled=()=>MANAGED_PRODUCTION_RELEASE&&MANAGED_LIMITED_RELEASE;
+ const nrReleaseEnabled=(location,auth)=>NR_FIRST_RELEASE&&productionLocation(location,auth)&&auth?.currentUser?.isAnonymous===false&&auth.currentUser.emailVerified===true&&typeof auth.currentUser.uid==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(auth.currentUser.uid)&&!fixtureUid(auth.currentUser.uid);
  const generalManagedRelease=(location,auth)=>MANAGED_PRODUCTION_RELEASE&&productionLocation(location,auth);
  const existingLoginRelease=(location,auth)=>MANAGED_EXISTING_LOGIN_RELEASE&&generalManagedRelease(location,auth);
  function createProductionGoldCandidate({auth,gate,gateToken,profile,location=root.location,fetch=root.fetch?.bind(root),isProfileCurrent=()=>true,isOnline=()=>root.navigator?.onLine!==false}={},approvedBuild=false){
@@ -157,5 +159,5 @@ const create=options=>createSession(options,false);
   throw Error('wallet-managed-unavailable');
  };
  async function checkManagedReady(options){let session;try{session=createManaged(options);await session.refresh();return session.isReady();}catch{return false;}finally{session?.dispose();}}
- return Object.freeze({identifyOwner,ownerPilotActive:identifiedOwner,create,createProductionCandidate,createProductionGoldCandidate,createManagedGold,managedLimitedEnabled,generalManagedRelease,existingLoginRelease,migrateExistingCandidate,migrateExistingManaged,bootstrapProductionCandidate,bootstrapManaged,bootstrapDispositionCandidate,bootstrapDispositionManaged,productionLocation,managedMode,managedProject,createManaged,checkManagedReady,local,fixtureUid,ORIGIN,ENDPOINT,PROJECT,PROD_ENDPOINT,PROD_PROJECT});
+ return Object.freeze({identifyOwner,ownerPilotActive:identifiedOwner,create,createProductionCandidate,createProductionGoldCandidate,createManagedGold,managedLimitedEnabled,nrReleaseEnabled,generalManagedRelease,existingLoginRelease,migrateExistingCandidate,migrateExistingManaged,bootstrapProductionCandidate,bootstrapManaged,bootstrapDispositionCandidate,bootstrapDispositionManaged,productionLocation,managedMode,managedProject,createManaged,checkManagedReady,local,fixtureUid,ORIGIN,ENDPOINT,PROJECT,PROD_ENDPOINT,PROD_PROJECT});
 });
