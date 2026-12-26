@@ -73,28 +73,84 @@ service cloud.firestore {
          avatarPaid(old,next,'kun-avatar-sapphire',5000) ||
          avatarPaid(old,next,'kun-avatar-obsidian',7500));
     }
+    // Existing-account pilot only. Never grant a new identity or membership.
+    function pilotAccount(uid) { return hashing.sha256(uid).toHexString().lower() == 'f7289c61451b1524941e3d10345c376089684d177d9831cb86729c02aad91650'; }
+    function pilotManaged(uid) {
+      return pilotAccount(uid) && exists(/databases/$(database)/documents/users/$(uid)) &&
+        get(/databases/$(database)/documents/users/$(uid)).data.get('walletVersion',0)==3;
+    }
+    // A server wallet is the durable authority, even after rollout pause or marker loss.
+    function managed(uid) {
+      return exists(/databases/$(database)/documents/reward_wallets_v3/$(uid)) || pilotManaged(uid);
+    }
+    function automaticFreshFence() {
+      let p = /databases/$(database)/documents/reward_runtime_v3/wallet-production;
+      return exists(p) && get(p).data.get('enabled',false)==true &&
+        get(p).data.get('revision',0)==1 &&
+        get(p).data.get('freshAccounts',{}).get('enabled',false)==true &&
+        get(p).data.get('freshAccounts',{}).get('automatic',false)==true &&
+        !(get(p).data.get('freshAccounts',{}).get('compatibilityPilot',false)==true &&
+          get(p).data.get('freshAccounts',{}).get('allowLegacyAfterCapacity',false)==true);
+    }
+    function legacyCreateAllowed(uid) {
+      return !managed(uid) && (!registered() || !automaticFreshFence());
+    }
+    function existingOrNotFenced(uid) {
+      return !automaticFreshFence() || exists(/databases/$(database)/documents/users/$(uid));
+    }
+    function legacyActorReady(uid) {
+      return !registered() || existingOrNotFenced(uid);
+    }
+    // Managed owner writes only the exact existing client preference surface.
+    function pilotPreferences() {
+      let old=resource.data;
+      let next=request.resource.data;
+      let changed=next.diff(old).affectedKeys();
+      let settings=next.get('settings',{});
+      let oldSettings=old.get('settings',{});
+      return changed.hasOnly(['name','nickname','avatar','showInLeaderboard','showStats','showCollection','theme','settings','lastModified']) &&
+        (!changed.hasAny(['name']) || (noEmailText(next.get('name','')) && next.get('name','').size()<=80)) &&
+        (!changed.hasAny(['nickname']) || (noEmailText(next.get('nickname','')) && next.get('nickname','').size()<=80)) &&
+        (!changed.hasAny(['avatar']) || (noEmailText(next.get('avatar','')) && next.get('avatar','').size()<=255)) &&
+        (!changed.hasAny(['showInLeaderboard']) || next.get('showInLeaderboard',false) is bool) &&
+        (!changed.hasAny(['showStats']) || next.get('showStats',false) is bool) &&
+        (!changed.hasAny(['showCollection']) || next.get('showCollection',false) is bool) &&
+        (!changed.hasAny(['theme']) || next.get('theme','system') in ['light','dark','system','auto']) &&
+        (!changed.hasAny(['lastModified']) || next.get('lastModified',null)==request.time) &&
+        (!changed.hasAny(['settings']) || (settings is map && oldSettings is map &&
+          settings.diff(oldSettings).affectedKeys().hasOnly(['showChechen','hideAyahWidget','zikrNotificationInterval']) &&
+          settings.get('showChechen',false) is bool && settings.get('hideAyahWidget',false) is bool &&
+          settings.get('zikrNotificationInterval',0) is int && settings.get('zikrNotificationInterval',0)>=0 && settings.get('zikrNotificationInterval',0)<=1440)) &&
+        validAvatarSelection(next);
+    }
+    function walletServerFields() { return ['walletVersion','walletRevision','walletTreasuryOpening','walletTreasuryState','nameMarkVersions','walletQuizWeek','walletAzkarWeek','walletKhatmOpening','walletKhatmAchievementOpening','walletKhatmState','walletKhatmWeek','walletDhikrState','walletDhikrWeek','walletDhikrAchievementOpening','walletActivityState','walletActivityWeek','walletFastingState','walletFastingOpening','walletHiddenState','walletHiddenOpening','walletAchievementState','walletAchievementOpening','walletXPOpening','walletXPState','walletQuizRound']; }
     match /leaderboard/{uid} {
       allow read: if true;
-      allow create: if owner(uid) && safePublicSummary() && validPublicAvatar(uid, request.resource.data.get('avatar','')) &&
+      allow create: if owner(uid) && !managed(uid) && legacyActorReady(uid) && safePublicSummary() && validPublicAvatar(uid, request.resource.data.get('avatar','')) &&
         request.resource.data.keys().hasOnly(publicSummaryFields());
-      allow update: if owner(uid) && safePublicSummary() && validPublicAvatar(uid, request.resource.data.get('avatar','')) &&
+      allow update: if owner(uid) && !managed(uid) && legacyActorReady(uid) && safePublicSummary() && validPublicAvatar(uid, request.resource.data.get('avatar','')) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(publicSummaryFields().concat(['email']));
-      allow delete: if owner(uid);
+      allow delete: if owner(uid) && !managed(uid);
     }
     match /users/{uid} {
-      allow get, delete: if owner(uid);
-      allow create: if owner(uid) && avatarReceipts(request.resource.data).size() == 0 && giftStarsApplied(request.resource.data) == 0 && validAvatarSelection(request.resource.data);
-      allow update: if owner(uid) && giftSync(uid,resource.data,request.resource.data) && avatarWalletUpdate(resource.data, request.resource.data);
+      allow get: if owner(uid);
+      allow delete: if owner(uid) && !managed(uid);
+      allow create: if owner(uid) && legacyCreateAllowed(uid) &&
+        !request.resource.data.keys().hasAny(walletServerFields()) &&
+        avatarReceipts(request.resource.data).size() == 0 && giftStarsApplied(request.resource.data) == 0 && validAvatarSelection(request.resource.data);
+      allow update: if owner(uid) && (managed(uid) ? pilotPreferences() :
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(walletServerFields()) &&
+         giftSync(uid,resource.data,request.resource.data) && avatarWalletUpdate(resource.data, request.resource.data)));
       match /friend_requests/{sender} {
         allow read, delete: if owner(uid);
-        allow create, update: if owner(sender) && uid != sender &&
+        allow create, update: if owner(sender) && uid != sender && legacyActorReady(sender) && existingOrNotFenced(uid) &&
           request.resource.data.keys().hasOnly(['from','name','avatar','ts','status']) &&
           request.resource.data.from == sender && request.resource.data.status == 'pending' &&
           noEmailText(request.resource.data.name) && noEmailText(request.resource.data.avatar);
       }
       match /friends/{peer} {
         allow read, delete: if owner(uid);
-        allow create, update: if uid != peer &&
+        allow create, update: if uid != peer && existingOrNotFenced(uid) && existingOrNotFenced(peer) &&
           request.resource.data.keys().hasOnly(['uid','ts']) &&
           request.resource.data.uid == peer &&
           ((owner(uid) && pairedFriendWrite(uid, peer)) ||
@@ -166,14 +222,14 @@ service cloud.firestore {
       allow list: if groupCollectionAllowed() && registered() && memberOf(resource.data);
       allow get: if groupCollectionAllowed() && registered() &&
         (resource == null || resource.data.status == 'open' || memberOf(resource.data));
-      allow create: if groupCollectionAllowed() && registered() &&
+      allow create: if groupCollectionAllowed() && registered() && !managed(request.auth.uid) && legacyActorReady(request.auth.uid) &&
         groupCreate(request.resource.data, request.auth.uid);
-      allow update: if groupCollectionAllowed() && registered() && (
+      allow update: if groupCollectionAllowed() && registered() && resource.data.get('managedVersion',0)==0 && !managed(request.auth.uid) && legacyActorReady(request.auth.uid) && (
         groupJoin(resource.data, request.resource.data, request.auth.uid) ||
         groupStart(resource.data, request.resource.data, request.auth.uid) ||
         groupLeave(resource.data, request.resource.data, request.auth.uid) ||
         groupMark(resource.data, request.resource.data, request.auth.uid));
-      allow delete: if groupCollectionAllowed() && registered() && resource.data.creator == request.auth.uid;
+      allow delete: if groupCollectionAllowed() && registered() && resource.data.get('managedVersion',0)==0 && !managed(request.auth.uid) && legacyActorReady(request.auth.uid) && resource.data.creator == request.auth.uid;
     }
     // Private award tools. Roles are created only by the project owner in Firebase.
     function adminIssuer() {
@@ -195,7 +251,7 @@ service cloud.firestore {
     }
     match /admin_directory/{uid} {
       allow get: if adminIssuer();
-      allow create, update: if owner(uid) && registered() &&
+      allow create, update: if owner(uid) && registered() && legacyActorReady(uid) &&
         request.resource.data.keys().hasOnly(['name','hash','updatedAt']) &&
         noEmailText(request.resource.data.name) && request.resource.data.name.size() <= 60 &&
         request.resource.data.hash == verifiedAdminEmailKey() &&
@@ -203,7 +259,7 @@ service cloud.firestore {
     }
     match /admin_email_index/{hash} {
       allow get: if adminIssuer();
-      allow create, update: if registered() && hash != '' && hash == verifiedAdminEmailKey() &&
+      allow create, update: if registered() && legacyActorReady(request.auth.uid) && hash != '' && hash == verifiedAdminEmailKey() &&
         request.resource.data.keys().hasOnly(['uid','updatedAt']) &&
         request.resource.data.uid == request.auth.uid &&
         request.resource.data.updatedAt == request.time;
@@ -243,12 +299,55 @@ service cloud.firestore {
         getAfter(/databases/$(database)/documents/admin_reward_wallets/$(request.resource.data.uid)).data.lastGrant == id;
     }
 
-    // Private illustrations: the server-owned allowlist is separate from the editable profile.
+    match /reward_account_deletion_dispatch_v3/{doc}/{nested=**} { allow read, write: if false; }
+    match /reward_account_deletion_locks_v3/{id}/{nested=**} { allow read, write: if false; }
+    match /reward_account_deletions_v3/{uid}/{nested=**} { allow read, write: if false; }
+    match /reward_runtime_v3/{doc}/{nested=**} { allow read, write: if false; }
+    match /reward_runtime_accounts_v3/{uid}/{nested=**} { allow read, write: if false; }
+
+    // Candidate only: owner reads a wallet/receipts, never writes. Proofs and migration audit are server-only.
+    match /reward_wallets_v3/{uid} {
+      allow get: if owner(uid) && (pilotAccount(uid) || managed(uid));
+      allow list, create, update, delete: if false;
+      match /receipts/{receipt} {
+        allow get: if owner(uid) && (pilotAccount(uid) || managed(uid));
+        allow list: if owner(uid) && (pilotAccount(uid) || managed(uid)) && request.query.limit <= 50;
+        allow write: if false;
+      }
+      match /proofs/{proof} { allow read, write: if false; }
+    }
+    match /reward_migrations_v3/{uid} { allow read, write: if false; }
+    match /reward_migration_backups_v3/{uid}/{nested=**} { allow read, write: if false; }
+    match /reward_migration_intent_v3/{uid} { allow get: if owner(uid) && registered(); allow list, create, update, delete: if false; }
+    match /reward_migration_intent_v3/{uid}/{nested=**} { allow read, write: if false; }
+    match /reward_fasting_pins_v3/{uid}/{nested=**} { allow read, write: if false; }
+    match /reward_fresh_origins_v3/{uid}/{nested=**} { allow read, write: if false; }
+    match /reward_fresh_lineage_v3/{uid}/{nested=**} { allow read, write: if false; }
+    match /reward_gold_progress_v3/{uid}/{nested=**} { allow read, write: if false; }
+    match /reward_group_completions_v3/{code}/{nested=**} { allow read, write: if false; }
+    match /reward_group_migrations_v3/{code}/{nested=**} { allow read, write: if false; }
+
+    match /reward_secret_art_entitlements_v3/{uid}/{nested=**} { allow read, write: if false; }
+
+    // Preserve the deployed fallback elsewhere, but never let it widen private users or the leaderboard.
+    // Private illustrations, owner-scoped legacy entitlement snapshot only.
+    // Only the migrated pilot can read a new server-issued ordinary art entitlement.
+    // Every non-pilot keeps the exact legacy predicate below.
+    function pilotSecretArt(cardId) {
+      let uid = request.auth.uid;
+      let wallet = /databases/$(database)/documents/reward_wallets_v3/$(uid);
+      let delivered = /databases/$(database)/documents/reward_secret_art_entitlements_v3/$(uid)/cards/$(cardId);
+      return managed(uid) && exists(delivered) &&
+        get(delivered).data.uid == uid && get(delivered).data.cardId == cardId &&
+        exists(wallet) && get(wallet).data.get('enabled',false)==true &&
+        get(wallet).data.get('version',0)==3 && get(wallet).data.uid==uid &&
+        cardId in get(wallet).data.get('unlockedCards',[]);
+    }
     match /kun_secret_art_v1/{cardId} {
       allow get: if signedIn() &&
         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        exists(/databases/$(database)/documents/kun_secret_art_access_v1/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/kun_secret_art_access_v1/$(request.auth.uid)).data.cards.get(cardId,false) == true;
+        ((exists(/databases/$(database)/documents/kun_secret_art_access_v1/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/kun_secret_art_access_v1/$(request.auth.uid)).data.cards.get(cardId,false) == true) || pilotSecretArt(cardId));
       allow list, create, update, delete: if false;
       // Exact same protected server entitlement for the replacement visual only.
       // No new awards, no broadened access; only fixed P24 model parts.
@@ -257,8 +356,8 @@ service cloud.firestore {
           part.matches('manifest|front-[0-9]{3}|back-[0-9]{3}|model-[0-9]{3}') &&
           signedIn() &&
           exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-          exists(/databases/$(database)/documents/kun_secret_art_access_v1/$(request.auth.uid)) &&
-          get(/databases/$(database)/documents/kun_secret_art_access_v1/$(request.auth.uid)).data.cards.get('p24',false) == true;
+          ((exists(/databases/$(database)/documents/kun_secret_art_access_v1/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/kun_secret_art_access_v1/$(request.auth.uid)).data.cards.get('p24',false) == true) || pilotSecretArt('p24'));
         allow list, create, update, delete: if false;
       }
     }
@@ -292,9 +391,7 @@ service cloud.firestore {
       allow get: if registered() && series == 'first';
       allow list, write: if false;
     }
-    match /kun_limited_puzzle_private_v1/{uid} {
-      allow read, write: if false;
-    }
+    match /kun_limited_puzzle_private_v1/{uid}/{nested=**} { allow read, write: if false; }
     match /kun_limited_verified_cards_v1/{uid} {
       // Only a trusted reward service can certify ordinary card ownership.
       allow read, write: if false;
@@ -332,24 +429,65 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
-    // NR "Свет веры": separate, disabled-by-default series. No browser award path.
-    // The earning method is intentionally unset. Config, qualification, counter and receipt creation are server-owned.
+    // NR "Свет веры": separate, disabled-by-default series. Only verified P24 owners; no serverless billing change.
     function nrClaimShape(d) {
       return d.keys().hasOnly(['series','serial','claimedAt','unpacked','engraving']) &&
         d.series == 'second' && d.serial is int && d.serial >= 1 && d.serial <= 10 &&
         d.claimedAt is timestamp && d.unpacked is bool && d.engraving is string && d.engraving.size() <= 24;
     }
-    match /kun_limited_nr_config_v1/{series} {
-      allow read, write: if false;
+    // FREE NR transaction alternative: only explicit server-owned P24 evidence
+    // can start/finish the quest. The word is an app puzzle, not proof of worship.
+    function nrConfig() { return get(/databases/$(database)/documents/kun_limited_nr_config_v1/second).data; }
+    function nrEvidence(uid) {
+      let e = get(/databases/$(database)/documents/kun_limited_nr_p24_evidence_v1/$(uid)).data;
+      return e.uid == uid && e.card == 'p24' && e.verified == true &&
+        e.reviewId is string && e.reviewId.size() > 0 &&
+        (e.source in ['legacy-reviewed-p24','wallet-p24-receipt'] ||
+         (e.source == 'legacy-access-grandfathered' && e.legacyEligibilityOnly == true &&
+          e.legacySnapshotAt is int && e.legacySnapshotAt > 0 && e.reviewId.matches('p24-legacy-access-grandfather-v1:[a-f0-9]{64}')));
     }
-    match /kun_limited_nr_eligibility_v1/{uid} {
-      allow read, write: if false;
+    function nrOpen(uid) {
+      let c = nrConfig();
+      return registered() && owner(uid) && c.enabled == true && c.artReady == true &&
+        c.revision is int && c.revision >= 1 && nrEvidence(uid);
+    }
+    function nrQuestShape(q,uid) {
+      return q.keys().hasOnly(['uid','series','revision','challenge','stage','word','createdAt']) &&
+        q.uid == uid && q.series == 'second' && q.revision == nrConfig().revision &&
+        q.challenge is string && q.challenge.matches('[a-f0-9]{32}') &&
+        q.stage is int && q.stage >= 0 && q.stage <= 3 && q.createdAt is timestamp &&
+        (q.stage == 3 ? q.word == 'НУР' : q.word == '');
+    }
+    function nrReady(uid) {
+      let q = get(/databases/$(database)/documents/kun_limited_nr_medallion_v1/$(uid)).data;
+      return nrOpen(uid) && nrQuestShape(q,uid) && q.stage == 3;
+    }
+    function nrCount() { return get(/databases/$(database)/documents/kun_limited_nr_counter_v1/second).data.issued; }
+    function nrNextCount() { return getAfter(/databases/$(database)/documents/kun_limited_nr_counter_v1/second).data.issued; }
+    function nrNewClaim(d) { return nrClaimShape(d) && d.claimedAt == request.time && d.unpacked == false && d.engraving == ''; }
+    match /kun_limited_nr_config_v1/{series} {
+      allow get: if registered() && series == 'second';
+      allow list, write: if false;
+    }
+    match /kun_limited_nr_eligibility_v1/{uid} { allow read, write: if false; }
+    match /kun_limited_nr_p24_evidence_v1/{uid} { allow read, write: if false; }
+    match /kun_limited_nr_medallion_v1/{uid} {
+      allow get: if registered() && owner(uid);
+      allow create: if nrOpen(uid) && nrCount() >= 0 && nrCount() < 10 &&
+        nrQuestShape(request.resource.data,uid) && request.resource.data.stage == 0 && request.resource.data.createdAt == request.time;
+      allow update: if nrOpen(uid) && nrQuestShape(resource.data,uid) && nrQuestShape(request.resource.data,uid) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stage','word']) && request.resource.data.stage == resource.data.stage + 1;
+      allow list, delete: if false;
     }
     match /kun_limited_nr_counter_v1/{series} {
-      allow read, write: if false;
+      allow get: if registered() && series == 'second';
+      // Only trusted server allocation can advance the counter.
+      allow list, create, update, delete: if false;
     }
     match /kun_limited_nr_claims_v1/{uid} {
       allow get: if registered() && owner(uid);
+      // Never permit direct client serial creation.
+      allow create: if false;
       allow update: if registered() && owner(uid) && nrClaimShape(resource.data) && nrClaimShape(request.resource.data) &&
         ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['unpacked']) &&
           resource.data.unpacked == false && request.resource.data.unpacked == true) ||
@@ -365,9 +503,8 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
-    // Preserve the deployed fallback elsewhere, but never let it widen private users or the leaderboard.
     match /{collection}/{record}/{nested=**} {
-      allow read, write: if !(collection in ['users','leaderboard','khatm_rooms','khatm_groups','admin_roles','admin_directory','admin_email_index','admin_reward_wallets','admin_reward_log','kun_secret_art_v1','kun_secret_art_access_v1','kun_limited_config_v1','kun_limited_eligibility_v1','kun_limited_verified_cards_v1','kun_limited_puzzle_private_v1','kun_limited_counter_v1','kun_limited_claims_v1','kun_limited_art_v1','kun_limited_nr_config_v1','kun_limited_nr_eligibility_v1','kun_limited_nr_counter_v1','kun_limited_nr_claims_v1','kun_limited_nr_art_v1']) &&
+      allow read, write: if !(collection in ['users','leaderboard','khatm_rooms','khatm_groups','admin_roles','admin_directory','admin_email_index','admin_reward_wallets','admin_reward_log','kun_secret_art_v1','kun_secret_art_access_v1','kun_limited_config_v1','kun_limited_eligibility_v1','kun_limited_verified_cards_v1','kun_limited_puzzle_private_v1','kun_limited_counter_v1','kun_limited_claims_v1','kun_limited_art_v1','kun_limited_nr_config_v1','kun_limited_nr_eligibility_v1','kun_limited_nr_medallion_v1','kun_limited_nr_p24_evidence_v1','kun_limited_nr_counter_v1','kun_limited_nr_claims_v1','kun_limited_nr_art_v1','reward_account_deletion_dispatch_v3','reward_account_deletion_locks_v3','reward_account_deletions_v3','reward_fasting_pins_v3','reward_fresh_lineage_v3','reward_fresh_origins_v3','reward_gold_progress_v3','reward_group_completions_v3','reward_group_migrations_v3','reward_migrations_v3','reward_migration_backups_v3','reward_migration_intent_v3','reward_runtime_accounts_v3','reward_runtime_v3','reward_secret_art_entitlements_v3','reward_wallets_v3']) &&
         signedIn() && request.auth.uid == resource.data.uid;
     }
   }

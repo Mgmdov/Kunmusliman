@@ -1,0 +1,511 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function owner(uid) { return signedIn() && request.auth.uid == uid; }
+    function noEmailText(value) {
+      return value is string && value.matches('[^@＠]*');
+    }
+    function publicSummaryFields() {
+      return ['name','avatar','xp','stars','khatms','streak','level','cards','zikr','pages','hidden','ts'];
+    }
+    function validCount(value) {
+      return value is int && value >= 0 && value <= 9007199254740991;
+    }
+    function safePublicSummary() {
+      let d = request.resource.data;
+      return !d.keys().hasAny(['email']) &&
+        noEmailText(d.get('name','')) && noEmailText(d.get('avatar','')) &&
+        d.get('xp',0) is number && d.get('stars',0) is number &&
+        validCount(d.get('khatms',0)) && d.get('streak',0) is number &&
+        d.get('level',1) is number && validCount(d.get('cards',0)) &&
+        validCount(d.get('zikr',0)) && d.get('pages',0) is number &&
+        d.get('hidden',false) is bool &&
+        (!d.keys().hasAny(['ts']) || d.ts is timestamp);
+    }
+    function pending(recipient, sender) {
+      return exists(/databases/$(database)/documents/users/$(recipient)/friend_requests/$(sender)) &&
+        get(/databases/$(database)/documents/users/$(recipient)/friend_requests/$(sender)).data.status == 'pending' &&
+        get(/databases/$(database)/documents/users/$(recipient)/friend_requests/$(sender)).data.from == sender;
+    }
+    function pairedFriendWrite(a, b) {
+      return pending(a, b) &&
+        !existsAfter(/databases/$(database)/documents/users/$(a)/friend_requests/$(b)) &&
+        getAfter(/databases/$(database)/documents/users/$(a)/friends/$(b)).data.uid == b &&
+        getAfter(/databases/$(database)/documents/users/$(b)/friends/$(a)).data.uid == a;
+    }
+    function exclusiveAvatars() { return ['kun-avatar-sapphire','kun-avatar-obsidian']; }
+    function avatarReceipts(profile) { return profile.get('avatarPurchases', {}); }
+    function validAvatarSelection(profile) {
+      let avatar = profile.get('avatar','');
+      return !(avatar in exclusiveAvatars()) || avatarReceipts(profile).get(avatar,false) == true;
+    }
+    function validPublicAvatar(uid, avatar) {
+      return !(avatar in exclusiveAvatars()) ||
+        avatarReceipts(get(/databases/$(database)/documents/users/$(uid)).data).get(avatar,false) == true;
+    }
+    function starBalance(profile) { return profile.get('stars', {}).get('totalStars',0); }
+    function avatarPaid(old, next, id, cost) {
+      let before = avatarReceipts(old);
+      let after = avatarReceipts(next);
+      let priorBalance = starBalance(old);
+      return registered() && !before.keys().hasAny([id]) && after.get(id,false) == true &&
+        after.diff(before).affectedKeys().hasOnly([id]) && priorBalance is int && priorBalance >= cost &&
+        starBalance(next) == priorBalance - cost &&
+        next.get('stars',{}).diff(old.get('stars',{})).affectedKeys().hasOnly(['totalStars']) &&
+        next.diff(old).affectedKeys().hasOnly(['avatarPurchases','stars','avatarShopSyncAt','adminGiftSyncAt']) &&
+        next.get('avatarShopSyncAt',null) == request.time;
+    }
+    function giftStarsApplied(profile) { return profile.get('adminGiftStarsApplied',0); }
+    function giftSync(uid, old, next) {
+      let before = giftStarsApplied(old);
+      let after = giftStarsApplied(next);
+      return after is int && after >= before && after >= 0 &&
+        (after == before || after <= get(/databases/$(database)/documents/admin_reward_wallets/$(uid)).data.stars) &&
+        (after == 0 || (after == before && starBalance(old) == starBalance(next)) ||
+          next.get('adminGiftSyncAt',null) == request.time);
+    }
+    function avatarWalletUpdate(old, next) {
+      let receipts = avatarReceipts(old);
+      return validAvatarSelection(next) &&
+        ((avatarReceipts(next) == receipts &&
+          (receipts.size() == 0 || starBalance(old) == starBalance(next) || next.get('avatarShopSyncAt',null) == request.time)) ||
+         avatarPaid(old,next,'kun-avatar-sapphire',5000) ||
+         avatarPaid(old,next,'kun-avatar-obsidian',7500));
+    }
+    // Existing-account pilot only. Never grant a new identity or membership.
+    function pilotAccount(uid) { return hashing.sha256(uid).toHexString().lower() == 'f7289c61451b1524941e3d10345c376089684d177d9831cb86729c02aad91650'; }
+    function pilotManaged(uid) {
+      return pilotAccount(uid) && exists(/databases/$(database)/documents/users/$(uid)) &&
+        get(/databases/$(database)/documents/users/$(uid)).data.get('walletVersion',0)==3;
+    }
+    // A server wallet is the durable authority, even after rollout pause or marker loss.
+    function managed(uid) {
+      return exists(/databases/$(database)/documents/reward_wallets_v3/$(uid)) || pilotManaged(uid);
+    }
+    function automaticFreshFence() {
+      let p = /databases/$(database)/documents/reward_runtime_v3/wallet-production;
+      return exists(p) && get(p).data.get('enabled',false)==true &&
+        get(p).data.get('revision',0)==1 &&
+        get(p).data.get('freshAccounts',{}).get('enabled',false)==true &&
+        get(p).data.get('freshAccounts',{}).get('automatic',false)==true &&
+        !(get(p).data.get('freshAccounts',{}).get('compatibilityPilot',false)==true &&
+          get(p).data.get('freshAccounts',{}).get('allowLegacyAfterCapacity',false)==true);
+    }
+    function legacyCreateAllowed(uid) {
+      return !managed(uid) && (!registered() || !automaticFreshFence());
+    }
+    function existingOrNotFenced(uid) {
+      return !automaticFreshFence() || exists(/databases/$(database)/documents/users/$(uid));
+    }
+    function legacyActorReady(uid) {
+      return !registered() || existingOrNotFenced(uid);
+    }
+    // Managed owner writes only the exact existing client preference surface.
+    function pilotPreferences() {
+      let old=resource.data;
+      let next=request.resource.data;
+      let changed=next.diff(old).affectedKeys();
+      let settings=next.get('settings',{});
+      let oldSettings=old.get('settings',{});
+      return changed.hasOnly(['name','nickname','avatar','showInLeaderboard','showStats','showCollection','theme','settings','lastModified']) &&
+        (!changed.hasAny(['name']) || (noEmailText(next.get('name','')) && next.get('name','').size()<=80)) &&
+        (!changed.hasAny(['nickname']) || (noEmailText(next.get('nickname','')) && next.get('nickname','').size()<=80)) &&
+        (!changed.hasAny(['avatar']) || (noEmailText(next.get('avatar','')) && next.get('avatar','').size()<=255)) &&
+        (!changed.hasAny(['showInLeaderboard']) || next.get('showInLeaderboard',false) is bool) &&
+        (!changed.hasAny(['showStats']) || next.get('showStats',false) is bool) &&
+        (!changed.hasAny(['showCollection']) || next.get('showCollection',false) is bool) &&
+        (!changed.hasAny(['theme']) || next.get('theme','system') in ['light','dark','system','auto']) &&
+        (!changed.hasAny(['lastModified']) || next.get('lastModified',null)==request.time) &&
+        (!changed.hasAny(['settings']) || (settings is map && oldSettings is map &&
+          settings.diff(oldSettings).affectedKeys().hasOnly(['showChechen','hideAyahWidget','zikrNotificationInterval']) &&
+          settings.get('showChechen',false) is bool && settings.get('hideAyahWidget',false) is bool &&
+          settings.get('zikrNotificationInterval',0) is int && settings.get('zikrNotificationInterval',0)>=0 && settings.get('zikrNotificationInterval',0)<=1440)) &&
+        validAvatarSelection(next);
+    }
+    function walletServerFields() { return ['walletVersion','walletRevision','walletTreasuryOpening','walletTreasuryState','nameMarkVersions','walletQuizWeek','walletAzkarWeek','walletKhatmOpening','walletKhatmAchievementOpening','walletKhatmState','walletKhatmWeek','walletDhikrState','walletDhikrWeek','walletDhikrAchievementOpening','walletActivityState','walletActivityWeek','walletFastingState','walletFastingOpening','walletHiddenState','walletHiddenOpening','walletAchievementState','walletAchievementOpening','walletXPOpening','walletXPState','walletQuizRound']; }
+    match /leaderboard/{uid} {
+      allow read: if true;
+      allow create: if owner(uid) && !managed(uid) && legacyActorReady(uid) && safePublicSummary() && validPublicAvatar(uid, request.resource.data.get('avatar','')) &&
+        request.resource.data.keys().hasOnly(publicSummaryFields());
+      allow update: if owner(uid) && !managed(uid) && legacyActorReady(uid) && safePublicSummary() && validPublicAvatar(uid, request.resource.data.get('avatar','')) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(publicSummaryFields().concat(['email']));
+      allow delete: if owner(uid) && !managed(uid);
+    }
+    match /users/{uid} {
+      allow get: if owner(uid);
+      allow delete: if owner(uid) && !managed(uid);
+      allow create: if owner(uid) && legacyCreateAllowed(uid) &&
+        !request.resource.data.keys().hasAny(walletServerFields()) &&
+        avatarReceipts(request.resource.data).size() == 0 && giftStarsApplied(request.resource.data) == 0 && validAvatarSelection(request.resource.data);
+      allow update: if owner(uid) && (managed(uid) ? pilotPreferences() :
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(walletServerFields()) &&
+         giftSync(uid,resource.data,request.resource.data) && avatarWalletUpdate(resource.data, request.resource.data)));
+      match /friend_requests/{sender} {
+        allow read, delete: if owner(uid);
+        allow create, update: if owner(sender) && uid != sender && legacyActorReady(sender) && existingOrNotFenced(uid) &&
+          request.resource.data.keys().hasOnly(['from','name','avatar','ts','status']) &&
+          request.resource.data.from == sender && request.resource.data.status == 'pending' &&
+          noEmailText(request.resource.data.name) && noEmailText(request.resource.data.avatar);
+      }
+      match /friends/{peer} {
+        allow read, delete: if owner(uid);
+        allow create, update: if uid != peer && existingOrNotFenced(uid) && existingOrNotFenced(peer) &&
+          request.resource.data.keys().hasOnly(['uid','ts']) &&
+          request.resource.data.uid == peer &&
+          ((owner(uid) && pairedFriendWrite(uid, peer)) ||
+           (owner(peer) && pairedFriendWrite(peer, uid)));
+      }
+    }
+    function registered() {
+      return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+    function memberOf(g) { return request.auth.uid in g.memberOrder; }
+    function groupLeader(g) { return g.get('leader', g.creator); }
+    function memberProfile(m) {
+      return m is map && m.keys().hasOnly(['name','avatar','done']) &&
+        noEmailText(m.name) && noEmailText(m.avatar) && m.done == [];
+    }
+    function groupCreate(g, uid) {
+      return g.keys().hasOnly(['name','creator','maxMembers','days','status','memberOrder','members','assign','created']) &&
+        g.creator == uid && g.status == 'open' && noEmailText(g.name) &&
+        g.maxMembers is int && g.maxMembers >= 2 && g.maxMembers <= 30 &&
+        g.days in [7,10,30,60] && g.created is int &&
+        g.memberOrder == [uid] && g.members.keys().hasOnly([uid]) &&
+        memberProfile(g.members[uid]) && g.assign == {};
+    }
+    function groupJoin(old, next, uid) {
+      return old.status == 'open' && !(uid in old.memberOrder) &&
+        old.memberOrder.size() < old.maxMembers &&
+        next.diff(old).affectedKeys().hasOnly(['memberOrder','members']) &&
+        next.memberOrder == old.memberOrder.concat([uid]) &&
+        next.members.diff(old.members).affectedKeys().hasOnly([uid]) &&
+        memberProfile(next.members[uid]);
+    }
+    function groupStart(old, next, uid) {
+      return old.status == 'open' && memberOf(old) &&
+        old.memberOrder.size() >= 2 && old.memberOrder.size() <= old.maxMembers &&
+        (uid == groupLeader(old) || old.memberOrder.size() == old.maxMembers) &&
+        next.diff(old).affectedKeys().hasOnly(['status','assign','startedAt','deadline']) &&
+        next.status == 'active' && next.startedAt is int && next.deadline is string &&
+        next.assign.keys().hasAll(old.memberOrder) && next.assign.keys().hasOnly(old.memberOrder);
+    }
+    function groupMark(old, next, uid) {
+      let before = old.members[uid].done;
+      let after = next.members[uid].done;
+      let page = after[before.size()];
+      return old.status == 'active' && memberOf(old) &&
+        next.diff(old).affectedKeys().hasOnly(['members','status','completedAt']) &&
+        next.members.diff(old.members).affectedKeys().hasOnly([uid]) &&
+        next.members[uid].diff(old.members[uid]).affectedKeys().hasOnly(['done']) &&
+        page is int && page >= 1 && page <= 604 && !(page in before) &&
+        !(page in old.get('archivedDone',[])) && after == before.concat([page]) &&
+        ((next.status == 'active' && next.get('completedAt',0) == old.get('completedAt',0)) ||
+         (next.status == 'done' && next.completedAt is int));
+    }
+    function groupLeave(old, next, uid) {
+      let rest = old.memberOrder.removeAll([uid]);
+      return memberOf(old) &&
+        next.diff(old).affectedKeys().hasOnly(['memberOrder','members','leader','status','assign','archivedDone']) &&
+        next.memberOrder == rest && next.members.diff(old.members).affectedKeys().hasOnly([uid]) &&
+        !(uid in next.members) &&
+        (rest.size() == 0 ? next.status == 'closed' : next.status == old.status) &&
+        (groupLeader(old) == uid ? next.get('leader',null) == (rest.size() == 0 ? null : rest[0]) :
+            next.get('leader',old.creator) == old.get('leader',old.creator)) &&
+        (old.status == 'open' ?
+          next.get('assign',{}) == old.get('assign',{}) && next.get('archivedDone',[]) == old.get('archivedDone',[]) :
+          next.assign.keys().hasOnly(rest) && next.assign.keys().hasAll(rest) &&
+          next.archivedDone is list && next.archivedDone.size() <= 604);
+    }
+    match /{groupCollection}/{roomId} {
+      function groupCollectionAllowed() { return groupCollection in ['khatm_rooms','khatm_groups']; }
+      allow list: if groupCollectionAllowed() && registered() && memberOf(resource.data);
+      allow get: if groupCollectionAllowed() && registered() &&
+        (resource == null || resource.data.status == 'open' || memberOf(resource.data));
+      allow create: if groupCollectionAllowed() && registered() && !managed(request.auth.uid) && legacyActorReady(request.auth.uid) &&
+        groupCreate(request.resource.data, request.auth.uid);
+      allow update: if groupCollectionAllowed() && registered() && resource.data.get('managedVersion',0)==0 && !managed(request.auth.uid) && legacyActorReady(request.auth.uid) && (
+        groupJoin(resource.data, request.resource.data, request.auth.uid) ||
+        groupStart(resource.data, request.resource.data, request.auth.uid) ||
+        groupLeave(resource.data, request.resource.data, request.auth.uid) ||
+        groupMark(resource.data, request.resource.data, request.auth.uid));
+      allow delete: if groupCollectionAllowed() && registered() && resource.data.get('managedVersion',0)==0 && !managed(request.auth.uid) && legacyActorReady(request.auth.uid) && resource.data.creator == request.auth.uid;
+    }
+    // Private award tools. Roles are created only by the project owner in Firebase.
+    function adminIssuer() {
+      return registered() &&
+        get(/databases/$(database)/documents/admin_roles/$(request.auth.uid)).data.enabled == true;
+    }
+    function verifiedAdminEmailKey() {
+      return request.auth.token.get('email_verified',false) == true && request.auth.token.get('email',null) is string
+        ? hashing.sha256(request.auth.token.email.lower()).toHexString().lower() : '';
+    }
+    function validAdminUid(uid) { return uid is string && uid.matches('[A-Za-z0-9_-]{20,128}'); }
+    function validGrantId(id) { return id is string && id.matches('[0-9a-f]{32}'); }
+    function validGrantCard(id) {
+      return id is string && id.matches('[a-zA-Z0-9_-]{1,60}') &&
+        !(id in ['p24','muhammad','prophet_story','ch36','ch38','ch39','ch43']) && !id.matches('ee_.*') && !id.matches('battle_.*');
+    }
+    match /admin_roles/{uid} {
+      allow get: if owner(uid) && registered();
+    }
+    match /admin_directory/{uid} {
+      allow get: if adminIssuer();
+      allow create, update: if owner(uid) && registered() && legacyActorReady(uid) &&
+        request.resource.data.keys().hasOnly(['name','hash','updatedAt']) &&
+        noEmailText(request.resource.data.name) && request.resource.data.name.size() <= 60 &&
+        request.resource.data.hash == verifiedAdminEmailKey() &&
+        request.resource.data.updatedAt == request.time;
+    }
+    match /admin_email_index/{hash} {
+      allow get: if adminIssuer();
+      allow create, update: if registered() && legacyActorReady(request.auth.uid) && hash != '' && hash == verifiedAdminEmailKey() &&
+        request.resource.data.keys().hasOnly(['uid','updatedAt']) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.updatedAt == request.time;
+    }
+    function awardLogData(id, g) {
+      return validGrantId(id) && g.keys().hasOnly(['uid','actor','kind','amount','cardId','reason','createdAt']) &&
+        validAdminUid(g.uid) && g.actor == request.auth.uid && g.uid != request.auth.uid &&
+        noEmailText(g.reason) && g.reason.size() >= 1 && g.reason.size() <= 160 &&
+        g.createdAt == request.time &&
+        exists(/databases/$(database)/documents/admin_directory/$(g.uid)) &&
+        exists(/databases/$(database)/documents/users/$(g.uid)) &&
+        ((g.kind == 'stars' && !g.keys().hasAny(['cardId']) && g.amount is int && g.amount >= 1 && g.amount <= 10000) ||
+         (g.kind == 'card' && !g.keys().hasAny(['amount']) && validGrantCard(g.cardId)));
+    }
+    function exactAwardChange(uid, old, next) {
+      let id = next.lastGrant;
+      let g = getAfter(/databases/$(database)/documents/admin_reward_log/$(id)).data;
+      let oldStars = old.get('stars',0);
+      let oldCards = old.get('cards',{});
+      return !exists(/databases/$(database)/documents/admin_reward_log/$(id)) &&
+        awardLogData(id, g) && g.uid == uid &&
+        next.keys().hasOnly(['stars','cards','lastGrant']) && next.stars is int && next.stars <= 1000000000 &&
+        next.cards is map && next.cards.size() <= 600 &&
+        ((g.kind == 'stars' && next.stars == oldStars + g.amount && next.cards == oldCards) ||
+         (g.kind == 'card' && next.stars == oldStars && !oldCards.keys().hasAny([g.cardId]) &&
+          next.cards.diff(oldCards).affectedKeys().hasOnly([g.cardId]) && next.cards.get(g.cardId,false) == true));
+    }
+    match /admin_reward_wallets/{uid} {
+      allow get: if owner(uid) || adminIssuer();
+      allow create: if adminIssuer() && exactAwardChange(uid, {}, request.resource.data);
+      allow update: if adminIssuer() && exactAwardChange(uid, resource.data, request.resource.data);
+    }
+    match /admin_reward_log/{id} {
+      allow get: if adminIssuer();
+      allow list: if adminIssuer() && request.query.limit <= 30;
+      allow create: if adminIssuer() && awardLogData(id, request.resource.data) &&
+        getAfter(/databases/$(database)/documents/admin_reward_wallets/$(request.resource.data.uid)).data.lastGrant == id;
+    }
+
+    match /reward_account_deletion_dispatch_v3/{doc}/{nested=**} { allow read, write: if false; }
+    match /reward_account_deletion_locks_v3/{id}/{nested=**} { allow read, write: if false; }
+    match /reward_account_deletions_v3/{uid}/{nested=**} { allow read, write: if false; }
+    match /reward_runtime_v3/{doc}/{nested=**} { allow read, write: if false; }
+    match /reward_runtime_accounts_v3/{uid}/{nested=**} { allow read, write: if false; }
+
+    // Candidate only: owner reads a wallet/receipts, never writes. Proofs and migration audit are server-only.
+    match /reward_wallets_v3/{uid} {
+      allow get: if owner(uid) && (pilotAccount(uid) || managed(uid));
+      allow list, create, update, delete: if false;
+      match /receipts/{receipt} {
+        allow get: if owner(uid) && (pilotAccount(uid) || managed(uid));
+        allow list: if owner(uid) && (pilotAccount(uid) || managed(uid)) && request.query.limit <= 50;
+        allow write: if false;
+      }
+      match /proofs/{proof} { allow read, write: if false; }
+    }
+    match /reward_migrations_v3/{uid} { allow read, write: if false; }
+    match /reward_migration_backups_v3/{uid}/{nested=**} { allow read, write: if false; }
+    match /reward_migration_intent_v3/{uid} { allow get: if owner(uid) && registered(); allow list, create, update, delete: if false; }
+    match /reward_migration_intent_v3/{uid}/{nested=**} { allow read, write: if false; }
+    match /reward_fasting_pins_v3/{uid}/{nested=**} { allow read, write: if false; }
+    match /reward_fresh_origins_v3/{uid}/{nested=**} { allow read, write: if false; }
+    match /reward_fresh_lineage_v3/{uid}/{nested=**} { allow read, write: if false; }
+    match /reward_gold_progress_v3/{uid}/{nested=**} { allow read, write: if false; }
+    match /reward_group_completions_v3/{code}/{nested=**} { allow read, write: if false; }
+    match /reward_group_migrations_v3/{code}/{nested=**} { allow read, write: if false; }
+
+    match /reward_secret_art_entitlements_v3/{uid}/{nested=**} { allow read, write: if false; }
+
+    // Preserve the deployed fallback elsewhere, but never let it widen private users or the leaderboard.
+    // Private illustrations, owner-scoped legacy entitlement snapshot only.
+    // Only the migrated pilot can read a new server-issued ordinary art entitlement.
+    // Every non-pilot keeps the exact legacy predicate below.
+    function pilotSecretArt(cardId) {
+      let uid = request.auth.uid;
+      let wallet = /databases/$(database)/documents/reward_wallets_v3/$(uid);
+      let delivered = /databases/$(database)/documents/reward_secret_art_entitlements_v3/$(uid)/cards/$(cardId);
+      return managed(uid) && exists(delivered) &&
+        get(delivered).data.uid == uid && get(delivered).data.cardId == cardId &&
+        exists(wallet) && get(wallet).data.get('enabled',false)==true &&
+        get(wallet).data.get('version',0)==3 && get(wallet).data.uid==uid &&
+        cardId in get(wallet).data.get('unlockedCards',[]);
+    }
+    match /kun_secret_art_v1/{cardId} {
+      allow get: if signedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        ((exists(/databases/$(database)/documents/kun_secret_art_access_v1/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/kun_secret_art_access_v1/$(request.auth.uid)).data.cards.get(cardId,false) == true) || pilotSecretArt(cardId));
+      allow list, create, update, delete: if false;
+      // Exact same protected server entitlement for the replacement visual only.
+      // No new awards, no broadened access; only fixed P24 model parts.
+      match /pearl/{part} {
+        allow get: if cardId == 'p24' &&
+          part.matches('manifest|front-[0-9]{3}|back-[0-9]{3}|model-[0-9]{3}') &&
+          signedIn() &&
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          ((exists(/databases/$(database)/documents/kun_secret_art_access_v1/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/kun_secret_art_access_v1/$(request.auth.uid)).data.cards.get('p24',false) == true) || pilotSecretArt('p24'));
+        allow list, create, update, delete: if false;
+      }
+    }
+    match /kun_secret_art_access_v1/{uid} {
+      allow delete: if owner(uid);
+      allow get, list, create, update: if false;
+    }
+
+    // Limited Gold Edition. Qualification and activation are server-owned.
+    // The existing editable users/{uid} progress is NOT evidence for issuance.
+    function goldConfig() {
+      return get(/databases/$(database)/documents/kun_limited_config_v1/first).data;
+    }
+    function goldEligible(uid) {
+      let e = get(/databases/$(database)/documents/kun_limited_eligibility_v1/$(uid)).data;
+      return goldConfig().enabled == true && goldConfig().artReady == true &&
+        e.qualified == true && e.revision == goldConfig().revision;
+    }
+    function goldenCount() {
+      return get(/databases/$(database)/documents/kun_limited_counter_v1/first).data.issued;
+    }
+    function goldenNextCount() {
+      return getAfter(/databases/$(database)/documents/kun_limited_counter_v1/first).data.issued;
+    }
+    function goldClaimShape(d) {
+      return d.keys().hasOnly(['series','serial','word','claimedAt','unpacked','engraving']) &&
+        d.series == 'first' && d.serial is int && d.serial >= 1 && d.serial <= 10 &&
+        d.word == 'اقرأ' && d.claimedAt == request.time && d.unpacked == false && d.engraving == '';
+    }
+    match /kun_limited_config_v1/{series} {
+      allow get: if registered() && series == 'first';
+      allow list, write: if false;
+    }
+    match /kun_limited_puzzle_private_v1/{uid}/{nested=**} { allow read, write: if false; }
+    match /kun_limited_verified_cards_v1/{uid} {
+      // Only a trusted reward service can certify ordinary card ownership.
+      allow read, write: if false;
+    }
+    match /kun_limited_eligibility_v1/{uid} {
+      allow get: if registered() && owner(uid);
+      allow list, write: if false;
+    }
+    match /kun_limited_counter_v1/{series} {
+      allow get: if registered() && series == 'first';
+      allow update: if registered() && series == 'first' && goldEligible(request.auth.uid) &&
+        request.resource.data.keys().hasOnly(['issued']) && resource.data.issued is int &&
+        request.resource.data.issued is int && request.resource.data.issued == resource.data.issued + 1 &&
+        request.resource.data.issued <= 10 && resource.data.issued >= 0 &&
+        !exists(/databases/$(database)/documents/kun_limited_claims_v1/$(request.auth.uid)) &&
+        goldClaimShape(getAfter(/databases/$(database)/documents/kun_limited_claims_v1/$(request.auth.uid)).data) &&
+        getAfter(/databases/$(database)/documents/kun_limited_claims_v1/$(request.auth.uid)).data.serial == request.resource.data.issued;
+      allow list, create, delete: if false;
+    }
+    match /kun_limited_claims_v1/{uid} {
+      allow get: if registered() && owner(uid);
+      allow create: if registered() && owner(uid) && goldEligible(uid) && goldClaimShape(request.resource.data) &&
+        goldenCount() >= 0 && goldenNextCount() == goldenCount() + 1 && request.resource.data.serial == goldenNextCount();
+      allow update: if registered() && owner(uid) &&
+        ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['unpacked']) &&
+          resource.data.unpacked == false && request.resource.data.unpacked == true) ||
+         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['engraving']) &&
+          resource.data.unpacked == true && resource.data.engraving == '' &&
+          request.resource.data.engraving is string && request.resource.data.engraving.size() >= 1 &&
+          request.resource.data.engraving.size() <= 24 && noEmailText(request.resource.data.engraving)));
+      allow list, delete: if false;
+    }
+    match /kun_limited_art_v1/{part} {
+      allow get: if registered() && exists(/databases/$(database)/documents/kun_limited_claims_v1/$(request.auth.uid));
+      allow list, write: if false;
+    }
+
+    // NR "Свет веры": separate, disabled-by-default series. Only verified P24 owners; no serverless billing change.
+    function nrClaimShape(d) {
+      return d.keys().hasOnly(['series','serial','claimedAt','unpacked','engraving']) &&
+        d.series == 'second' && d.serial is int && d.serial >= 1 && d.serial <= 10 &&
+        d.claimedAt is timestamp && d.unpacked is bool && d.engraving is string && d.engraving.size() <= 24;
+    }
+    // FREE NR transaction alternative: only explicit server-owned P24 evidence
+    // can start/finish the quest. The word is an app puzzle, not proof of worship.
+    function nrConfig() { return get(/databases/$(database)/documents/kun_limited_nr_config_v1/second).data; }
+    function nrEvidence(uid) {
+      let e = get(/databases/$(database)/documents/kun_limited_nr_p24_evidence_v1/$(uid)).data;
+      return e.uid == uid && e.card == 'p24' && e.verified == true &&
+        e.reviewId is string && e.reviewId.size() > 0 &&
+        (e.source in ['legacy-reviewed-p24','wallet-p24-receipt'] ||
+         (e.source == 'legacy-access-grandfathered' && e.legacyEligibilityOnly == true &&
+          e.legacySnapshotAt is int && e.legacySnapshotAt > 0 && e.reviewId.matches('p24-legacy-access-grandfather-v1:[a-f0-9]{64}')));
+    }
+    function nrOpen(uid) {
+      let c = nrConfig();
+      return registered() && owner(uid) && c.enabled == true && c.artReady == true &&
+        c.revision is int && c.revision >= 1 && nrEvidence(uid);
+    }
+    function nrQuestShape(q,uid) {
+      return q.keys().hasOnly(['uid','series','revision','challenge','stage','word','createdAt']) &&
+        q.uid == uid && q.series == 'second' && q.revision == nrConfig().revision &&
+        q.challenge is string && q.challenge.matches('[a-f0-9]{32}') &&
+        q.stage is int && q.stage >= 0 && q.stage <= 3 && q.createdAt is timestamp &&
+        (q.stage == 3 ? q.word == 'НУР' : q.word == '');
+    }
+    function nrReady(uid) {
+      let q = get(/databases/$(database)/documents/kun_limited_nr_medallion_v1/$(uid)).data;
+      return nrOpen(uid) && nrQuestShape(q,uid) && q.stage == 3;
+    }
+    function nrCount() { return get(/databases/$(database)/documents/kun_limited_nr_counter_v1/second).data.issued; }
+    function nrNextCount() { return getAfter(/databases/$(database)/documents/kun_limited_nr_counter_v1/second).data.issued; }
+    function nrNewClaim(d) { return nrClaimShape(d) && d.claimedAt == request.time && d.unpacked == false && d.engraving == ''; }
+    match /kun_limited_nr_config_v1/{series} {
+      allow get: if registered() && series == 'second';
+      allow list, write: if false;
+    }
+    match /kun_limited_nr_eligibility_v1/{uid} { allow read, write: if false; }
+    match /kun_limited_nr_p24_evidence_v1/{uid} { allow read, write: if false; }
+    match /kun_limited_nr_medallion_v1/{uid} {
+      allow get: if registered() && owner(uid);
+      allow create: if nrOpen(uid) && nrCount() >= 0 && nrCount() < 10 &&
+        nrQuestShape(request.resource.data,uid) && request.resource.data.stage == 0 && request.resource.data.createdAt == request.time;
+      allow update: if nrOpen(uid) && nrQuestShape(resource.data,uid) && nrQuestShape(request.resource.data,uid) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stage','word']) && request.resource.data.stage == resource.data.stage + 1;
+      allow list, delete: if false;
+    }
+    match /kun_limited_nr_counter_v1/{series} {
+      allow get: if registered() && series == 'second';
+      // Only trusted server allocation can advance the counter.
+      allow list, create, update, delete: if false;
+    }
+    match /kun_limited_nr_claims_v1/{uid} {
+      allow get: if registered() && owner(uid);
+      // Never permit direct client serial creation.
+      allow create: if false;
+      allow update: if registered() && owner(uid) && nrClaimShape(resource.data) && nrClaimShape(request.resource.data) &&
+        ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['unpacked']) &&
+          resource.data.unpacked == false && request.resource.data.unpacked == true) ||
+         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['engraving']) &&
+          resource.data.unpacked == true && resource.data.engraving == '' &&
+          request.resource.data.engraving.size() >= 1 && noEmailText(request.resource.data.engraving)));
+      allow list, create, delete: if false;
+    }
+    match /kun_limited_nr_art_v1/{part} {
+      allow get: if registered() &&
+        exists(/databases/$(database)/documents/kun_limited_nr_claims_v1/$(request.auth.uid)) &&
+        nrClaimShape(get(/databases/$(database)/documents/kun_limited_nr_claims_v1/$(request.auth.uid)).data);
+      allow list, write: if false;
+    }
+
+    match /{collection}/{record}/{nested=**} {
+      allow read, write: if !(collection in ['users','leaderboard','khatm_rooms','khatm_groups','admin_roles','admin_directory','admin_email_index','admin_reward_wallets','admin_reward_log','kun_secret_art_v1','kun_secret_art_access_v1','kun_limited_config_v1','kun_limited_eligibility_v1','kun_limited_verified_cards_v1','kun_limited_puzzle_private_v1','kun_limited_counter_v1','kun_limited_claims_v1','kun_limited_art_v1','kun_limited_nr_config_v1','kun_limited_nr_eligibility_v1','kun_limited_nr_medallion_v1','kun_limited_nr_p24_evidence_v1','kun_limited_nr_counter_v1','kun_limited_nr_claims_v1','kun_limited_nr_art_v1','reward_account_deletion_dispatch_v3','reward_account_deletion_locks_v3','reward_account_deletions_v3','reward_fasting_pins_v3','reward_fresh_lineage_v3','reward_fresh_origins_v3','reward_gold_progress_v3','reward_group_completions_v3','reward_group_migrations_v3','reward_migrations_v3','reward_migration_backups_v3','reward_migration_intent_v3','reward_runtime_accounts_v3','reward_runtime_v3','reward_secret_art_entitlements_v3','reward_wallets_v3']) &&
+        signedIn() && request.auth.uid == resource.data.uid;
+    }
+  }
+}
