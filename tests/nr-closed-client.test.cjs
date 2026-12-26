@@ -1,5 +1,6 @@
 'use strict';
 const {test}=require('node:test'),a=require('node:assert/strict'),{create}=require('../js/modules/nr-firestore-client.js');
+global.kunNrClaimsAllowed=()=>true;
 test('official client sends only challenge with Firebase ID token, verifies server receipt and never falls back to direct serial writes',async()=>{
  const auth={currentUser:{uid:'fixture-user-prod',isAnonymous:false,getIdToken:async()=> 'firebase-fixture-token'}},location={origin:'https://mgmdov.github.io',pathname:'/Kunmusliman/'};
  const map=new Map([['config/second',{enabled:true,artReady:true,revision:1}]]),writes=[];const snap=k=>({exists:()=>map.has(k),data:()=>map.get(k)});

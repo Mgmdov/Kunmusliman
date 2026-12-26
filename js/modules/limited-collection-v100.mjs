@@ -4,6 +4,7 @@ let state={uid:null,config:null,eligible:false,claim:null,nrClaim:null,nrConfig:
 const d=document,root=window;
 const managedMode=()=>root.kunManagedPrivateReadMode?.();
 const claimAllowed=()=>!managedMode()||root.kunManagedLimitedClaimsEnabled?.()===true;
+const nrAllowed=()=>root.kunNrClaimsAllowed?.()===true;
 const registered=()=>{const u=root._auth?.currentUser;return !root.kunDeletingAccount&&u&&!u.isAnonymous&&root._currentUser?.uid===u.uid&&((root.__kunEntryReady&&root.__kunEntryUid===u.uid)||['fixture','production'].includes(managedMode()))?u:null};
 const alive=(uid,g)=>registered()?.uid===uid&&state.uid===uid&&gen===g;
 const owned=id=>{try{return typeof collectionOwnedCardIds==='function'&&collectionOwnedCardIds().has(id)}catch(_){return false}};
@@ -58,9 +59,9 @@ function renderSeriesCabinet(grid){
   }else if(item.kind==='gold'&&current&&enabled()&&state.signs.size===4){
    article.append(make('p','kl-series-status','Найдены все четыре знака'),b('Собери слово',puzzle));
   }else{
-   article.append(make('p','kl-series-status',item.kind==='nur'?(current&&claimAllowed()&&state.nrConfig?.enabled===true&&state.nrConfig?.artReady===true?(state.nrIssued===10?'Все экземпляры получены':'Экземпляр пока не получен'):'Получение пока закрыто'):'Экземпляр пока не получен'));
+   article.append(make('p','kl-series-status',item.kind==='nur'?(current&&nrAllowed()&&state.nrConfig?.enabled===true&&state.nrConfig?.artReady===true?(state.nrIssued===10?'Все экземпляры получены':'Экземпляр пока не получен'):'Получение пока закрыто'):'Получение пока закрыто'));
   }
-  if(item.kind==='nur'&&current&&claimAllowed()&&state.nrConfig?.enabled===true&&state.nrConfig?.artReady===true&&state.nrIssued!==null)article.append(make('small','kl-series-edition','Выдано '+state.nrIssued+' из 10'));
+  if(item.kind==='nur'&&current&&nrAllowed()&&state.nrConfig?.enabled===true&&state.nrConfig?.artReady===true&&state.nrIssued!==null)article.append(make('small','kl-series-edition','Выдано '+state.nrIssued+' из 10'));
   shelf.append(article);
  }
  grid.replaceChildren(heading,shelf,make('p','kl-cabinet-note','Личная карточка, номер и гравировка доступны только после подтверждённого получения.'));

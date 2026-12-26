@@ -402,19 +402,12 @@ service cloud.firestore {
     }
     match /kun_limited_counter_v1/{series} {
       allow get: if registered() && series == 'first';
-      allow update: if registered() && series == 'first' && goldEligible(request.auth.uid) &&
-        request.resource.data.keys().hasOnly(['issued']) && resource.data.issued is int &&
-        request.resource.data.issued is int && request.resource.data.issued == resource.data.issued + 1 &&
-        request.resource.data.issued <= 10 && resource.data.issued >= 0 &&
-        !exists(/databases/$(database)/documents/kun_limited_claims_v1/$(request.auth.uid)) &&
-        goldClaimShape(getAfter(/databases/$(database)/documents/kun_limited_claims_v1/$(request.auth.uid)).data) &&
-        getAfter(/databases/$(database)/documents/kun_limited_claims_v1/$(request.auth.uid)).data.serial == request.resource.data.issued;
-      allow list, create, delete: if false;
+      // Allocation and the private serial record must be one trusted server transaction.
+      allow list, create, update, delete: if false;
     }
     match /kun_limited_claims_v1/{uid} {
       allow get: if registered() && owner(uid);
-      allow create: if registered() && owner(uid) && goldEligible(uid) && goldClaimShape(request.resource.data) &&
-        goldenCount() >= 0 && goldenNextCount() == goldenCount() + 1 && request.resource.data.serial == goldenNextCount();
+      allow create: if false;
       allow update: if registered() && owner(uid) &&
         ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['unpacked']) &&
           resource.data.unpacked == false && request.resource.data.unpacked == true) ||
@@ -424,6 +417,7 @@ service cloud.firestore {
           request.resource.data.engraving.size() <= 24 && noEmailText(request.resource.data.engraving)));
       allow list, delete: if false;
     }
+    match /kun_limited_serial_private_v1/{serial}/{nested=**} { allow read, write: if false; }
     match /kun_limited_art_v1/{part} {
       allow get: if registered() && exists(/databases/$(database)/documents/kun_limited_claims_v1/$(request.auth.uid));
       allow list, write: if false;
@@ -441,15 +435,37 @@ service cloud.firestore {
     function nrEvidence(uid) {
       let e = get(/databases/$(database)/documents/kun_limited_nr_p24_evidence_v1/$(uid)).data;
       return e.uid == uid && e.card == 'p24' && e.verified == true &&
-        e.reviewId is string && e.reviewId.size() > 0 &&
-        (e.source in ['legacy-reviewed-p24','wallet-p24-receipt'] ||
+        e.reviewId is string && e.reviewId.size() > 0 && e.reviewId.size() <= 180 &&
+        ((e.source in ['legacy-reviewed-p24','wallet-p24-receipt'] && nrManagedP24(uid)) ||
          (e.source == 'legacy-access-grandfathered' && e.legacyEligibilityOnly == true &&
-          e.legacySnapshotAt is int && e.legacySnapshotAt > 0 && e.reviewId.matches('p24-legacy-access-grandfather-v1:[a-f0-9]{64}')));
+          e.legacySnapshotAt is int && e.legacySnapshotAt > 0 && e.reviewId.matches('p24-legacy-access-grandfather-v1:[a-f0-9]{64}') &&
+          nrGrandfatheredP24(uid)));
+    }
+    function nrManagedP24(uid) {
+      let w = get(/databases/$(database)/documents/reward_wallets_v3/$(uid)).data;
+      let a = get(/databases/$(database)/documents/reward_runtime_accounts_v3/$(uid)).data;
+      return w.uid == uid && w.version == 3 && w.enabled == true &&
+        'p24' in w.unlockedCards && a.uid == uid && a.approved == true && a.revision == 1;
+    }
+    function nrGrandfatheredP24(uid) {
+      let p = get(/databases/$(database)/documents/users/$(uid)).data;
+      let a = get(/databases/$(database)/documents/kun_secret_art_access_v1/$(uid)).data;
+      // Quest only: the server claim additionally checks actual wallet and orphan
+      // approval state. Keep below Firestore's 10 access-call rules limit.
+      return a.cards.get('p24',false) == true && (p.get('walletVersion',0) != 3 || nrManagedP24(uid));
     }
     function nrOpen(uid) {
       let c = nrConfig();
-      return registered() && owner(uid) && c.enabled == true && c.artReady == true &&
-        c.revision is int && c.revision >= 1 && nrEvidence(uid);
+      let r = get(/databases/$(database)/documents/reward_runtime_v3/wallet-production).data;
+      let g = goldConfig();
+      return registered() && request.auth.token.email_verified == true && owner(uid) &&
+        !exists(/databases/$(database)/documents/reward_account_deletion_locks_v3/$(hashing.sha256(uid).toHexString().lower())) &&
+        r.enabled == true && r.revision == 1 && r.get('limitedRelease',{}).get('enabled',false) == false &&
+        r.nrRelease.enabled == true && r.nrRelease.mode == 'nr-only-v1' && r.nrRelease.revision == 1 &&
+        r.nrRelease.reviewId.matches('review-[A-Za-z0-9_-]{1,60}') &&
+        g.enabled == false && g.revision == 2 &&
+        g.catalogDigest == 'd4ecc0d68194abd8ee5f662c1fb24b6a3d836e19b5efc07624bd56cd88e8b05a' &&
+        c.enabled == true && c.artReady == true && c.revision == r.nrRelease.revision && nrEvidence(uid);
     }
     function nrQuestShape(q,uid) {
       return q.keys().hasOnly(['uid','series','revision','challenge','stage','word','createdAt']) &&
@@ -496,6 +512,7 @@ service cloud.firestore {
           request.resource.data.engraving.size() >= 1 && noEmailText(request.resource.data.engraving)));
       allow list, create, delete: if false;
     }
+    match /kun_limited_nr_serial_private_v1/{serial}/{nested=**} { allow read, write: if false; }
     match /kun_limited_nr_art_v1/{part} {
       allow get: if registered() &&
         exists(/databases/$(database)/documents/kun_limited_nr_claims_v1/$(request.auth.uid)) &&
@@ -504,7 +521,7 @@ service cloud.firestore {
     }
 
     match /{collection}/{record}/{nested=**} {
-      allow read, write: if !(collection in ['users','leaderboard','khatm_rooms','khatm_groups','admin_roles','admin_directory','admin_email_index','admin_reward_wallets','admin_reward_log','kun_secret_art_v1','kun_secret_art_access_v1','kun_limited_config_v1','kun_limited_eligibility_v1','kun_limited_verified_cards_v1','kun_limited_puzzle_private_v1','kun_limited_counter_v1','kun_limited_claims_v1','kun_limited_art_v1','kun_limited_nr_config_v1','kun_limited_nr_eligibility_v1','kun_limited_nr_medallion_v1','kun_limited_nr_p24_evidence_v1','kun_limited_nr_counter_v1','kun_limited_nr_claims_v1','kun_limited_nr_art_v1','reward_account_deletion_dispatch_v3','reward_account_deletion_locks_v3','reward_account_deletions_v3','reward_fasting_pins_v3','reward_fresh_lineage_v3','reward_fresh_origins_v3','reward_gold_progress_v3','reward_group_completions_v3','reward_group_migrations_v3','reward_migrations_v3','reward_migration_backups_v3','reward_migration_intent_v3','reward_runtime_accounts_v3','reward_runtime_v3','reward_secret_art_entitlements_v3','reward_wallets_v3']) &&
+      allow read, write: if !(collection in ['users','leaderboard','khatm_rooms','khatm_groups','admin_roles','admin_directory','admin_email_index','admin_reward_wallets','admin_reward_log','kun_secret_art_v1','kun_secret_art_access_v1','kun_limited_config_v1','kun_limited_eligibility_v1','kun_limited_verified_cards_v1','kun_limited_puzzle_private_v1','kun_limited_counter_v1','kun_limited_claims_v1','kun_limited_serial_private_v1','kun_limited_art_v1','kun_limited_nr_config_v1','kun_limited_nr_eligibility_v1','kun_limited_nr_medallion_v1','kun_limited_nr_p24_evidence_v1','kun_limited_nr_counter_v1','kun_limited_nr_claims_v1','kun_limited_nr_serial_private_v1','kun_limited_nr_art_v1','reward_account_deletion_dispatch_v3','reward_account_deletion_locks_v3','reward_account_deletions_v3','reward_fasting_pins_v3','reward_fresh_lineage_v3','reward_fresh_origins_v3','reward_gold_progress_v3','reward_group_completions_v3','reward_group_migrations_v3','reward_migrations_v3','reward_migration_backups_v3','reward_migration_intent_v3','reward_runtime_accounts_v3','reward_runtime_v3','reward_secret_art_entitlements_v3','reward_wallets_v3']) &&
         signedIn() && request.auth.uid == resource.data.uid;
     }
   }

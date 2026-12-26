@@ -239,7 +239,7 @@ test('P24 pearl model is the existing server-owned private entitlement only; no 
  await assertFails(getDoc(doc(own,a+'/manifest')));
 });
 
-test('limited series: ten atomic unique serials, certified registered owners only, immutable engraving and private artwork', async()=>{
+test('limited series: client allocation denied even for qualified owners, trusted receipts and private serials immutable', async()=>{
   const col='kun_limited_claims_v1', counter='kun_limited_counter_v1/first', config='kun_limited_config_v1/first', elig='kun_limited_eligibility_v1/', art='kun_limited_art_v1/test-piece';
   const uid=i=>'limited-fixture-'+i;
   const client=i=>env.authenticatedContext(uid(i),{firebase:{sign_in_provider:'password'}}).firestore();
@@ -263,15 +263,19 @@ test('limited series: ten atomic unique serials, certified registered owners onl
   await assertFails(setDoc(get(a,1),claim(1)));await assertFails(setDoc(doc(a,counter),{issued:1}));
   const bad=writeBatch(a);bad.set(get(a,1),claim(1,'رأاق'));bad.update(doc(a,counter),{issued:1});await assertFails(bad.commit());
   const skip=writeBatch(a);skip.set(get(a,1),claim(2));skip.update(doc(a,counter),{issued:2});await assertFails(skip.commit());
-  for(let i=1;i<=8;i++)assert.equal(await issue(client(i),i),i);
-  const {claimLimited}=await import('./js/modules/limited-series-v100.mjs');
-  const compat=(db)=>({collection:c=>({doc:id=>({ref:doc(db,c+'/'+id),get:async()=>{const x=await getDoc(doc(db,c+'/'+id));return {exists:x.exists(),data:()=>x.data()}}})}),runTransaction:fn=>runTransaction(db,tx=>fn({get:async k=>{const s=await tx.get(k.ref);return {exists:s.exists(),data:()=>s.data()}},set:(k,v)=>tx.set(k.ref,v),update:(k,v)=>tx.update(k.ref,v)}))});
-  const realClaim=i=>claimLimited({db:compat(client(i)),uid:uid(i),word:'اقرأ',timestamp:serverTimestamp,alive:()=>true});
-  const concurrent=await Promise.allSettled([realClaim(9),realClaim(10),realClaim(11)]);
-  const accepted=concurrent.filter(x=>x.status==='fulfilled').map(x=>x.value.serial).sort((a,b)=>a-b);assert.deepEqual(accepted,[9,10]);
-  assert.equal(concurrent.filter(x=>x.status==='rejected').length,1);
-  const loser=concurrent.findIndex(x=>x.status==='rejected')+9;
-  assert.equal(await issue(a,1),1);await assertFails(issue(client(loser),loser));
+  // The trusted allocator (separately exercised with real concurrent server
+  // transactions) is now the only writer of both records plus the counter.
+  for(let i=1;i<=11;i++)await assertFails(issue(client(i),i));
+  assert.equal((await getDoc(doc(a,counter))).data().issued,0);
+  await env.withSecurityRulesDisabled(async c=>{
+    const d=c.firestore();await setDoc(doc(d,counter),{issued:1});await setDoc(get(d,1),claim(1));
+    await setDoc(doc(d,'kun_limited_serial_private_v1/01'),{uid:uid(1),series:'first',serial:1,configRevision:1});
+    await setDoc(doc(d,'kun_limited_nr_serial_private_v1/01'),{uid:uid(1),series:'second',serial:1,configRevision:1});
+  });
+  for(const name of ['kun_limited_serial_private_v1','kun_limited_nr_serial_private_v1']){
+    const x=doc(a,name+'/01');await assertFails(getDoc(x));await assertFails(setDoc(x,{serial:2},{merge:true}));await assertFails(deleteDoc(x));
+  }
+  assert.equal(await issue(a,1),1);await assertFails(issue(client(2),2));
   await assertFails(getDoc(get(b,1)));await assertFails(getDocs(collection(a,col)));
   await assertSucceeds(getDoc(doc(a,art)));await assertFails(getDocs(collection(a,'kun_limited_art_v1')));
   await assertFails(setDoc(get(a,1),{engraving:'Ислам'},{merge:true}));
