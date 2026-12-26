@@ -124,7 +124,12 @@ const HADITHS_FULL = [
     {arabic:"لَا تَحْقِرَنَّ مِنَ الْمَعْرُوفِ شَيْئًا",text:"Не пренебрегай ничем из одобряемого, даже если это просто приветствие брата с радостным лицом",source:"Муслим, 2626"}
 ];
 
-let currentAzkarList = MORNING_AZKAR_FULL, arabicLarge = false, ruHidden = false;
+function azkarDisplayPref(key){try{return localStorage.getItem('kun.azkar.'+key)!=='false';}catch{return true;}}
+function azkarSaveDisplayPref(key,show){try{localStorage.setItem('kun.azkar.'+key,String(show));}catch{}}
+let currentAzkarList = MORNING_AZKAR_FULL, arabicLarge = false, ruHidden = !azkarDisplayPref('showTranslit'), translationHidden = !azkarDisplayPref('showTranslation');
+function azkarTextMarkup(a,esc){
+    return (!translationHidden?'<p class="az95-translation">'+esc(a.translation)+'</p>':'')+(!ruHidden?'<p class="az95-translit"><b>ТРАНСКРИПЦИЯ</b>'+esc(a.translit)+'</p>':'');
+}
 
 function checkAndResetAzkarDate() {
     const t = window.kunLocalDay();
@@ -242,7 +247,7 @@ function azkarMountChrome(){
     if(settings){settings.classList.add('az97-settings');secondary.append(settings);}
     const links=document.createElement('div');links.className='az97-secondary-tabs';
     for(const t of [...tabs.querySelectorAll('.azkar-tab')])if(!['morning','evening'].includes(t.dataset.tab))links.append(t);
-    secondary.append(links);content.after(secondary);
+    secondary.append(links);segment.after(secondary);
     for(const key of ['morning','evening']){const t=tabs.querySelector('[data-tab="'+key+'"]');if(t)t.setAttribute('aria-label',key==='morning'?'Утренние азкары':'Вечерние азкары');}
 }
 function azkarAlignReadingStart(){
@@ -296,9 +301,10 @@ function renderAzkar() {
     azkarRendering=true;
     try {
         azkarMountChrome();
-        const arabicToggle=document.getElementById('toggleArabicSize'),translitToggle=document.getElementById('toggleRuTranslit');
+        const arabicToggle=document.getElementById('toggleArabicSize'),translitToggle=document.getElementById('toggleRuTranslit'),translationToggle=document.getElementById('toggleRuTranslation');
         if(arabicToggle){arabicToggle.setAttribute('aria-pressed',String(arabicLarge));arabicToggle.textContent=arabicLarge?'Размер: крупный':'Размер: обычный';}
         if(translitToggle){translitToggle.setAttribute('aria-pressed',String(!ruHidden));translitToggle.textContent=ruHidden?'Транскрипция: нет':'Транскрипция: да';}
+        if(translationToggle){translationToggle.setAttribute('aria-pressed',String(!translationHidden));translationToggle.textContent=translationHidden?'Перевод: нет':'Перевод: да';}
         azkarLoadPartial();checkAndResetAzkarDate();
         azkarCancel();azkarResize?.disconnect();azkarApi?.destroy();azkarApi=null;
         const time=azkarListKey(),list=currentAzkarList,owner=azkarOwner(),date=window.kunLocalDay();
@@ -309,8 +315,8 @@ function renderAzkar() {
             if(tab)for(const n of tab.childNodes)if(n.nodeType===3&&/\(\d+\)/.test(n.textContent)){const value=n.textContent.replace(/\(\d+\)/,'('+items.length+')');if(value!==n.textContent)n.textContent=value;}
         }
         const esc=(val)=>String(val??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-        const slides=list.map((a,i)=>'<div class="az95-slide" data-index="'+i+'" role="group" aria-label="'+(i+1)+' из '+list.length+'"><article class="az95-card"><div class="az95-heading"><h3>'+esc(a.name)+'</h3><span class="az95-repeats">'+esc(a.rec)+'</span></div><div class="az95-divider">✦</div><div class="az95-arabic'+(arabicLarge?' large':'')+'" lang="ar" dir="rtl">'+esc(a.arabic)+'</div><p class="az95-translation">'+esc(a.translation)+'</p>'+(!ruHidden?'<p class="az95-translit"><b>ТРАНСКРИПЦИЯ</b>'+esc(a.translit)+'</p>':'')+'<p class="az95-source"><b>ИСТОЧНИК · </b>'+esc(a.source)+'</p></article></div>').join('');
-        c.innerHTML='<section class="az95-shell"><div class="az97-toolbar"><div class="az95-overview"><div><small>ПРОЧИТАНО</small><b class="az95-progress-label"></b></div><progress max="'+list.length+'" value="0" aria-label="Прочитано азкаров"></progress></div><label class="az95-picker-label"><span>Список</span><span aria-hidden="true">▾</span><select class="az95-picker" aria-label="Выбрать азкар">'+list.map((a,i)=>'<option value="'+i+'">'+(i+1)+'. '+esc(a.name)+'</option>').join('')+'</select></label><button type="button" class="az97-more-button" data-az95-command="more" aria-label="Настройки и справка">•••</button></div><div class="az95-viewport"><div class="az95-slides">'+slides+'</div></div><div class="az95-counter"><button type="button" class="az97-arrow" data-az95-command="prev" aria-label="Предыдущий азкар">‹</button><div class="az97-count-details"><b class="az95-active-name"></b><small class="az95-slide-index"></small><div><strong class="az95-count">0</strong><span class="az95-goal"></span></div><div class="az95-track"><i class="az95-fill"></i></div></div><button type="button" class="az95-count-button" data-az95-command="repeat">Прочитал +1</button><button type="button" class="az97-arrow" data-az95-command="next" aria-label="Следующий азкар">›</button></div><div class="az95-actions"><button type="button" data-az95-command="all">Все повторы прочитаны</button><label class="az95-toggle">Автопереход <input type="checkbox" class="az95-auto" '+(azkarAuto?'checked':'')+'></label></div><span class="az95-status" role="status" aria-live="polite"></span></section>';
+        const slides=list.map((a,i)=>'<div class="az95-slide" data-index="'+i+'" role="group" aria-label="'+(i+1)+' из '+list.length+'"><article class="az95-card"><div class="az95-heading"><h3>'+esc(a.name)+'</h3><span class="az95-repeats">'+esc(a.rec)+'</span></div><div class="az95-divider">✦</div><div class="az95-arabic'+(arabicLarge?' large':'')+'" lang="ar" dir="rtl">'+esc(a.arabic)+'</div>'+azkarTextMarkup(a,esc)+'<p class="az95-source"><b>ИСТОЧНИК · </b>'+esc(a.source)+'</p></article></div>').join('');
+        c.innerHTML='<section class="az95-shell"><div class="az97-toolbar"><div class="az95-overview"><div><small>ПРОЧИТАНО</small><b class="az95-progress-label"></b></div><progress max="'+list.length+'" value="0" aria-label="Прочитано азкаров"></progress></div><label class="az95-picker-label"><span>Список</span><span aria-hidden="true">▾</span><select class="az95-picker" aria-label="Выбрать азкар">'+list.map((a,i)=>'<option value="'+i+'">'+(i+1)+'. '+esc(a.name)+'</option>').join('')+'</select></label></div><div class="az95-viewport"><div class="az95-slides">'+slides+'</div></div><div class="az97-fixed-dock"><div class="az95-counter"><button type="button" class="az97-arrow" data-az95-command="prev" aria-label="Предыдущий азкар">‹</button><div class="az97-count-details"><b class="az95-active-name"></b><small class="az95-slide-index"></small><div><strong class="az95-count">0</strong><span class="az95-goal"></span></div><div class="az95-track"><i class="az95-fill"></i></div></div><button type="button" class="az95-count-button" data-az95-command="repeat">Прочитал +1</button><button type="button" class="az97-arrow" data-az95-command="next" aria-label="Следующий азкар">›</button></div><div class="az95-actions"><button type="button" data-az95-command="all">Все повторы прочитаны</button><label class="az95-toggle">Автопереход <input type="checkbox" class="az95-auto" '+(azkarAuto?'checked':'')+'></label></div></div><span class="az95-status" role="status" aria-live="polite"></span></section>';
         const viewport=c.querySelector('.az95-viewport');
         if(typeof window.EmblaCarousel==='function'){
             azkarApi=window.EmblaCarousel(viewport,{align:'start',loop:false,containScroll:'trimSnaps',slidesToScroll:1,dragFree:false,duration:28,startIndex:azkarIndex,breakpoints:{'(prefers-reduced-motion: reduce)':{duration:0}}});
@@ -327,7 +333,7 @@ function renderAzkar() {
 }
 document.getElementById('azkarContent')?.addEventListener('click',event=>{
     const button=event.target.closest?.('[data-az95-command]');if(!button||button.disabled||!azkarScope)return;
-    const cmd=button.dataset.az95Command;if(cmd==='more'){const more=document.getElementById('az97-more');if(more){more.open=true;more.scrollIntoView?.({block:'start',behavior:'smooth'});}return;}if(cmd==='prev'||cmd==='next'){azkarGo(azkarIndex+(cmd==='prev'?-1:1));return;}
+    const cmd=button.dataset.az95Command;if(cmd==='prev'||cmd==='next'){azkarGo(azkarIndex+(cmd==='prev'?-1:1));return;}
     if(cmd!=='repeat'&&cmd!=='all')return;
     if(!azkarVisible()||azkarScope.owner!==azkarOwner()||azkarScope.date!==window.kunLocalDay()){renderAzkar();return;}
     if(cmd==='all'&&!window.confirm('Подтвердите, что вы прочитали все '+azkarTarget(currentAzkarList[azkarIndex])+' повторений этого азкара.'))return;
@@ -374,7 +380,8 @@ document.querySelectorAll('.azkar-tab').forEach(tab => {
 });
 
 document.getElementById('toggleArabicSize')?.addEventListener('click', () => { arabicLarge = !arabicLarge; renderAzkar(); });
-document.getElementById('toggleRuTranslit')?.addEventListener('click', () => { ruHidden = !ruHidden; renderAzkar(); });
+document.getElementById('toggleRuTranslation')?.addEventListener('click', () => { translationHidden = !translationHidden; azkarSaveDisplayPref('showTranslation',!translationHidden); renderAzkar(); });
+document.getElementById('toggleRuTranslit')?.addEventListener('click', () => { ruHidden = !ruHidden; azkarSaveDisplayPref('showTranslit',!ruHidden); renderAzkar(); });
 document.getElementById('refreshHadithBtn')?.addEventListener('click', fetchRandomHadith);
 
 setTimeout(() => { checkAndResetAzkarDate(); renderAzkar(); window.checkDailyTasks?.(); }, 300);

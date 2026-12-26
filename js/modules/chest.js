@@ -114,7 +114,7 @@ function showChestSelector() {
   `;
 
   document.body.appendChild(overlay);
-  window.kunChestViewerSelector?.(overlay);
+  window.kunChestViewerPreload?.();
   const segment=overlay.querySelector?.('.chest-selector-segment');
   segment?.addEventListener('keydown',e=>{
     if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
