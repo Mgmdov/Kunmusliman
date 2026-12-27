@@ -22,6 +22,9 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
+import android.webkit.WebResourceResponse;
+import android.webkit.ServiceWorkerController;
+import android.webkit.ServiceWorkerClient;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
@@ -39,7 +42,7 @@ import org.json.JSONObject;
 public final class MainActivity extends Activity {
     private static final String HOME="https://mgmdov.github.io/Kunmusliman/";
     private static final int GEO=12,NOTIFY=13;
-    private WebView web;private FrameLayout root;private View overlay;private SharedPreferences prefs;private PrayerSchedule schedule;private JSONArray pages;private int page=1;private boolean offline=false,failed=false;
+    private BundledSite bundledSite; private WebView web;private FrameLayout root;private View overlay;private SharedPreferences prefs;private PrayerSchedule schedule;private JSONArray pages;private int page=1;private boolean offline=false,failed=false;
     private GeolocationPermissions.Callback geoCallback;private String geoOrigin;private long lastHaptic=0;
     private static final int BG=0xff0a100b,GOLD=0xffd5ba79,WHITE=0xfff9f6ec;
     static boolean own(Uri u){return u!=null&&"https".equals(u.getScheme())&&"mgmdov.github.io".equals(u.getHost())&&(u.getPort()==-1||u.getPort()==443)&&u.getPath()!=null&&u.getPath().startsWith("/Kunmusliman/");}
@@ -47,10 +50,13 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state){super.onCreate(state);prefs=getSharedPreferences("kun",MODE_PRIVATE);try{schedule=PrayerSchedule.parse(new JSONObject(prefs.getString("schedule","{}")),System.currentTimeMillis());}catch(Exception ignored){}
         root=new FrameLayout(this);root.setBackgroundColor(BG);setContentView(root);
         root.setOnApplyWindowInsetsListener((v,insets)->{if(Build.VERSION.SDK_INT>=30){android.graphics.Insets a=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());android.graphics.Insets ime=insets.getInsets(WindowInsets.Type.ime());v.setPadding(a.left,a.top,a.right,Math.max(a.bottom,ime.bottom));}else v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets;});root.requestApplyInsets();
-        web=new WebView(this);web.setBackgroundColor(BG);root.addView(web,new FrameLayout.LayoutParams(-1,-1));WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setMediaPlaybackRequiresUserGesture(true);s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);s.setGeolocationEnabled(true);CookieManager.getInstance().setAcceptCookie(true);CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
+        bundledSite=new BundledSite(getAssets());
+        ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient(){@Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest r){return bundledSite.intercept(r);}});
+        web=new WebView(this);web.setBackgroundColor(BG);root.addView(web,new FrameLayout.LayoutParams(-1,-1));WebSettings s=web.getSettings();s.setCacheMode(WebSettings.LOAD_NO_CACHE);s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setMediaPlaybackRequiresUserGesture(true);s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);s.setGeolocationEnabled(true);CookieManager.getInstance().setAcceptCookie(true);CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER))WebViewCompat.addWebMessageListener(web,"kunAndroid",Collections.singleton("https://mgmdov.github.io"),(v,msg,origin,main,reply)->{if(!main||!"https".equals(origin.getScheme())||!"mgmdov.github.io".equals(origin.getHost())||!own(Uri.parse(v.getUrl()==null?"":v.getUrl())))return;try{String value=msg.getData();if(value==null||value.length()>8192)return;JSONObject obj=new JSONObject(value);switch(obj.getString("kind")){
             case "tools":showTools();break;case "google":showGoogle();break;case "haptic":long now=System.currentTimeMillis();if(now-lastHaptic>60){web.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);lastHaptic=now;}break;case "prayer":receive(obj.getJSONObject("snapshot"));break;default:break;}}catch(Exception ignored){}});
         web.setWebViewClient(new WebViewClient(){
+            @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){return bundledSite.intercept(r);}
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){if(!r.isForMainFrame())return false;Uri u=r.getUrl();if(own(u))return false;if(r.hasGesture()&&"https".equals(u.getScheme()))external(u);return true;}
             @Override public void onPageFinished(WebView w,String url){if(own(Uri.parse(url))){if(!failed&&!offline)hideOverlay();try{w.evaluateJavascript(asset("bridge.js"),null);}catch(Exception ignored){}}}
             @Override public void onReceivedError(WebView w,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame())showFailure();}
