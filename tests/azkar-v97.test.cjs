@@ -10,7 +10,8 @@ test('azkar solar state is based on actual selected pack and SunCalc phase; miss
  assert.equal(getAzkarSolarState(noon,null,'evening'),'evening-fallback');
 });
 test('reading-first layout renders actual Arabic before compact repeat dock and secondary controls',()=>{
- const source=fs.readFileSync('js/modules/azkar.js','utf8'),template=source.slice(source.indexOf("c.innerHTML='<section"),source.indexOf("const viewport=c.querySelector",source.indexOf("c.innerHTML='<section")));
- assert.ok(template.indexOf('az95-viewport')<template.indexOf('az95-counter'));
+ const source=fs.readFileSync('js/modules/azkar.js','utf8'),template=source.slice(source.indexOf('const slides=list.map'),source.indexOf("c.innerHTML='<section"));
+ assert.ok(template.indexOf('az95-arabic')>=0&&template.indexOf('az95-arabic')<template.indexOf('azkarControls(i,list.length)'));
+ assert.match(source,/function azkarControls\(i,total\)/);
  assert.ok(source.includes('segment.after(secondary)'));assert.ok(source.includes('azkarRecordRepeat(scope.time,idx,scope.owner,scope.date'));
 });

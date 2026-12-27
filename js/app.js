@@ -618,6 +618,9 @@ const TOTAL_PAGES = 604;
             return;
         }
         hideWalletGate();
+        // Auth observers may reopen the entry gate before signup records its choice.
+        // Only a completed scoped entry may dismiss it; signed-out state still uses the gate.
+        if ((currentUser || offlineGuest) && localStorage.getItem(ENTRY_CHOICE_KEY)) hideEntryGate();
         if (window.__kunEntryReady && window.__kunEntryUid === currentUser?.uid) return;
         window.__kunEntryUid = currentUser?.uid;
         window.__kunEntryReady = true;

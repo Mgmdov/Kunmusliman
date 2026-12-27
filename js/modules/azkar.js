@@ -258,33 +258,64 @@ function azkarMountChrome(){
 function azkarAlignReadingStart(){
     const c=document.getElementById('azkarContent'),viewport=c?.querySelector('.az95-viewport');
     if(!viewport||!azkarVisible())return;
+    if(viewport.scrollTop)viewport.scrollTop=0;
     const top=document.getElementById('navBar')?.getBoundingClientRect?.().bottom||52;
-    if(viewport.getBoundingClientRect().top<top-12)c.scrollIntoView?.({block:'start',behavior:'auto'});
+    if(viewport.getBoundingClientRect().top<top+4)c.scrollIntoView?.({block:'start',behavior:'instant'});
+}
+// Each slide carries its own reading controls, including while it is being swiped.
+function azkarControls(i,total) {
+    return `<div class="az-reading" role="group" aria-label="Прочтение азкара ${i+1}">
+        <div class="az-reading-info">
+            <small class="az95-slide-index">${String(i+1).padStart(2,'0')} / ${total}</small>
+            <span class="az-reading-state"></span>
+            <span class="az-reading-amount"><strong class="az95-count"></strong><span class="az95-goal"></span></span>
+        </div>
+        <div class="az95-track" aria-hidden="true"><i class="az95-fill"></i></div>
+        <div class="az95-counter">
+            <button type="button" class="az97-arrow" data-az95-command="prev" aria-label="Предыдущий азкар" ${i===0?'disabled':''}>‹</button>
+            <button type="button" class="az95-count-button" data-az95-command="repeat">Прочитал +1</button>
+            <button type="button" class="az97-arrow" data-az95-command="next" aria-label="Следующий азкар" ${i===total-1?'disabled':''}>›</button>
+        </div>
+        <div class="az95-actions">
+            <button type="button" data-az95-command="all">Все повторы прочитаны</button>
+            <label class="az95-toggle">Автопереход <input type="checkbox" class="az95-auto" ${azkarAuto?'checked':''}></label>
+        </div>
+    </div>`;
 }
 function azkarUI(){
     const c=document.getElementById('azkarContent');if(!c||!azkarScope)return;
-    const time=azkarScope.time,list=currentAzkarList,idx=azkarIndex,item=list[idx];if(!item)return;
-    const checks=userData.azkarChecks?.[time]||{},done=list.filter((_,i)=>checks[i]).length,goal=azkarTarget(item),count=azkarRepetitions(time,idx,item);
-    const set=(sel,value)=>{const e=c.querySelector(sel);if(e&&e.textContent!==String(value))e.textContent=value;};
-    set('.az95-progress-label',done+' из '+list.length);set('.az95-slide-index',String(idx+1).padStart(2,'0')+' / '+list.length);
+    const time=azkarScope.time,list=currentAzkarList,idx=azkarIndex;if(!list[idx])return;
+    const checks=userData.azkarChecks?.[time]||{},done=list.filter((_,i)=>checks[i]).length;
+    const set=(el,text)=>{if(el&&el.textContent!==String(text))el.textContent=text;};
+    set(c.querySelector('.az95-progress-label'),done+' из '+list.length);
     const meter=c.querySelector('progress');if(meter){meter.max=list.length;meter.value=done;}
-    set('.az95-count',count);set('.az95-goal','/ '+goal);set('.az95-active-name',item.name);
-    const fill=c.querySelector('.az95-fill');if(fill)fill.style.width=(count/goal*100)+'%';
-    for(const button of c.querySelectorAll('[data-az95-command="repeat"],[data-az95-command="all"]'))button.disabled=!!checks[idx]||!azkarScope.owner;
-    set('[data-az95-command="repeat"]',checks[idx]?'✓ Прочитано':'Прочитал +1');
-    const prev=c.querySelector('[data-az95-command="prev"]'),next=c.querySelector('[data-az95-command="next"]');
-    if(prev)prev.disabled=idx===0;if(next)next.disabled=idx===list.length-1;
-    const select=c.querySelector('.az95-picker');if(select){select.value=String(idx);for(const option of select.options){const i=Number(option.value);const label=(checks[i]?'✓ ':'')+(i+1)+'. '+list[i].name;if(option.textContent!==label)option.textContent=label;}}
+    const select=c.querySelector('.az95-picker');if(select){select.value=String(idx);for(const option of select.options){const i=Number(option.value);set(option,(checks[i]?'✓ ':'')+(i+1)+'. '+list[i].name);}}
     for(const slide of c.querySelectorAll('.az95-slide')){
-        const i=Number(slide.dataset.index),complete=!!checks[i];
-        slide.classList.toggle('az95-complete',complete);slide.setAttribute('aria-hidden',String(i!==idx));
-        const badge=slide.querySelector('.az95-repeats');if(badge){const label=complete?'✓ Прочитано':list[i].rec;if(badge.textContent!==label)badge.textContent=label;}
+        const i=Number(slide.dataset.index),complete=!!checks[i],item=list[i],active=i===idx;
+        const goal=azkarTarget(item),count=azkarRepetitions(time,i,item);
+        slide.classList.toggle('az95-complete',complete);
+        slide.setAttribute('aria-hidden',String(!active));
+        const panel=slide.querySelector('.az-reading');
+        // Keep the slide available for swipes. Only the active card can take input.
+        panel.inert=!active;
+        set(slide.querySelector('.az95-repeats'),complete?'✓ Прочитано':item.rec);
+        const auto=panel.querySelector('.az95-auto');
+        if(auto.checked!==azkarAuto)auto.checked=azkarAuto;
+        const key=[count,goal,complete,!!azkarScope.owner].join(':');
+        if(panel.dataset.progress===key)continue;
+        panel.dataset.progress=key;
+        set(panel.querySelector('.az95-count'),count);
+        set(panel.querySelector('.az95-goal'),'/ '+goal);
+        set(panel.querySelector('.az-reading-state'),complete?'Прочитано':count?'В процессе':'Не прочитано');
+        panel.querySelector('.az95-fill').style.width=(count/goal*100)+'%';
+        for(const button of panel.querySelectorAll('[data-az95-command="repeat"],[data-az95-command="all"]'))button.disabled=complete||!azkarScope.owner;
+        set(panel.querySelector('[data-az95-command="repeat"]'),complete?'✓ Прочитано':'Прочитал +1');
     }
 }
 function azkarFit(){
     const c=document.getElementById('azkarContent'),viewport=c?.querySelector('.az95-viewport'),slide=c?.querySelector('.az95-slide[data-index="'+azkarIndex+'"]');
     if(!viewport||!slide)return;
-    const height=slide.getBoundingClientRect().height;if(height>0&&azkarApi)viewport.style.height=Math.ceil(height)+2+'px';
+    const height=slide.getBoundingClientRect().height;if(height>0)viewport.style.height=Math.ceil(height)+2+'px';
 }
 function azkarWatchHeight(){
     azkarResize?.disconnect();
@@ -298,7 +329,7 @@ function azkarGo(i){
     else {
         const c=document.getElementById('azkarContent');
         c?.querySelector('.az95-viewport')?.scrollTo({left:c.querySelector('.az95-slide[data-index="'+i+'"]')?.offsetLeft||0,behavior:'auto'});
-        azkarIndex=i;azkarPositions[azkarListKey()]=i;azkarUI();
+        azkarIndex=i;azkarPositions[azkarListKey()]=i;azkarUI();azkarWatchHeight();requestAnimationFrame(azkarAlignReadingStart);
     }
 }
 function renderAzkar() {
@@ -320,16 +351,19 @@ function renderAzkar() {
             if(tab)for(const n of tab.childNodes)if(n.nodeType===3&&/\(\d+\)/.test(n.textContent)){const value=n.textContent.replace(/\(\d+\)/,'('+items.length+')');if(value!==n.textContent)n.textContent=value;}
         }
         const esc=(val)=>String(val??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-        const slides=list.map((a,i)=>'<div class="az95-slide" data-index="'+i+'" role="group" aria-label="'+(i+1)+' из '+list.length+'"><article class="az95-card"><div class="az95-heading"><h3>'+esc(a.name)+'</h3><span class="az95-repeats">'+esc(a.rec)+'</span></div><div class="az95-divider">✦</div><div class="az95-arabic'+(arabicLarge?' large':'')+'" lang="ar" dir="rtl">'+esc(a.arabic)+'</div>'+azkarTextMarkup(a,esc)+'<p class="az95-source"><b>ИСТОЧНИК · </b>'+esc(a.source)+'</p></article></div>').join('');
-        c.innerHTML='<section class="az95-shell"><div class="az97-toolbar"><div class="az95-overview"><div><small>ПРОЧИТАНО</small><b class="az95-progress-label"></b></div><progress max="'+list.length+'" value="0" aria-label="Прочитано азкаров"></progress></div><label class="az95-picker-label"><span>Список</span><span aria-hidden="true">▾</span><select class="az95-picker" aria-label="Выбрать азкар">'+list.map((a,i)=>'<option value="'+i+'">'+(i+1)+'. '+esc(a.name)+'</option>').join('')+'</select></label></div><div class="az95-viewport"><div class="az95-slides">'+slides+'</div></div><div class="az97-fixed-dock"><div class="az95-counter"><button type="button" class="az97-arrow" data-az95-command="prev" aria-label="Предыдущий азкар">‹</button><div class="az97-count-details"><b class="az95-active-name"></b><small class="az95-slide-index"></small><div><strong class="az95-count">0</strong><span class="az95-goal"></span></div><div class="az95-track"><i class="az95-fill"></i></div></div><button type="button" class="az95-count-button" data-az95-command="repeat">Прочитал +1</button><button type="button" class="az97-arrow" data-az95-command="next" aria-label="Следующий азкар">›</button></div><div class="az95-actions"><button type="button" data-az95-command="all">Все повторы прочитаны</button><label class="az95-toggle">Автопереход <input type="checkbox" class="az95-auto" '+(azkarAuto?'checked':'')+'></label></div></div><span class="az95-status" role="status" aria-live="polite"></span></section>';
+        const slides=list.map((a,i)=>'<div class="az95-slide" data-index="'+i+'" role="group" aria-label="'+(i+1)+' из '+list.length+'"><article class="az95-card"><div class="az95-heading"><h3>'+esc(a.name)+'</h3><span class="az95-repeats">'+esc(a.rec)+'</span></div><div class="az95-divider">✦</div><div class="az95-arabic'+(arabicLarge?' large':'')+'" lang="ar" dir="rtl">'+esc(a.arabic)+'</div>'+azkarTextMarkup(a,esc)+'<p class="az95-source"><b>ИСТОЧНИК · </b>'+esc(a.source)+'</p>'+azkarControls(i,list.length)+'</article></div>').join('');
+        c.innerHTML='<section class="az95-shell"><div class="az97-toolbar"><div class="az95-overview"><div><small>ПРОЧИТАНО</small><b class="az95-progress-label"></b></div><progress max="'+list.length+'" value="0" aria-label="Прочитано азкаров"></progress></div><label class="az95-picker-label"><span>Список</span><span aria-hidden="true">▾</span><select class="az95-picker" aria-label="Выбрать азкар">'+list.map((a,i)=>'<option value="'+i+'">'+(i+1)+'. '+esc(a.name)+'</option>').join('')+'</select></label></div><div class="az95-viewport"><div class="az95-slides">'+slides+'</div></div><span class="az95-status" role="status" aria-live="polite"></span></section>';
         const viewport=c.querySelector('.az95-viewport');
+        // Older engines and native scroll-snap still use a scrollable viewport.
+        viewport.addEventListener('scroll',()=>{if(viewport.scrollTop)viewport.scrollTop=0;},{passive:true});
         if(typeof window.EmblaCarousel==='function'){
             azkarApi=window.EmblaCarousel(viewport,{align:'start',loop:false,containScroll:'trimSnaps',slidesToScroll:1,dragFree:false,duration:28,startIndex:azkarIndex,breakpoints:{'(prefers-reduced-motion: reduce)':{duration:0}}});
             const sync=()=>{const i=azkarApi.selectedScrollSnap(),changed=i!==azkarIndex;if(changed){azkarCancel();azkarIndex=i;azkarPositions[time]=i;}azkarUI();azkarWatchHeight();if(changed)requestAnimationFrame(azkarAlignReadingStart);};
             azkarApi.on('select',sync).on('reInit',sync).on('pointerDown',azkarCancel);
             azkarWatchHeight();
         }else{
-            viewport.classList.add('az95-native');viewport.addEventListener('scroll',()=>{const children=[...viewport.querySelectorAll('.az95-slide')];let i=0,dist=Infinity;children.forEach((s,j)=>{const delta=Math.abs(s.offsetLeft-viewport.scrollLeft);if(delta<dist){dist=delta;i=j;}});if(i!==azkarIndex){azkarCancel();azkarIndex=i;azkarPositions[time]=i;azkarUI();}},{passive:true});
+            viewport.classList.add('az95-native');viewport.addEventListener('scroll',()=>{const children=[...viewport.querySelectorAll('.az95-slide')];let i=0,dist=Infinity;children.forEach((s,j)=>{const delta=Math.abs(s.offsetLeft-viewport.scrollLeft);if(delta<dist){dist=delta;i=j;}});if(i!==azkarIndex){azkarCancel();azkarIndex=i;azkarPositions[time]=i;azkarUI();azkarWatchHeight();requestAnimationFrame(azkarAlignReadingStart);}},{passive:true});
+            azkarWatchHeight();
             if(azkarIndex)requestAnimationFrame(()=>azkarGo(azkarIndex));
         }
         azkarUI();
@@ -338,6 +372,7 @@ function renderAzkar() {
 }
 document.getElementById('azkarContent')?.addEventListener('click',event=>{
     const button=event.target.closest?.('[data-az95-command]');if(!button||button.disabled||!azkarScope)return;
+    if(Number(button.closest('.az95-slide')?.dataset.index)!==azkarIndex)return;
     const cmd=button.dataset.az95Command;if(cmd==='prev'||cmd==='next'){azkarGo(azkarIndex+(cmd==='prev'?-1:1));return;}
     if(cmd!=='repeat'&&cmd!=='all')return;
     if(!azkarVisible()||azkarScope.owner!==azkarOwner()||azkarScope.date!==azkarDate()){renderAzkar();return;}
@@ -360,7 +395,10 @@ document.getElementById('azkarContent')?.addEventListener('click',event=>{
 });
 document.getElementById('azkarContent')?.addEventListener('change',event=>{
     if(event.target.matches?.('.az95-picker'))azkarGo(Number(event.target.value));
-    if(event.target.matches?.('.az95-auto')){azkarAuto=event.target.checked;if(!azkarAuto)azkarCancel();}
+    if(event.target.matches?.('.az95-auto')&&Number(event.target.closest('.az95-slide')?.dataset.index)===azkarIndex){
+        azkarAuto=event.target.checked;if(!azkarAuto)azkarCancel();
+        for(const auto of event.currentTarget.querySelectorAll('.az95-auto'))auto.checked=azkarAuto;
+    }
 });
 window.addEventListener('kun:entry-ready',()=>{azkarLoadPartial();window.checkDailyTasks?.();if(azkarVisible())renderAzkar();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)azkarCancel();else if(azkarVisible())renderAzkar();});

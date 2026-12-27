@@ -1,0 +1,47 @@
+/* Theme-adaptive raised liquid lens. Keep the existing five native hit targets and glass dock. */
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) nav.tab-bar.km-liquid-ready::before{display:none!important;content:none!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) nav.tab-bar.km-liquid-ready{
+ --lt-edge:#ffffff8c;--lt-rim:#bfbfbf63;--lt-top:#ffffff42;--lt-bottom:#dcdcd91d;--lt-core:#343437e0;--lt-shadow:#0006;--lt-accent:#f6e1bb;--lt-quiet:#b0b0b7;--lt-solid:#38383b;
+}
+html.km-phone body.em-design.theme-light:not(#km-off):not(#km-disabled):not(#km-skip) nav.tab-bar.km-liquid-ready{
+ --lt-edge:#fff;--lt-rim:#b6b5b162;--lt-top:#ffffffcf;--lt-bottom:#d1d1c637;--lt-core:#f7f6f1db;--lt-shadow:#443b2d26;--lt-accent:#70501c;--lt-quiet:#515259;--lt-solid:#e9e7e1;
+}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) nav.tab-bar.km-liquid-ready .km-liquid-lens{
+ position:absolute!important;left:0;top:3px;height:62px;width:0;visibility:hidden;
+ border-radius:999px;box-sizing:border-box;pointer-events:none!important;z-index:0!important;
+ background:radial-gradient(ellipse at 34% 0%,var(--lt-top),transparent 40%),radial-gradient(ellipse at 82% 100%,var(--lt-bottom),transparent 47%),linear-gradient(170deg,transparent 58%,var(--lt-bottom)),var(--lt-core);
+ border:1px solid var(--lt-rim);box-shadow:inset 0 1.5px 1px var(--lt-edge),inset 1px 0 5px var(--lt-edge),inset -1px -2px 3px var(--lt-rim),inset 0 0 8px #fff2,0 3px 8px var(--lt-shadow),0 0 0 0.6px var(--lt-rim);
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;will-change:transform;
+ transform-origin:center;overflow:hidden;
+}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) nav.tab-bar.km-liquid-ready .km-liquid-lens::before{
+ content:"";position:absolute;inset:2px;border-radius:inherit;pointer-events:none;
+ background:linear-gradient(128deg,#fff8,transparent 18%,transparent 73%,#fff5 92%,transparent);opacity:.72;
+}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) nav.tab-bar.km-liquid-ready .km-liquid-lens::after{
+ content:"";position:absolute;inset:3px;border-radius:inherit;pointer-events:none;box-shadow:inset 0 1px 1px #fff9,inset 0 -1px 2px var(--lt-rim);
+}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) nav.tab-bar.km-liquid-ready .tab-item{
+ color:var(--lt-quiet)!important;box-shadow:none!important;background:transparent!important;scale:1!important;transition:color .22s ease!important;
+}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) nav.tab-bar.km-liquid-ready:not(.km-scrub) .tab-item.active,
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) nav.tab-bar.km-liquid-ready.km-scrub .tab-item.km-pick{
+ color:var(--lt-accent)!important;
+}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) nav.tab-bar.km-liquid-ready .tab-item .tab-label{color:inherit!important;-webkit-text-fill-color:currentColor!important;opacity:1!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) nav.tab-bar.km-liquid-ready .tab-item.active .km-tab-icon{scale:1.12!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) nav.tab-bar.km-liquid-ready .tab-item:focus-visible{outline:2px solid var(--lt-accent)!important;outline-offset:-3px!important}
+html:is(.km-solid,[data-kun-glass=off]) body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) nav.tab-bar.km-liquid-ready .km-liquid-lens{
+ top:5px;height:58px;background:var(--lt-solid)!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html:is(.km-solid,[data-kun-glass=off]) body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) nav.tab-bar.km-liquid-ready .km-liquid-lens::before,
+html:is(.km-solid,[data-kun-glass=off]) body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) nav.tab-bar.km-liquid-ready .km-liquid-lens::after{display:none!important}
+html.km-still body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) nav.tab-bar.km-liquid-ready .tab-item,
+html.km-still body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) nav.tab-bar.km-liquid-ready .km-tab-icon{transition:none!important}
+@media (prefers-reduced-motion:reduce){html.km-phone nav.tab-bar.km-liquid-ready :is(.tab-item,.km-tab-icon){transition:none!important}}
+
+/* A dock is a dedicated horizontal control, not a document scroll surface. Avoid iOS gesture cancellation and live backdrop compositing. */
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) nav.tab-bar.km-liquid-ready,
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) nav.tab-bar.km-liquid-ready .tab-item{touch-action:none!important;}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) nav.tab-bar.km-liquid-ready .km-optics{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) nav.tab-bar.km-liquid-ready .km-optics::before{display:none!important;}

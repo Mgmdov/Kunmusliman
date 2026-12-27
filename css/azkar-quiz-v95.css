@@ -22,17 +22,19 @@
 #module-azkar .az95-nav button:disabled{opacity:.35}
 #module-azkar .az95-nav>div{text-align:center}.az95-slide-index{font-size:19px;color:var(--v95-ink);font-variant-numeric:tabular-nums}
 #module-azkar .az95-nav small{display:block;color:var(--v95-muted);font-size:9px;letter-spacing:1px;margin-top:3px}
-#module-azkar .az95-counter{position:sticky;top:calc(44px + env(safe-area-inset-top,0px));z-index:5;display:flex;gap:12px;align-items:center;margin-bottom:12px;background:var(--v95-panel)!important;box-shadow:0 6px 15px #15382b18}
+#module-azkar .az95-counter{position:static;display:flex;gap:12px;align-items:center;margin-bottom:12px;background:var(--v95-panel)!important;box-shadow:0 6px 15px #15382b18}
 #module-azkar .az95-counter>div{min-width:0;flex:1}.az95-active-name{display:block;font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #module-azkar .az95-counter strong{font-size:29px;letter-spacing:-.7px;font-variant-numeric:tabular-nums}.az95-goal{font-size:14px;color:var(--v95-muted);margin-left:7px}
 #module-azkar .az95-track{height:5px;border-radius:8px;background:var(--v95-paper);overflow:hidden;margin-top:5px}
 #module-azkar .az95-fill{height:100%;width:0;display:block;background:linear-gradient(90deg,#479a70,#b7a05f);transition:width .2s ease;border-radius:8px}
 #module-azkar .az95-count-button{border:0;background:#23654f!important;color:#fff4df!important;border-radius:16px;padding:12px 9px;min-height:56px;font-size:13px;font-weight:740;max-width:122px;flex:none;box-shadow:0 6px 16px #23654f22}
 #module-azkar .az95-count-button:disabled{background:var(--v95-paper)!important;color:var(--v95-green)!important;box-shadow:none;opacity:.85}
-#module-azkar .az95-viewport{position:relative;overflow:hidden;touch-action:pan-y pinch-zoom;transition:height .25s ease;min-width:0}
+#module-azkar .az95-viewport{position:relative;overflow:hidden;overflow-anchor:none;touch-action:pan-y pinch-zoom;transition:height .25s ease;min-width:0}
 #module-azkar .az95-slides{display:flex;align-items:flex-start;gap:8px;touch-action:pan-y pinch-zoom}
 #module-azkar .az95-slide{flex:0 0 calc(100% - 7px);min-width:0;touch-action:pan-y pinch-zoom}
-#module-azkar .az95-viewport.az95-native{overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+/* A shrinking slide must never inherit an inner vertical scroll position. */
+@supports (overflow:clip){#module-azkar .az95-viewport:not(.az95-native){overflow:clip}}
+#module-azkar .az95-viewport.az95-native{overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
 #module-azkar .az95-native .az95-slide{scroll-snap-align:start}
 #module-azkar .az95-card{padding:15px 13px;overflow:hidden}
 #module-azkar .az95-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
@@ -147,7 +149,7 @@ body.em-design.theme-dark #module-azkar .az97-segment .azkar-tabs .azkar-tab.act
 #module-azkar .az95-translation{font-size:15px;line-height:1.55;margin-top:8px}
 #module-azkar .az95-translit{font-size:13px;line-height:1.55;padding:12px;border-radius:15px;margin-top:13px}
 #module-azkar .az95-source{font-size:12px;line-height:1.5;margin:12px 0 0}
-#module-azkar .az95-counter{position:sticky;top:auto;bottom:calc(79px + env(safe-area-inset-bottom,0px));z-index:8;display:block;padding:7px 10px 10px;margin:-1px 0 8px;border-radius:22px;background:var(--v95-panel)!important;box-shadow:0 5px 24px #102e2930!important}
+#module-azkar .az95-counter{position:static;display:block;padding:7px 10px 10px;margin:-1px 0 8px;border-radius:22px;background:var(--v95-panel)!important;box-shadow:0 5px 24px #102e2930!important}
 #module-azkar .az95-counter .az95-nav{margin:0 0 4px;gap:5px}
 #module-azkar .az95-counter .az95-nav button{width:44px;height:44px;background:transparent;color:var(--v95-green);border:0;border-radius:12px;font-size:28px;flex:none}
 #module-azkar .az95-counter .az95-nav>div{min-width:0;flex:1}
@@ -170,7 +172,6 @@ body.em-design.theme-dark #module-azkar .az97-segment .azkar-tabs .azkar-tab.act
 #module-azkar .az97-secondary-tabs{padding-top:2px!important}
 #module-azkar .az97-secondary-tabs .azkar-tab:last-child{grid-column:span 2}
 #module-azkar :is(.az97-settings,.az97-secondary-tabs) .ios-button{min-width:0;min-height:44px;font-size:13px!important;white-space:normal!important;margin:0!important;padding:8px 4px!important;overflow-wrap:anywhere}
-@media(min-width:400px){#module-azkar .az95-counter{bottom:calc(86px + env(safe-area-inset-bottom,0px))}}
 @media(max-width:350px){body.em-design:is(.theme-light,.theme-dark) #module-azkar > .az97-reader-sheet{padding-inline:9px!important}#module-azkar .az95-card{padding:12px 11px}#module-azkar .az95-heading h3{font-size:18px!important}#module-azkar .az95-arabic{font-size:26px}#module-azkar .az95-arabic.large{font-size:31px}#module-azkar .az97-toolbar .az95-overview small{font-size:8px}#module-azkar .az95-counter{padding:6px 9px 8px}}
 /* One compact row; text remains above this dock, and no title is duplicated. */
 #module-azkar .az95-counter{display:grid;grid-template-columns:44px minmax(0,1fr) max-content 44px;gap:6px;align-items:center;padding:9px 5px}
@@ -189,18 +190,32 @@ body.em-design:is(.theme-light,.theme-dark) #module-azkar .az97-secondary-tabs .
 #module-azkar .az95-counter .az97-arrow{color:var(--v95-ink)!important}
 #module-azkar .az97-toolbar .az95-picker-label:focus-within,#module-azkar .az97-more-button:focus-visible{outline:2px solid var(--v95-green);outline-offset:2px}
 
-/* v103: the controls are anchored to the viewport, never to the height of an azkar. */
+/* Reading controls are in the article flow and move with their own slide. */
 #module-azkar.active{animation:none!important}
-#module-azkar .az95-shell{padding-bottom:132px!important}
-#module-azkar .az97-fixed-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(79px + env(safe-area-inset-bottom,0px));width:min(624px,calc(100vw - 24px));z-index:190;background:var(--v95-panel);border:1px solid var(--v95-line);border-radius:20px;padding:5px;box-shadow:0 6px 26px #102e2930}
-#module-azkar .az97-fixed-dock .az95-counter{position:static;transform:none;margin:0;padding:4px;box-shadow:none!important;border-radius:15px;grid-template-columns:44px minmax(0,1fr) 112px 44px}
-#module-azkar .az97-fixed-dock .az95-count-button{width:112px;min-width:0;white-space:nowrap}
-#module-azkar .az97-fixed-dock .az95-actions{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);margin:4px 0 0;gap:5px}
-#module-azkar .az97-fixed-dock .az95-actions :is(button,label){padding:6px;min-height:44px;font-size:11px;line-height:1.15;margin:0;min-width:0}
+#module-azkar .az95-shell{padding-bottom:4px!important}
+#module-azkar .az-reading{position:static;width:100%;margin-top:16px;padding:13px;border:1px solid var(--v95-line);border-radius:20px;background:var(--v95-panel);color:var(--v95-ink);text-align:left}
+#module-azkar .az-reading-info{display:flex;align-items:center;gap:8px;line-height:1.2;font-size:13px;font-weight:600;min-height:25px}
+#module-azkar .az-reading-info .az95-slide-index{color:var(--v95-muted);font-size:11px;white-space:nowrap;line-height:1.25;border-right:1px solid var(--v95-line);padding-right:8px}
+#module-azkar .az-reading-amount{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+#module-azkar .az-reading-amount strong{font-size:19px}
+#module-azkar .az-reading-amount .az95-goal{font-size:13px;margin-left:4px}
+#module-azkar .az-reading .az95-track{margin:6px 0 12px;height:4px}
+#module-azkar .az-reading .az95-counter{position:static;transform:none;margin:0;padding:0;box-shadow:none!important;border:0;background:transparent!important;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px}
+#module-azkar .az-reading .az95-count-button{width:100%;min-width:0;min-height:46px;font-size:14px;max-width:none;padding:8px 4px;line-height:1.25;white-space:normal}
+#module-azkar .az-reading .az95-actions{display:grid;grid-template-columns:1fr 1fr;margin:9px 0 0;gap:7px}
+#module-azkar .az-reading .az95-actions :is(button,label){padding:6px 7px;min-height:46px;font-size:12px;line-height:1.2;margin:0;min-width:0;gap:5px;text-align:center}
+#module-azkar .az-reading .az95-toggle input{flex:none;margin:0}
 #module-azkar .az97-settings #toggleArabicSize{grid-column:span 2}
-@media(min-width:400px){#module-azkar .az97-fixed-dock{bottom:calc(86px + env(safe-area-inset-bottom,0px))}}
-@media(max-width:350px){#module-azkar .az97-fixed-dock .az95-counter{grid-template-columns:36px minmax(0,1fr) 96px 36px;gap:3px;padding:2px}#module-azkar .az97-fixed-dock .az95-count-button{width:96px}#module-azkar .az97-fixed-dock .az97-arrow{width:36px}}
-
+@media(max-width:405px){
+ #module-azkar .az-reading .az95-actions{grid-template-columns:minmax(0,1fr) auto}
+ #module-azkar .az-reading .az95-actions :is(button,label){font-size:11px;padding:5px 6px}
+ #module-azkar .az-reading{padding:10px}
+}
+@media(max-width:345px){
+ #module-azkar .az-reading .az95-actions{grid-template-columns:1fr}
+ #module-azkar .az-reading-info{font-size:12px;gap:4px}
+ #module-azkar .az-reading-info .az95-slide-index{padding-right:4px}
+}
 #module-azkar .az97-toolbar{grid-template-columns:minmax(0,1fr) auto}
 #module-azkar .az97-more{margin:0 0 8px}
 
@@ -209,6 +224,5 @@ body.em-design:is(.theme-light,.theme-dark) #module-azkar .az97-secondary-tabs .
 #module-azkar .az97-more summary{min-height:44px;padding:7px 13px;border-radius:15px;background:var(--v95-paper,#e7ebdf);border:1px solid var(--v95-line,#cdd8c7);font:650 13px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.25px;color:var(--v95-ink,#143a2f)}
 #module-azkar .az97-more[open]{background:var(--em-panel,#faf9f0);box-shadow:0 2px 6px #101e2214;overflow:hidden}
 #module-azkar .az97-more[open] summary{background:var(--em-panel,#faf9f0)}
-/* Backdrop filters/transforms establish a containing block for fixed controls on iOS.
-   Keep the reading sheet itself flat; its colors stay unchanged. */
+/* Keep the reading sheet flat on iOS. */
 html body #module-azkar,html body #module-azkar>.az97-reader-sheet{transform:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;perspective:none!important}

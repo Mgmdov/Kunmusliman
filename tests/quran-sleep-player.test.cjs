@@ -12,14 +12,16 @@ function fixture(reciter){
  stored('qrp_3',page);stored('qrp_4',{page:4,hasTr:true,ayahs:[{s:2,a:17,n:24,t:'fixture 17',j:1}]});
  let marks=0;
  class El {
-  constructor(){this.listeners={};this.innerHTML='';this.id='';this.style={};}
+  constructor(){this.listeners={};this.innerHTML='';this.id='';this.style={};this.attrs={};this.classList={toggle(){},add(){},remove(){}};}
+  setAttribute(k,v){this.attrs[k]=String(v)}
+  removeAttribute(k){delete this.attrs[k]}
   addEventListener(k,f){this.listeners[k]=f;}
   remove(){elements.delete(this.id);}
   querySelector(){return null;}
   querySelectorAll(){return [];}
  }
  const document={hidden:false,getElementById:id=>elements.get(id)||null,querySelector:()=>null,createElement:()=>new El(),body:{appendChild(el){elements.set(el.id,el)},classList:{add(){},remove(){},toggle(){}}},addEventListener(k,fn){docEvents[k]=fn}};
- const window={addEventListener(k,fn){winEvents[k]=fn},showNotification(){},advanceKhatmPages(){marks++}};
+ const window={addEventListener(k,fn){winEvents[k]=fn},dispatchEvent(){},showNotification(){},advanceKhatmPages(){marks++}};
  const mediaSession={metadata:null,actions:{},setActionHandler(k,f){this.actions[k]=f},setPositionState(o){metadataCalls.push(o)},playbackState:'none'};
  class Audio {
   constructor(){this.listeners={};this.paused=true;this.duration=42;this.currentTime=0;this.src='';this.playCount=0;audio.push(this)}
@@ -33,12 +35,12 @@ function fixture(reciter){
  const FakeDate=class extends Date {static now(){return now}};
  const setTimeout=(fn,ms)=>{const id=++nextId;scheduled.set(id,{fn,due:now+ms});return id};
  const clearTimeout=id=>scheduled.delete(id);
- const ctx={window,document,navigator:{mediaSession},MediaMetadata:class {constructor(o){Object.assign(this,o)}},Audio,Date:FakeDate,localStorage:{getItem:k=>ls.get(k)||null,setItem:(k,v)=>ls.set(k,v),removeItem:k=>ls.delete(k)},setTimeout,clearTimeout,console:{log(){},warn(){}},fetch:()=>Promise.reject(new Error('offline fixture'))};
+ const ctx={window,document,CustomEvent:class {constructor(type){this.type=type}},navigator:{mediaSession},MediaMetadata:class {constructor(o){Object.assign(this,o)}},Audio,Date:FakeDate,localStorage:{getItem:k=>ls.get(k)||null,setItem:(k,v)=>ls.set(k,v),removeItem:k=>ls.delete(k)},setTimeout,clearTimeout,console:{log(){},warn(){}},fetch:()=>Promise.reject(new Error('offline fixture'))};
  window.MediaMetadata=ctx.MediaMetadata;vm.runInNewContext(source,ctx);
  const mini=()=>elements.get('qrMini');
  function click(m,minutes){const b={dataset:{m,minutes:String(minutes??'')}};assert.ok(mini(),'mini player is visible');mini().listeners.click({target:{closest:()=>b},stopPropagation(){}});}
  function advance(ms,{run=true}={}){now+=ms;if(run){for(let i=0;i<100;i++){const due=[...scheduled].filter(([,t])=>t.due<=now).sort((a,b)=>a[1].due-b[1].due)[0];if(!due)break;scheduled.delete(due[0]);due[1].fn();}}}
- async function start(){window.quranListen(3);await Promise.resolve();await Promise.resolve();assert.ok(mini());return audio[0]}
+ async function start(){window.quranListen(3);await Promise.resolve();await Promise.resolve();assert.ok(mini());assert.match(mini().innerHTML,/data-m="expand"/);click('expand');return audio[0]}
  return {start,click,mini,advance,docEvents,winEvents,mediaSession,marks:()=>marks,ls};
 }
 test('new mini player offers precisely 10, 30, 60 and 120 minute sleep choices',async()=>{
@@ -154,7 +156,7 @@ test('approved new reader has bottom-only reading settings, independent themes a
  const top=source.slice(source.indexOf('function renderTop'),source.indexOf('function khatmPage'));
  const pageTop=top.slice(top.indexOf("var m=st.data"));
  assert.doesNotMatch(pageTop,/data-act="settings"|qr-head-mode/);
- assert.match(source,/qr-reader-bar[\s\S]*?data-act="settings"/);
+ assert.match(source,/qr-medina-gear" data-act="settings"/);
  assert.match(source,/readerTheme/);assert.match(source,/KFGQPC Hafs/);
  for(const p of ['fonts/kfgqpc-hafs.ttf','fonts/kfgqpc-license.txt','fonts/amiri.ttf','fonts/amiri-quran.ttf','fonts/scheherazade.ttf'])assert.ok(fs.existsSync(p));
 });

@@ -20,6 +20,6 @@ test('preloaded neighbouring node becomes visible without loading or rebuilding 
 });
 test('gear is present through all page modes and absent in the table of contents',()=>{
  assert.match(s,/var full=st.view==='page';/);
- assert.match(s,/b\.insertAdjacentHTML\('afterbegin','<div class="qr-medina-menuhead"/);
+ assert.match(s,/qr-medina-gear" data-act="settings"/);assert.doesNotMatch(s,/qr-medina-menuhead/);
  assert.match(css,/qr-medina-full .qr-body:not\(\.qr-medina-body\)/);
 });

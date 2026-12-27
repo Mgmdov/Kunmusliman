@@ -214,7 +214,9 @@ function showModuleScreen(moduleId, direction) {
     if (moduleId === 'collection' && typeof renderCollection === 'function') renderCollection();
     updateTabBarActive(moduleId);
     // Каждый новый раздел открывается с начала, независимо от позиции в предыдущем.
-    requestAnimationFrame(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); });
+    const pane = document.getElementById('kmViewport');
+    if (pane) { pane.scrollTop = 0; pane.scrollLeft = 0; }
+    else requestAnimationFrame(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); });
 }
 
 function selectFaithTab(tab) {
@@ -302,6 +304,8 @@ function goHome() {
     document.getElementById('navBar').classList.add('hidden');
     navigationHistory = []; navigationForward = [];
     currentScreen = 'home';
+    const pane = document.getElementById('kmViewport');
+    if (pane) { pane.scrollTop = 0; pane.scrollLeft = 0; }
     updateTabBarActive('home');
     updateHomeWidgets();
 }

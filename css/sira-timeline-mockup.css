@@ -1,0 +1,109 @@
+/* Private v10. Presentation only: original five Sira chapters and protected
+   collection/mark-as-read logic stay intact. The scenery is decorative art. */
+#module-prophet-story{
+ --sc-panel:#fff;--sc-bg:#f3f3f7;--sc-ink:#19191d;--sc-muted:#53535d;--sc-stroke:#d8d8e1;--sc-accent:#7d521b;--sc-quiet:#f4ead8;--sc-green:#15543d;--sc-on:#fff;--sc-line:#d8c6a9;
+}
+body.theme-dark #module-prophet-story{
+ --sc-panel:#171719;--sc-bg:#000;--sc-ink:#f9f8f6;--sc-muted:#b8b8c0;--sc-stroke:#3b3b40;--sc-accent:#efc985;--sc-quiet:#352819;--sc-green:#226548;--sc-on:#fff;--sc-line:#65543a;
+}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #module-prophet-story>.em-photo-hero,
+body #module-prophet-story>.em-photo-hero{display:none!important}
+#module-prophet-story .sira-timeline-card{margin:0!important;padding:0!important;overflow:visible!important;background:transparent!important;box-shadow:none!important;border:0!important;max-width:none!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #module-prophet-story :is(.sira-timeline-card,.sira-timeline-card>.ios-card-title,.sira-timeline-heading h2,.sira-progress-panel h2,.sira-chapter-caption h2,.sira-related-heading h3),
+#module-prophet-story :is(.sira-timeline-card,.sira-timeline-card>.ios-card-title,.sira-timeline-heading h2,.sira-progress-panel h2,.sira-chapter-caption h2,.sira-related-heading h3){color:var(--sc-ink)!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;filter:none!important;text-shadow:none!important}
+#module-prophet-story .sira-page-kicker{font:650 10px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;letter-spacing:1.75px;color:var(--sc-accent)!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;margin:4px 2px 6px}
+#module-prophet-story .sira-timeline-card>.ios-card-title{font:650 clamp(25px,6.6vw,34px)/1.07 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;letter-spacing:-.8px!important;margin:0 2px 12px!important;padding:0!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #module-prophet-story .kun-sira-intro,
+#module-prophet-story .kun-sira-intro{display:flex;align-items:center;gap:12px;padding:13px 15px;margin:0 0 11px;background:var(--sc-panel)!important;border:1px solid var(--sc-stroke)!important;border-radius:20px!important;color:var(--sc-ink)!important}
+#module-prophet-story .kun-sira-salawat{width:53px;height:53px;flex:0 0 53px;border-radius:16px;background:var(--sc-quiet)!important;color:var(--sc-accent)!important;-webkit-text-fill-color:currentColor!important;font-size:30px}
+#module-prophet-story .kun-sira-intro-copy strong{font:650 15px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--sc-ink)!important;-webkit-text-fill-color:currentColor!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #module-prophet-story :is(.kun-sira-intro-copy small,.sira-progress-panel p,.sira-timeline-heading small,.sira-illustration-note,.sira-chapter-caption small,.sira-related-note),
+#module-prophet-story :is(.kun-sira-intro-copy small,.sira-progress-panel p,.sira-timeline-heading small,.sira-illustration-note,.sira-chapter-caption small,.sira-related-note){color:var(--sc-muted)!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;text-shadow:none!important;filter:none!important}
+#module-prophet-story .kun-sira-intro-copy small{font-size:12px;line-height:1.35}
+#module-prophet-story .sira-progress-panel{padding:12px 14px 11px;margin:0 0 18px;border:1px solid var(--sc-stroke);background:var(--sc-panel)!important;border-radius:18px;color:var(--sc-ink)!important}
+#module-prophet-story .sira-progress-panel .kun-sira-heading{margin:0 0 9px}
+#module-prophet-story .sira-progress-panel h2{font:650 14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;margin:0}
+#module-prophet-story #prophetStoryProgress{min-width:49px;display:inline-flex;align-items:center;justify-content:center;padding:5px 8px;border-radius:9px;font:700 13px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;color:var(--sc-accent)!important;background:var(--sc-quiet)!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;font-variant-numeric:tabular-nums}
+#module-prophet-story .kun-sira-meter{height:6px;margin:0 0 8px;border-radius:8px;background:var(--sc-stroke)!important;color:var(--sc-accent)!important}
+#module-prophet-story .kun-sira-meter::-webkit-progress-bar{background:var(--sc-stroke)!important}
+#module-prophet-story .kun-sira-meter::-webkit-progress-value,#module-prophet-story .kun-sira-meter::-moz-progress-bar{background:var(--sc-accent)!important}
+#module-prophet-story .sira-progress-panel p{margin:0!important;font-size:11px;line-height:1.35}
+#module-prophet-story .sira-timeline-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 1px 9px}
+#module-prophet-story .sira-timeline-heading h2{margin:0 0 4px;font:650 19px/1.15 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;letter-spacing:-.3px}
+#module-prophet-story .sira-timeline-heading small{font-size:11.5px;line-height:1.3}
+#module-prophet-story .sira-arrows{display:flex;align-items:center;gap:5px;flex:none}
+#module-prophet-story .sira-arrows button{display:grid;place-items:center;min-height:44px;width:44px;min-width:44px;padding:0;border:1px solid var(--sc-stroke)!important;background:var(--sc-panel)!important;color:var(--sc-ink)!important;-webkit-text-fill-color:currentColor!important;font:550 26px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;border-radius:15px;box-shadow:none!important}
+#module-prophet-story .sira-arrows button:disabled{background:var(--sc-bg)!important;color:var(--sc-muted)!important;opacity:1!important}
+#module-prophet-story .kun-sira-periods{display:flex!important;flex-direction:row!important;align-items:stretch!important;gap:9px!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scroll-behavior:smooth;scrollbar-width:none;touch-action:pan-x pan-y;direction:ltr;max-width:100%;margin:0 0 10px!important;padding:2px 2px 5px!important;-webkit-overflow-scrolling:touch}
+#module-prophet-story .kun-sira-periods::-webkit-scrollbar{display:none!important}
+#module-prophet-story .kun-sira-periods.dragging{scroll-snap-type:none;scroll-behavior:auto;cursor:grabbing;user-select:none;-webkit-user-select:none}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #module-prophet-story .kun-sira-period,
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #module-prophet-story .kun-sira-period.active,
+#module-prophet-story .kun-sira-period{
+ --sira-shade:linear-gradient(90deg,rgba(5,20,19,.94) 0%,rgba(5,20,19,.76) 42%,rgba(5,20,19,.15) 85%),linear-gradient(0deg,#07191588,transparent 58%);
+ flex:0 0 calc(100% - 33px)!important;width:calc(100% - 33px)!important;min-width:0!important;min-height:160px!important;position:relative;display:flex!important;flex-direction:row-reverse!important;align-items:flex-end!important;justify-content:space-between!important;gap:5px!important;scroll-snap-align:center;scroll-snap-stop:always;isolation:isolate;
+ border:1px solid #8a7950!important;border-radius:20px!important;box-shadow:0 3px 6px #0001!important;background-color:#092b26!important;background-image:var(--sira-shade),var(--em-hero-image)!important;background-position:center,center,var(--em-hero-pos)!important;background-size:cover,cover,200% 200%!important;background-repeat:no-repeat!important;padding:16px 13px 13px!important;
+ color:#fff5da!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;text-shadow:0 1px 4px #000!important;cursor:pointer;touch-action:pan-x pan-y;
+}
+#module-prophet-story .kun-sira-period[data-prophet-tab=mecca]{--sira-shade:linear-gradient(90deg,#251b10ef,#211b14c2 48%,#171c1b10 87%),linear-gradient(0deg,#20150e80,transparent 58%)}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #module-prophet-story .kun-sira-period.active,
+#module-prophet-story .kun-sira-period.active{border:2px solid #dbb96f!important;padding:15px 12px 12px!important;box-shadow:0 0 0 1px #e6c98255,0 6px 12px #271c1026!important}
+#module-prophet-story .kun-sira-period:before{content:'ГЛАВА 'attr(data-sira-number);position:absolute;top:15px;left:15px;color:#ffe2a6!important;-webkit-text-fill-color:currentColor!important;letter-spacing:1.55px;font:650 10px/1.15 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;text-shadow:0 2px 3px #000}
+#module-prophet-story .kun-sira-period .kun-sira-copy{min-width:0;flex:1;display:flex;flex-direction:column-reverse;gap:7px;align-items:flex-start;text-align:left;padding:0!important;margin:0;z-index:2}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #module-prophet-story .kun-sira-period .kun-sira-label,
+#module-prophet-story .kun-sira-period .kun-sira-label{font:620 clamp(20px,5.25vw,27px)/1.05 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;letter-spacing:-.45px;text-wrap:balance;color:#fff4db!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;text-shadow:0 2px 4px #000!important;max-width:100%}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #module-prophet-story .kun-sira-period .kun-sira-copy small,
+#module-prophet-story .kun-sira-period .kun-sira-copy small{display:inline-block;font:650 11px/1.15 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;letter-spacing:.25px;color:#ffdfa3!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;background:#201b12b8!important;border:1px solid #c5a36d99!important;border-radius:9px;padding:4px 7px;text-shadow:0 1px 3px #000!important;font-variant-numeric:tabular-nums}
+#module-prophet-story .kun-sira-period .kun-sira-art{display:block;width:75px!important;height:75px!important;flex:0 0 75px!important;align-self:flex-end;background:var(--em-icon-image) var(--em-icon-pos)/var(--em-icon-size) no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;filter:drop-shadow(0 3px 8px #0009)!important;z-index:1}
+#module-prophet-story .kun-sira-period .kun-sira-read{position:absolute;top:12px;right:13px;bottom:auto;left:auto;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid #c1e6c7;background:#15543d!important;color:#fff!important;-webkit-text-fill-color:currentColor!important;font:750 14px/1 system-ui!important;text-shadow:none!important;z-index:3;opacity:1!important}
+#module-prophet-story .kun-sira-period .kun-sira-read[hidden]{display:none!important}
+#module-prophet-story .sira-date-rail{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative;gap:0;align-items:stretch;margin:0 1px 6px;padding:0}
+#module-prophet-story .sira-date-rail:before{content:'';position:absolute;top:17px;left:10%;right:10%;height:2px;background:var(--sc-line);border-radius:1px;z-index:0}
+#module-prophet-story .sira-date-step{appearance:none;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:4px;position:relative;z-index:1;min-width:0;min-height:53px;padding:8px 0 4px!important;border:0!important;border-radius:9px;background:transparent!important;box-shadow:none!important;text-align:center;white-space:nowrap;touch-action:manipulation;cursor:pointer}
+#module-prophet-story .sira-date-dot{position:relative;display:block;width:17px;height:17px;border-radius:50%;border:2px solid var(--sc-line);background:var(--sc-panel)!important;box-shadow:0 0 0 3px var(--sc-bg)}
+#module-prophet-story .sira-date-step.done .sira-date-dot{background:var(--sc-green)!important;border-color:var(--sc-green)}
+#module-prophet-story .sira-date-step.done .sira-date-dot:after{content:'✓';position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:700}
+#module-prophet-story .sira-date-step.active .sira-date-dot{border:2px solid var(--sc-accent);box-shadow:0 0 0 3px var(--sc-quiet)}
+#module-prophet-story .sira-date-step.active:not(.done) .sira-date-dot:after{content:'';position:absolute;inset:3px;background:var(--sc-accent);border-radius:50%}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #module-prophet-story .sira-date-step small,
+#module-prophet-story .sira-date-step small{font:650 clamp(9px,2.52vw,12px)/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;letter-spacing:-.16px;color:var(--sc-muted)!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;white-space:nowrap;font-variant-numeric:tabular-nums}
+#module-prophet-story .sira-date-step.active small{color:var(--sc-accent)!important;font-weight:750!important}
+#module-prophet-story .sira-illustration-note{font-size:10px;text-align:center;margin:0 0 15px!important;line-height:1.4}
+#module-prophet-story .sira-chapter-caption{display:flex;align-items:center;justify-content:space-between;gap:9px;margin:0 1px 9px}
+#module-prophet-story .sira-chapter-caption small{display:block;font:600 11px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;margin-bottom:4px}
+#module-prophet-story .sira-chapter-caption h2{font:650 21px/1.14 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;letter-spacing:-.45px;margin:0}
+#module-prophet-story #siraChapterStatus{flex-shrink:0;font:650 11px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;color:var(--sc-muted)!important;-webkit-text-fill-color:currentColor!important;background:var(--sc-panel)!important;border:1px solid var(--sc-stroke);border-radius:10px;padding:6px 8px;opacity:1!important}
+#module-prophet-story #siraChapterStatus.done{color:#fff!important;background:var(--sc-green)!important;border-color:var(--sc-green)!important}
+#module-prophet-story .sira-event-nav{display:flex;align-items:center;gap:6px;max-width:100%;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+#module-prophet-story .sira-event-nav::-webkit-scrollbar{display:none}
+#module-prophet-story .sira-event-link{flex:0 0 auto;min-height:38px;max-width:220px;white-space:nowrap;border:1px solid var(--sc-stroke)!important;border-radius:14px;padding:8px 10px!important;background:var(--sc-panel)!important;color:var(--sc-ink)!important;-webkit-text-fill-color:currentColor!important;font:550 12px/1.15 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;text-overflow:ellipsis;overflow:hidden;box-shadow:none!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #module-prophet-story #prophetStoryContent,
+#module-prophet-story #prophetStoryContent{background:var(--sc-panel)!important;border:1px solid var(--sc-stroke)!important;border-radius:20px!important;padding:15px 13px 11px!important;color:var(--sc-ink)!important;box-shadow:none!important;line-height:1.7!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #module-prophet-story #prophetStoryContent :is(h3,p,strong,em),
+#module-prophet-story #prophetStoryContent :is(h3,p,strong,em){color:var(--sc-ink)!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;filter:none!important;text-shadow:none!important}
+#module-prophet-story #prophetStoryContent h3{margin:0 0 13px!important;font:650 17px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important}
+#module-prophet-story #prophetStoryContent .sira-event-paragraph{position:relative;padding:0 0 13px 17px!important;margin:0!important;border-left:1px solid var(--sc-line);font:400 15px/1.72 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important}
+#module-prophet-story #prophetStoryContent .sira-event-paragraph:before{content:'';position:absolute;display:block;left:-4px;top:8px;width:7px;height:7px;border-radius:50%;background:var(--sc-accent);box-shadow:0 0 0 3px var(--sc-panel)}
+#module-prophet-story #prophetStoryContent .sira-event-paragraph:last-child{padding-bottom:0!important;border-left-color:transparent}
+#module-prophet-story #prophetStoryContent .sira-event-paragraph.sira-event-focused{background:var(--sc-quiet)!important;border-radius:8px}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #module-prophet-story #markProphetStoryRead,
+#module-prophet-story #markProphetStoryRead{width:100%!important;min-height:49px;border:0!important;border-radius:17px!important;background:var(--sc-green)!important;color:#fff!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;box-shadow:none!important;margin:12px 0 16px!important;font:650 14px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #module-prophet-story #markProphetStoryRead:disabled,
+#module-prophet-story #markProphetStoryRead:disabled{opacity:1!important;color:var(--sc-accent)!important;background:var(--sc-quiet)!important}
+#module-prophet-story .sira-related-panel{padding:14px 13px;border:1px solid var(--sc-stroke);border-radius:18px;background:var(--sc-panel)!important;color:var(--sc-ink)!important;margin:0 0 14px}
+#module-prophet-story .sira-related-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px}
+#module-prophet-story .sira-related-heading h3{font:650 15px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;margin:0}
+#module-prophet-story .sira-related-heading span{font:650 12px/1.2 system-ui!important;color:var(--sc-accent)!important;-webkit-text-fill-color:currentColor!important;opacity:1!important}
+#module-prophet-story .sira-related-note{font-size:12px;line-height:1.45;margin:0 0 9px}
+#module-prophet-story .sira-related-list{display:grid;gap:6px}
+#module-prophet-story :is(.sira-related-card,.sira-related-locked){display:flex;align-items:center;gap:8px;min-height:43px;padding:9px 10px;background:var(--sc-bg)!important;border:1px solid var(--sc-stroke)!important;border-radius:12px;color:var(--sc-ink)!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;text-align:left}
+#module-prophet-story :is(.sira-related-card,.sira-related-locked) :is(b,span){color:var(--sc-ink)!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;font-size:13px}
+#module-prophet-story :is(.sira-related-card,.sira-related-locked) .sira-card-icon{color:var(--sc-accent)!important;font-size:18px}
+#module-prophet-story .sira-related-card b{flex:1;min-width:0;font-weight:600;line-height:1.25}
+#module-prophet-story .sira-card-chevron{font-size:18px!important;color:var(--sc-muted)!important}
+#module-prophet-story .sira-collection-link{width:100%;min-height:44px;padding:8px 10px;margin:9px 0 0!important;display:grid;place-items:center;font:650 13px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;background:var(--sc-quiet)!important;color:var(--sc-accent)!important;-webkit-text-fill-color:currentColor!important;border:0!important;border-radius:12px;box-shadow:none!important;opacity:1!important}
+#module-prophet-story .sira-completed-card{background:var(--sc-green)!important;color:#fff!important}
+#module-prophet-story :is(button):focus-visible{outline:2px solid var(--sc-accent)!important;outline-offset:2px}
+@media(min-width:550px){#module-prophet-story .kun-sira-period{flex-basis:calc(70% - 14px)!important;width:calc(70% - 14px)!important;min-height:185px!important}}
+@media(max-width:350px){#module-prophet-story .kun-sira-period{min-height:151px!important;padding:13px 10px!important}#module-prophet-story .kun-sira-period.active{padding:12px 9px!important}#module-prophet-story .kun-sira-art{width:62px!important;height:62px!important;flex-basis:62px!important}#module-prophet-story .sira-date-step small{font-size:9px!important}#module-prophet-story .sira-chapter-caption h2{font-size:18px!important}}
+@media(prefers-reduced-motion:reduce){#module-prophet-story .kun-sira-periods,#module-prophet-story .sira-event-nav{scroll-behavior:auto!important}#module-prophet-story .kun-sira-period,#module-prophet-story .kun-sira-meter::-webkit-progress-value{transition:none!important}}

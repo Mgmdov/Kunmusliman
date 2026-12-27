@@ -134,13 +134,13 @@ function refreshBattleTabs(){
 }
 function openBattleOverview(restore=false){
   document.getElementById('battleReader').hidden=true;document.getElementById('battleOverview').hidden=false;battleFromArmy=false;refreshBattleTabs();
-  if(restore)requestAnimationFrame(()=>window.scrollTo({top:battleListScroll,behavior:'instant'}));else battleListScroll=0;
+  if(restore)requestAnimationFrame(()=>(document.getElementById('kmViewport')||window).scrollTo({top:battleListScroll,behavior:'instant'}));else battleListScroll=0;
 }
 function showBattleReader(id,fromArmy=false){
   if(!isCampaignBattleUnlocked(id)||!BATTLE_CONTENT[id])return false;
-  battleListScroll=window.scrollY||0;currentBattle=id;battleFromArmy=fromArmy;
+  battleListScroll=document.getElementById('kmViewport')?.scrollTop??window.scrollY??0;currentBattle=id;battleFromArmy=fromArmy;
   document.getElementById('battleOverview').hidden=true;document.getElementById('battleReader').hidden=false;renderBattleContent(id);
-  requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}));return true;
+  requestAnimationFrame(()=>(document.getElementById('kmViewport')||window).scrollTo({top:0,behavior:'instant'}));return true;
 }
 window.kunBattleReturnToList=function(){if(document.getElementById('battleReader').hidden||battleFromArmy)return false;openBattleOverview(true);return true;};
 window.openBattleHistoryFromArmy=function(campaignId){const battleId=CAMPAIGN_TO_BATTLE[campaignId];if(!battleId||!isCampaignBattleUnlocked(battleId))return;openModule('battles');showBattleReader(battleId,true);};

@@ -29,7 +29,7 @@ function makeSlide(card,index,owned){
   return '<div class="swiper-slide kc100-slide kc100-'+r+'" data-kc-index="'+index+'">'+html+'</div>';
 }
 let gallery=null;
-function destroy(grid){const s=gallery;if(s&&(!grid||s.grid===grid)){gallery=null;root.kunPearlInline?.stop();s.controller.abort();s.swiper?.destroy(true,true);s.grid.classList.remove('kc100-mode')}}
+function destroy(grid){const s=gallery;if(s&&(!grid||s.grid===grid)){gallery=null;root.kunPearlInline?.stop();s.controller.abort();s.swiper?.destroy(true,true);s.grid.classList.remove('kc100-mode','kc100-coverflow')}}
 function renderCurrent(s){
   if(gallery!==s)return;const i=s.index=clampIndex(s.swiper?.activeIndex??s.index,s.cards.length),c=s.cards[i];
   s.pos.textContent=(i+1)+' / '+s.cards.length;s.seek.max=String(Math.max(0,s.cards.length-1));s.seek.value=String(i);
@@ -37,6 +37,7 @@ function renderCurrent(s){
   const open=!!c&&s.unlocked.has(c.id)&&ownedNow(c.id);
   s.title.textContent=open?(c.name||'Карточка'):'Закрытая карточка';
   s.sub.textContent=rarity(c)+' · '+(open?'Проведи вбок или открой для просмотра':'Ещё не получена');
+  if(s.grid.classList.contains('kc100-coverflow')){const count=Math.min(9,s.cards.length),start=Math.max(0,Math.min(s.cards.length-count,i-Math.floor(count/2)));s.dots.replaceChildren(...Array.from({length:count},(_,n)=>{const dot=make('i',n+start===i?'current':'');return dot}));}
   s.inspect.textContent=open?'Рассмотреть карточку':'Карточка не открыта';
   s.inspect.disabled=!open;
   // Only the active slide is a keyboard tab stop.
@@ -60,13 +61,15 @@ function mount(grid,cards,unlocked,key){
   destroy(grid);if(!grid||!cards.length)return false;
   const at=indexFor(cards,previous);
   grid.classList.add('kc100-mode');
-  grid.innerHTML='<section class="kc100-shell" aria-label="Витрина карточек"><div class="kc100-meta"><span>КОЛЛЕКЦИЯ</span><output class="kc100-position" aria-live="polite"></output></div><div class="kc100-gallery"><div class="swiper kc100-swiper" aria-label="Листай карточки влево и вправо"><div class="swiper-wrapper"></div></div></div><header class="kc100-caption"><h3></h3><p></p></header><nav class="kc100-controls" aria-label="Навигация по коллекции"><button type="button" aria-label="Предыдущая карточка">‹</button><input type="range" min="0" aria-label="Перейти к карточке"><button type="button" aria-label="Следующая карточка">›</button></nav><button type="button" class="kc100-inspect">Рассмотреть карточку</button></section>';
+  const coverflow=root.kunCollectionLayout==='coverflow';
+  grid.classList.toggle('kc100-coverflow',coverflow);
+  grid.innerHTML='<section class="kc100-shell" aria-label="Витрина карточек"><div class="kc100-meta"><span>КОЛЛЕКЦИЯ</span><output class="kc100-position" aria-live="polite"></output></div><div class="kc100-gallery"><div class="swiper kc100-swiper" aria-label="Листай карточки влево и вправо"><div class="swiper-wrapper"></div></div></div><header class="kc100-caption"><h3></h3><p></p></header><div class="kc100-dots" aria-hidden="true"></div><nav class="kc100-controls" aria-label="Навигация по коллекции"><button type="button" aria-label="Предыдущая карточка">‹</button><input type="range" min="0" aria-label="Перейти к карточке"><button type="button" aria-label="Следующая карточка">›</button></nav><button type="button" class="kc100-inspect">Рассмотреть карточку</button></section>';
   const shell=grid.querySelector('.kc100-shell'),swiperEl=shell.querySelector('.kc100-swiper'),controls=shell.querySelector('.kc100-controls');
-  const s={grid,cards,unlocked,key,account:account(),index:at,swiper:null,controller:new AbortController(),swiperEl,wrapper:swiperEl.querySelector('.swiper-wrapper'),pos:shell.querySelector('.kc100-position'),title:shell.querySelector('h3'),sub:shell.querySelector('p'),prev:controls.firstElementChild,next:controls.lastElementChild,seek:controls.querySelector('input'),inspect:shell.querySelector('.kc100-inspect')};
+  const s={grid,cards,unlocked,key,account:account(),index:at,swiper:null,controller:new AbortController(),swiperEl,wrapper:swiperEl.querySelector('.swiper-wrapper'),pos:shell.querySelector('.kc100-position'),title:shell.querySelector('h3'),sub:shell.querySelector('p'),dots:shell.querySelector('.kc100-dots'),prev:controls.firstElementChild,next:controls.lastElementChild,seek:controls.querySelector('input'),inspect:shell.querySelector('.kc100-inspect')};
   gallery=s;if(cards.some(c=>c.id==='p24'&&unlocked.has('p24')&&ownedNow('p24')))root.kunPearlInline?.prefetch();const opts={signal:s.controller.signal};
   if(typeof root.Swiper==='function'){
     try{
-      s.swiper=new root.Swiper(swiperEl,{initialSlide:at,effect:'coverflow',centeredSlides:true,slidesPerView:1.28,spaceBetween:12,speed:360,grabCursor:true,watchSlidesProgress:true,preventClicks:true,preventClicksPropagation:true,resizeObserver:true,coverflowEffect:{rotate:11,stretch:0,depth:65,modifier:1.1,slideShadows:false},virtual:{enabled:true,slides:cards.map((_,i)=>i),cache:false,addSlidesBefore:2,addSlidesAfter:2,renderSlide:(_,i)=>makeSlide(cards[i],i,unlocked.has(cards[i].id)&&ownedNow(cards[i].id))},on:{slideChange(sw){s.index=sw.activeIndex;renderCurrent(s)},virtualUpdate(){renderCurrent(s)},init(sw){s.index=sw.activeIndex;renderCurrent(s)}}});
+      s.swiper=new root.Swiper(swiperEl,{initialSlide:at,effect:'coverflow',centeredSlides:true,slidesPerView:coverflow?2.12:1.28,spaceBetween:coverflow?0:12,speed:coverflow?280:360,normalizeSlideIndex:!coverflow,longSwipesRatio:coverflow ? .23 : .5,grabCursor:true,watchSlidesProgress:true,preventClicks:true,preventClicksPropagation:true,resizeObserver:true,coverflowEffect:coverflow?{rotate:28,stretch:'64%',depth:105,modifier:1,scale:.9,slideShadows:false}:{rotate:11,stretch:0,depth:65,modifier:1.1,slideShadows:false},virtual:{enabled:true,slides:cards.map((_,i)=>i),cache:false,addSlidesBefore:coverflow?3:2,addSlidesAfter:coverflow?3:2,renderSlide:(_,i)=>makeSlide(cards[i],i,unlocked.has(cards[i].id)&&ownedNow(cards[i].id))},on:{slideChange(sw){s.index=sw.activeIndex;renderCurrent(s)},virtualUpdate(){renderCurrent(s)},init(sw){s.index=sw.activeIndex;renderCurrent(s)}}});
     }catch(error){console.warn('Collection carousel fallback',error);s.swiper=null;fallbackSlide(s)}
   }else fallbackSlide(s);
   s.prev.addEventListener('click',()=>go(s,s.index-1),opts);s.next.addEventListener('click',()=>go(s,s.index+1),opts);
