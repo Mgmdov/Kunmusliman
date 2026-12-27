@@ -194,7 +194,7 @@ function moduleTitle(moduleId) {
         'prayer':'Намаз','juma':'Джума','achievements':'Достижения','stars':'Звёзды и задания','collection':'Коллекция','treasure-vault':'Сокровищница',
         'quiz':'Викторина','dictionary':'Словарь','quran':'Аят дня','settings':'Настройки',
         'faith':'Основы веры','pillars-iman':'Основы веры','pillars-islam':'Основы веры','prophet-story':'Жизнь Пророка ﷺ','battles':'Исторические походы','army':'Армия',
-        'hub-quran':'Коран и Хатм','hub-worship':'Ибадат','hub-knowledge':'Знания и история','hub-progress':'Мой прогресс','hub-rewards':'Награды и сокровищница','hub-more':'Настройки'
+        'hub-quran':'Коран и Хатм','hub-worship':'Ибадат','hub-knowledge':'Знания и история','hub-progress':'Мой прогресс','live-stories':'Живые истории','hub-rewards':'Награды и сокровищница','hub-more':'Настройки'
     };
     return titles[moduleId] || moduleId;
 }

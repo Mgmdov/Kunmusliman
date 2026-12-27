@@ -839,6 +839,17 @@ function audioUrls(a){
   if(r.ayahApi)return [ea,r.ayahApi.replace('{surah}',String(a.s)).replace('{ayah}',String(a.a))];
   return cdn?(W&&W.folders.includes(r.ea)?[ea,cdn]:[cdn,ea]):[ea];
 }
+// Read-only snapshot for animated Quran stories; no reader progress or setting writes.
+window.KunQuranStorySource=Object.freeze({
+  get:function(surah,first,last){
+    if(!Number.isInteger(surah)||!Number.isInteger(first)||!Number.isInteger(last)||first<1||last<first||last-first>30||!S[surah-1]||last>S[surah-1].c)return null;
+    var selected=rec(),previous=S.slice(0,surah-1).reduce(function(sum,x){return sum+x.c;},0),verses=[];
+    for(var a=first;a<=last;a++)verses.push(Object.freeze({surah:surah,ayah:a,urls:Object.freeze(audioUrls({s:surah,a:a,n:previous+a,full:false}))}));
+    var edition=setting('tr','ru.kuliev');
+    if(!Object.prototype.hasOwnProperty.call(EDITIONS,edition))edition='ru.kuliev';
+    return Object.freeze({edition:edition,recitation:Object.freeze({id:selected.id,name:selected.n,verses:Object.freeze(verses)})});
+  }
+});
 // MP3Quran may return HTTP 202 while preparing an individual clip.
 function clearClipRetry(){
   if(clipRetry!==null)clearTimeout(clipRetry);
