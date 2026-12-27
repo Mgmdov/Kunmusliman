@@ -2,6 +2,11 @@
 (()=>{
 'use strict';
 const d=document, html=d.documentElement;
+const android=/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android';
+const memory=Number(navigator.deviceMemory)||0,cores=Number(navigator.hardwareConcurrency)||0;
+const lite=android&&((memory>0&&memory<=4)||(cores>0&&cores<=4));
+html.classList.toggle('km-android',android);
+html.classList.toggle('km-android-lite',lite);
 const byId=id=>d.getElementById(id);
 function mount(){
  const bar=byId('navBar'), body=d.body, tabs=body.querySelector('nav.tab-bar');
@@ -40,7 +45,7 @@ function mount(){
  }
  const defs=svg('svg',{width:0,height:0,'aria-hidden':'true',focusable:'false'});
  defs.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden';body.append(defs);
- const nativeLens=Boolean(window.chrome)&&!(/iP(hone|ad|od)/i.test(navigator.userAgent))&&CSS.supports('backdrop-filter','url("#km-lens") blur(1px)');
+ const nativeLens=!lite&&Boolean(window.chrome)&&!(/iP(hone|ad|od)/i.test(navigator.userAgent))&&CSS.supports('backdrop-filter','url("#km-lens") blur(1px)');
  const layers=[];
  for(const node of [bar,tabs]){
     const layer=d.createElement('span');layer.setAttribute('aria-hidden','true');layer.className='km-optics';node.prepend(layer);
@@ -51,7 +56,7 @@ function mount(){
  async function prepare(row){
     const {layer,id}=row;
     const w=layer.offsetWidth,h=layer.offsetHeight;
-    if(layer.parentElement===tabs||!glass()||!window.kmMaps||!w||!h||w>850||h>135)return;
+    if(lite||layer.parentElement===tabs||!glass()||!window.kmMaps||!w||!h||w>850||h>135)return;
     const cache=w+'x'+h;if(row.last===cache)return;
     const n=++row.epoch;
     row.last=cache;
@@ -91,7 +96,7 @@ function mount(){
    held.style.setProperty('--km-y',Math.round(e.clientY-r.top)+'px');
  }
  d.addEventListener('pointerdown',e=>{
-    release();if(!e.isPrimary||!glass()||still())return;
+    release();if(lite||!e.isPrimary||!glass()||still())return;
     held=e.target.closest(glossy);if(!held||held===tabs){held=null;return;}
     glow(e);held.classList.add('km-reflect');
  },{passive:true,capture:true});

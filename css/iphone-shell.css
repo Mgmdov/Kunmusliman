@@ -229,6 +229,9 @@ html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) {--km-
 html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip).theme-light{--km-mid:#27273919!important;--km-edge:#ffffffba!important;--km-hot:#fffffffa!important;--km-frost:rgba(252,252,255,.55)!important;--km-mist:#ffffff38!important;--km-floor:#ffffffcd!important;--km-float:0 7px 21px #2020371a,0 1px 4px #20203713!important;--km-shade:#15182718!important;--km-sheen:linear-gradient(142deg,#fff9,#fff1 47%,#fff3)!important;--km-press:#fff9!important}
 html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #kmViewport {position:relative!important;width:100%!important;height:100%!important;max-height:100%!important;inset:auto!important;margin:0!important;padding:0!important;box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;overflow-anchor:none!important;scroll-padding-top:var(--km-header)!important;scroll-padding-bottom:calc(95px + var(--km-bottom))!important;-webkit-overflow-scrolling:touch!important;transform:none!important;translate:none!important;filter:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;contain:none!important;will-change:auto!important;isolation:auto!important;scrollbar-width:none!important;z-index:auto!important}
 html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #kmViewport::-webkit-scrollbar{display:none!important}
+/* One scroll owner: overflow-x:hidden on a full-height child turns it into a
+   nested auto scroller. Chromium traps vertical gestures at its contained boundary. */
+html.km-android.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #kmViewport>.module-screen{overflow:visible!important;overflow-x:clip!important;overflow-y:visible!important;overscroll-behavior-y:auto!important}
 html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #kmViewport>.module-screen{padding-top:calc(8px + var(--km-header))!important;padding-bottom:36px!important;min-height:calc(100% - 190px)!important;padding-inline:max(15px,var(--km-inset))!important;width:100%!important;box-sizing:border-box!important}
 html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #kmViewport>#homeScreen{padding-bottom:20px!important}
 html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #kmViewport>footer{max-width:520px!important;box-sizing:border-box!important;margin:0 auto!important;padding:18px 22px calc(109px + var(--km-bottom))!important;line-height:1.55!important;color:var(--em-quiet)!important}
@@ -638,3 +641,21 @@ html body #splashScreen.kun-gold-splash,html.km-phone body.em-design:not(#km-off
  html body #splashScreen.kun-gold-splash,html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #splashScreen.kun-gold-splash{background-size:cover!important}
  #kunSplashParticles{object-position:center}
 }
+
+/* Lower-end Android: preserve the theme, borders and animated selection, but
+   use a static glass surface instead of a costly live backdrop/refraction. */
+html.km-android-lite.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip){--km-blur:none!important}
+html.km-android-lite.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) .km-optics{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--km-sheen),var(--em-panel)!important}
+html.km-android-lite.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) .km-optics::before{display:none!important}
+/* Keep every achievement in the DOM and accessibility tree. Let supported
+   Android Chromium skip painting/layout of offscreen cards on budget phones. */
+@supports (content-visibility:auto){
+html.km-android-lite #achievementsList .ach-row{content-visibility:auto;contain-intrinsic-block-size:auto 82px}
+}
+/* Android Chrome: the old app-wide theme applies !important to spans and p.
+   The reader is independently themed; restore its selected ink locally.
+   Tajweed color classes remain separate, as do the existing playing markers. */
+html.km-android body #qrOverlay[data-reader-theme][data-reader-color] :is(.qr-mushaf .qr-flow,.qr-mushaf .qr-ay,.qr-by-verse .qr-ar){color:var(--qr-ink,var(--qr-ayah))!important;-webkit-text-fill-color:currentColor!important}
+html.km-android body #qrOverlay[data-reader-theme][data-reader-color] .qr-ru{color:var(--qr-ru)!important;-webkit-text-fill-color:currentColor!important}
+html.km-android body #qrOverlay[data-reader-theme][data-reader-color] :is(.qr-verse-meta,.qr-verse-meta>span,.qr-pageno){color:var(--qr-muted)!important;-webkit-text-fill-color:currentColor!important}
+html.km-android body #qrOverlay[data-reader-theme=light] :is(.qr-mushaf,.qr-by-verse) .qr-end{color:var(--qr-gold)!important;-webkit-text-fill-color:currentColor!important}
