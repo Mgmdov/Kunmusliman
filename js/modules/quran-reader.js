@@ -78,6 +78,11 @@ var RECS=[
   {id:'ar.yasseraldossari',n:'Ясир ад-Досари',ea:'Yasser_Ad-Dussary_128kbps'},
   {id:'ar.muhammadalluhaidan',n:'Мухаммад аль-Люхайдан',clip:true,base:'https://api.mp3quran.net/v4/recitations/muhammad-luhaidan/r1/surahs/'}
 ];
+// Catalog from NextTokens/quranapi and original EveryAyah, MP3Quran, QuranicAudio providers.
+// Preserve all seven existing reader IDs and exact timing/audio preference paths.
+RECS=RECS.concat([{"id":"api.ghamadi","n":"Саад аль-Гамиди","ea":"Ghamadi_40kbps","ayahApi":"https://alfurqan.online/api/v1/audio/ghamadi/surah/{surah}/ayah/{ayah}"},{"id":"api.saood-ash-shuraym","n":"Сауд аш-Шурайм","ea":"Saood_ash-Shuraym_128kbps","ayahApi":"https://alfurqan.online/api/v1/audio/saood-ash-shuraym/surah/{surah}/ayah/{ayah}"},{"id":"api.nasser-alqatami","n":"Насир аль-Катами","ea":"Nasser_Alqatami_128kbps","ayahApi":"https://alfurqan.online/api/v1/audio/nasser-alqatami/surah/{surah}/ayah/{ayah}"},{"id":"api.abu-bakr-shatri","n":"Абу Бакр аш-Шатри","ea":"Abu_Bakr_Ash-Shaatree_128kbps","ayahApi":"https://alfurqan.online/api/v1/audio/abu-bakr-shatri/surah/{surah}/ayah/{ayah}"},{"id":"api.ahmed-al-ajamy","n":"Ахмад аль-Аджми","ea":"ahmed_ibn_ali_al_ajamy_128kbps","ayahApi":"https://alfurqan.online/api/v1/audio/ahmed-al-ajamy/surah/{surah}/ayah/{ayah}"},{"id":"api.hani-rifai","n":"Хани ар-Рифаи","ea":"Hani_Rifai_192kbps","ayahApi":"https://alfurqan.online/api/v1/audio/hani-rifai/surah/{surah}/ayah/{ayah}"},{"id":"api.muhammad-ayyoub","n":"Мухаммад Айюб","ea":"Muhammad_Ayyoub_128kbps","ayahApi":"https://alfurqan.online/api/v1/audio/muhammad-ayyoub/surah/{surah}/ayah/{ayah}"},{"id":"api.abdullaah-al-juhaynee","n":"Абдуллах Аввад аль-Джухани","ea":"Abdullaah_3awwaad_Al-Juhaynee_128kbps","ayahApi":"https://alfurqan.online/api/v1/audio/abdullaah-al-juhaynee/surah/{surah}/ayah/{ayah}"},{"id":"api.muhsin-al-qasim","n":"Абдуль-Мухсин аль-Касим","ea":"Muhsin_Al_Qasim_192kbps","ayahApi":"https://alfurqan.online/api/v1/audio/muhsin-al-qasim/surah/{surah}/ayah/{ayah}"},{"id":"api.salah-al-budair","n":"Салах аль-Будайр","ea":"Salah_Al_Budair_128kbps","ayahApi":"https://alfurqan.online/api/v1/audio/salah-al-budair/surah/{surah}/ayah/{ayah}"},{"id":"api.fares-abbad","n":"Фарис Аббад","ea":"Fares_Abbad_64kbps","ayahApi":"https://alfurqan.online/api/v1/audio/fares-abbad/surah/{surah}/ayah/{ayah}"},{"id":"api.abdullah-basfar","n":"Абдуллах Басфар","ea":"Abdullah_Basfar_192kbps","ayahApi":"https://alfurqan.online/api/v1/audio/abdullah-basfar/surah/{surah}/ayah/{ayah}"},{"id":"api.hudhaify","n":"Али аль-Хузайфи","ea":"Hudhaify_128kbps","ayahApi":"https://alfurqan.online/api/v1/audio/hudhaify/surah/{surah}/ayah/{ayah}"},{"id":"api.ali-jaber","n":"Али Джабир","ea":"Ali_Jaber_64kbps","ayahApi":"https://alfurqan.online/api/v1/audio/ali-jaber/surah/{surah}/ayah/{ayah}"},{"id":"api.muhammad-jibreel","n":"Мухаммад Джибриль","ea":"Muhammad_Jibreel_128kbps","ayahApi":"https://alfurqan.online/api/v1/audio/muhammad-jibreel/surah/{surah}/ayah/{ayah}"},{"id":"api.abdullah-matroud","n":"Абдуллах Матруд","ea":"Abdullah_Matroud_128kbps","ayahApi":"https://alfurqan.online/api/v1/audio/abdullah-matroud/surah/{surah}/ayah/{ayah}"},{"id":"api.mohammad-tablaway","n":"Мухаммад ат-Таблави","ea":"Mohammad_al_Tablaway_128kbps","ayahApi":"https://alfurqan.online/api/v1/audio/mohammad-tablaway/surah/{surah}/ayah/{ayah}"},{"id":"api.salaah-bukhatir","n":"Салах Абдуррахман Бухатир","ea":"Salaah_AbdulRahman_Bukhatir_128kbps","ayahApi":"https://alfurqan.online/api/v1/audio/salaah-bukhatir/surah/{surah}/ayah/{ayah}"},{"id":"api.ahmed-neana","n":"Ахмад Нуайна","ea":"Ahmed_Neana_128kbps","ayahApi":"https://alfurqan.online/api/v1/audio/ahmed-neana/surah/{surah}/ayah/{ayah}"},{"id":"api.muhammad-abdulkareem","n":"Мухаммад Абдуль-Карим","ea":"Muhammad_AbdulKareem_128kbps","ayahApi":"https://alfurqan.online/api/v1/audio/muhammad-abdulkareem/surah/{surah}/ayah/{ayah}"},{"id":"api.khalefa-al-tunaiji","n":"Халифа ат-Тунайджи","ea":"khalefa_al_tunaiji_64kbps","ayahApi":"https://alfurqan.online/api/v1/audio/khalefa-al-tunaiji/surah/{surah}/ayah/{ayah}"},{"id":"api.khaalid-al-qahtaanee","n":"Халид Абдуллах аль-Кахтани","ea":"Khaalid_Abdullaah_al-Qahtaanee_192kbps","ayahApi":"https://alfurqan.online/api/v1/audio/khaalid-al-qahtaanee/surah/{surah}/ayah/{ayah}"},{"id":"api.sahl-yassin","n":"Сахль Ясин","ea":"Sahl_Yassin_128kbps","ayahApi":"https://alfurqan.online/api/v1/audio/sahl-yassin/surah/{surah}/ayah/{ayah}"},{"id":"api.akram-alalaqimy","n":"Акрам аль-Алякими","ea":"Akram_AlAlaqimy_128kbps","ayahApi":"https://alfurqan.online/api/v1/audio/akram-alalaqimy/surah/{surah}/ayah/{ayah}"},{"id":"api.ibrahim-akhdar","n":"Ибрахим аль-Ахдар","ea":"Ibrahim_Akhdar_32kbps","ayahApi":"https://alfurqan.online/api/v1/audio/ibrahim-akhdar/surah/{surah}/ayah/{ayah}"},{"id":"api.mustafa-ismail","n":"Мустафа Исмаил","ea":"Mustafa_Ismail_48kbps","ayahApi":"https://alfurqan.online/api/v1/audio/mustafa-ismail/surah/{surah}/ayah/{ayah}"}]);
+var DECK_FULL_SOURCES={"ar.yasseraldossari":["https://alfurqan.online/api/v1/surah-audio/yasser-ad-dussary/{surah}","https://cdn.mp3quran.net/audio/yasser-dosari/r1/{surah3}.mp3"],"ar.abdulbasitmurattal":["https://alfurqan.online/api/v1/surah-audio/abdul-basit-murattal/{surah}","https://download.quranicaudio.com/quran/abdul_basit_murattal/{surah3}.mp3"],"ar.husary":["https://alfurqan.online/api/v1/surah-audio/husary/{surah}","https://cdn.mp3quran.net/audio/mahmoud-husary/r1/{surah3}.mp3"],"ar.minshawi":["https://alfurqan.online/api/v1/surah-audio/minshawy-murattal/{surah}","https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/{surah3}.mp3"],"api.ghamadi":["https://alfurqan.online/api/v1/surah-audio/ghamadi/{surah}","https://cdn.mp3quran.net/audio/saad-ghamdi/r1/{surah3}.mp3"],"api.saood-ash-shuraym":["https://alfurqan.online/api/v1/surah-audio/saood-ash-shuraym/{surah}","https://cdn.mp3quran.net/audio/saud-shuraim/r1/{surah3}.mp3"],"api.nasser-alqatami":["https://alfurqan.online/api/v1/surah-audio/nasser-alqatami/{surah}","https://cdn.mp3quran.net/audio/nasser-qatami/r1/{surah3}.mp3"],"api.abu-bakr-shatri":["https://alfurqan.online/api/v1/surah-audio/abu-bakr-shatri/{surah}","https://download.quranicaudio.com/quran/abu_bakr_ash-shaatree/{surah3}.mp3"],"api.ahmed-al-ajamy":["https://alfurqan.online/api/v1/surah-audio/ahmed-al-ajamy/{surah}","https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/{surah3}.mp3"],"api.hani-rifai":["https://alfurqan.online/api/v1/surah-audio/hani-rifai/{surah}","https://download.quranicaudio.com/quran/rifai/{surah3}.mp3"],"api.muhammad-ayyoub":["https://alfurqan.online/api/v1/surah-audio/muhammad-ayyoub/{surah}","https://download.quranicaudio.com/quran/muhammad_ayyoob/{surah3}.mp3"],"api.abdullaah-al-juhaynee":["https://alfurqan.online/api/v1/surah-audio/abdullaah-al-juhaynee/{surah}","https://cdn.mp3quran.net/audio/abdullah-juhani/r1/{surah3}.mp3"],"api.muhsin-al-qasim":["https://alfurqan.online/api/v1/surah-audio/muhsin-al-qasim/{surah}","https://download.quranicaudio.com/quran/abdul_muhsin_alqasim/{surah3}.mp3"],"api.salah-al-budair":["https://alfurqan.online/api/v1/surah-audio/salah-al-budair/{surah}","https://download.quranicaudio.com/quran/salahbudair/{surah3}.mp3"],"api.fares-abbad":["https://alfurqan.online/api/v1/surah-audio/fares-abbad/{surah}","https://download.quranicaudio.com/quran/fares/{surah3}.mp3"],"api.abdullah-basfar":["https://alfurqan.online/api/v1/surah-audio/abdullah-basfar/{surah}","https://cdn.mp3quran.net/audio/abdullah-basfar/r1/{surah3}.mp3"],"api.hudhaify":["https://alfurqan.online/api/v1/surah-audio/hudhaify/{surah}","https://download.quranicaudio.com/quran/huthayfi/{surah3}.mp3"],"api.ali-jaber":["https://alfurqan.online/api/v1/surah-audio/ali-jaber/{surah}","https://download.quranicaudio.com/quran/ali_jaber/{surah3}.mp3"],"api.muhammad-jibreel":["https://alfurqan.online/api/v1/surah-audio/muhammad-jibreel/{surah}","https://cdn.mp3quran.net/audio/muhammad-jibreel/r1/{surah3}.mp3"],"api.abdullah-matroud":["https://alfurqan.online/api/v1/surah-audio/abdullah-matroud/{surah}","https://download.quranicaudio.com/quran/abdullah_matroud/{surah3}.mp3"],"api.mohammad-tablaway":["https://alfurqan.online/api/v1/surah-audio/mohammad-tablaway/{surah}","https://cdn.mp3quran.net/audio/muhammad-tablawi/r1/{surah3}.mp3"],"api.salaah-bukhatir":["https://alfurqan.online/api/v1/surah-audio/salaah-bukhatir/{surah}","https://download.quranicaudio.com/quran/salaah_bukhaatir/{surah3}.mp3"],"api.ahmed-neana":["https://alfurqan.online/api/v1/surah-audio/ahmed-neana/{surah}","https://cdn.mp3quran.net/audio/ahmad-naina/r1/{surah3}.mp3"],"api.muhammad-abdulkareem":["https://alfurqan.online/api/v1/surah-audio/muhammad-abdulkareem/{surah}","https://download.quranicaudio.com/quran/muhammad_abdulkareem/{surah3}.mp3"],"api.khalefa-al-tunaiji":["https://alfurqan.online/api/v1/surah-audio/khalefa-al-tunaiji/{surah}","https://cdn.mp3quran.net/audio/khalifa-tunaiji/r1/{surah3}.mp3"],"api.khaalid-al-qahtaanee":["https://alfurqan.online/api/v1/surah-audio/khaalid-al-qahtaanee/{surah}","https://download.quranicaudio.com/quran/khaalid_al-qahtaanee/{surah3}.mp3"],"api.sahl-yassin":["https://alfurqan.online/api/v1/surah-audio/sahl-yassin/{surah}","https://cdn.mp3quran.net/audio/sahl-yassin/r1/{surah3}.mp3"],"api.akram-alalaqimy":["https://alfurqan.online/api/v1/surah-audio/akram-alalaqimy/{surah}","https://cdn.mp3quran.net/audio/akram-alaqmi/r1/{surah3}.mp3"],"api.ibrahim-akhdar":["https://alfurqan.online/api/v1/surah-audio/ibrahim-akhdar/{surah}","https://cdn.mp3quran.net/audio/ibrahim-akhdar/r1/{surah3}.mp3"],"api.mustafa-ismail":["https://alfurqan.online/api/v1/surah-audio/mustafa-ismail/{surah}","https://download.quranicaudio.com/quran/mostafa_ismaeel/{surah3}.mp3"],"ar.alafasy":["https://cdn.mp3quran.net/audio/mishary-alafasy/r1/{surah3}.mp3"],"ar.abdurrahmaansudais":["https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/{surah3}.mp3"],"ar.muhammadalluhaidan":["https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/{surah3}.mp3"]};
+function deckFullUrls(id,s){return (DECK_FULL_SOURCES[id]||[]).map(function(url){return url.replace('{surah3}',p3(s)).replace('{surah}',String(s));});}
 var BASES=['https://api.alquran.cloud/v1','https://alquran.api.alislam.ru/v1'];
 var MAX_CACHED_PAGES=60;
 
@@ -824,12 +829,14 @@ window.addEventListener('focus',function(){if(!sleepDue())updateMiniStatus();});
 // ---------- аудио ----------
 function audioUrls(a){
   var r=rec();
+  if(P.deck&&a.full)return deckFullUrls(r.id,a.s);
   if(r.clip)return [r.base+a.s+'/clip?ayah='+a.a];
   if(a.full&&r.full)return [r.base+p3(a.s)+'.mp3'];
   var ea='https://everyayah.com/data/'+r.ea+'/'+p3(a.s)+p3(a.a)+'.mp3';
   // У ад-Досари есть полные записи по аятам в EveryAyah, а в AlQuran Cloud только по сурам.
   var cdn=r.bit?'https://cdn.islamic.network/quran/audio/'+r.bit+'/'+r.id+'/'+a.n+'.mp3':null;
   var W=window.QuranWordTimings;
+  if(r.ayahApi)return [ea,r.ayahApi.replace('{surah}',String(a.s)).replace('{ayah}',String(a.a))];
   return cdn?(W&&W.folders.includes(r.ea)?[ea,cdn]:[cdn,ea]):[ea];
 }
 // MP3Quran may return HTTP 202 while preparing an individual clip.
@@ -869,14 +876,14 @@ function ensureAudio(){
   au.addEventListener('ended',function(){nextAyah(false);});
   au.addEventListener('error',function(){
     if(P.i<0)return;
-    if(rec().clip){if(P.deck&&P.deckHold)audioUnavailable();else retryClip();return;}
+    if(!P.deck&&rec().clip){retryClip();return;}
     var urls=audioUrls(P.q[P.i]);
     if(P.urlIdx+1<urls.length)playIndex(P.i,P.urlIdx+1,false,P.deck&&P.deckHold);
     else{toast('Не удалось загрузить аудио');audioUnavailable();}
   });
   au.addEventListener('play',function(){if(!sleepDue()){renderPlayer();syncMediaState();markPlaying(true);}});
   au.addEventListener('pause',function(){miniAudible=false;renderPlayer();syncMediaState();markPlaying(false);});
-  au.addEventListener('playing',function(){miniAudible=true;miniAudioFailed=false;if(rec().clip){clipWaiting=false;clipAttempts=0;updateMiniStatus();prefetchClip();}renderMini();markPlaying(true);updateMiniStatus();});
+  au.addEventListener('playing',function(){miniAudible=true;miniAudioFailed=false;if(!P.deck&&rec().clip){clipWaiting=false;clipAttempts=0;updateMiniStatus();prefetchClip();}renderMini();markPlaying(true);updateMiniStatus();});
   au.addEventListener('waiting',function(){miniAudible=false;renderMini();markPlaying(false);updateMiniStatus();});
   au.addEventListener('seeking',clearWordFollow);
   ['timeupdate','durationchange','loadedmetadata','seeked'].forEach(function(ev){
@@ -912,6 +919,7 @@ function nextAyah(manual){
   if(sleepDue()||P.i<0)return;
   clearClipRetry();
   var current=P.q[P.i];
+  if(P.deck&&current&&current.full){if((manual||setting('auto',true))&&current.s<114)moveDeckSurah(1,!!(manual&&au&&au.paused));else stopAudio();return;}
   if(current&&current.full){
     // Полная сура не соответствует одной странице: никаких auto markRead, хатма или наград.
     if(P.context!=='juma'&&(manual||setting('auto',true))&&current.s<114)startSurah(current.s+1);else stopAudio();
@@ -937,7 +945,7 @@ function nextAyah(manual){
     }
   }else stopAudio();
 }
-function prevAyah(){if(sleepDue()||P.i<0)return;var a=P.q[P.i];if(a&&a.full){startSurah(Math.max(1,a.s-1));return;}if(P.i>0)playIndex(P.i-1,0);else if(P.i===0)playIndex(0,0);}
+function prevAyah(){if(sleepDue()||P.i<0)return;var a=P.q[P.i];if(P.deck&&a&&a.full){moveDeckSurah(-1,!!(au&&au.paused));return;}if(a&&a.full){startSurah(Math.max(1,a.s-1));return;}if(P.i>0)playIndex(P.i-1,0);else if(P.i===0)playIndex(0,0);}
 function stopAudio(){
   playEpoch++;clearClipRetry();clipAttempts=0;lastPrefetch='';miniAudioFailed=false;miniAudible=false;clearSleep();P.q=[];P.i=-1;P.context='main';P.deck=false;P.deckHold=false;
   if(au){au.pause();au.removeAttribute('src');try{au.load();}catch(e){}}
@@ -1062,7 +1070,7 @@ function resumeAudio(){
   if(sleepDue()||!au||P.i<0)return;
   P.deckHold=false;
   if(miniAudioFailed){playIndex(P.i,0);return;}
-  if(rec().clip&&(clipWaiting||au.error)){playIndex(P.i,0);return;}
+  if(!P.deck&&rec().clip&&(clipWaiting||au.error)){playIndex(P.i,0);return;}
   var pr=au.play();if(pr&&pr.catch)pr.catch(function(){});
 }
 function toggleAudio(){
@@ -1176,7 +1184,7 @@ window.quranListenToggle=function(){if(P.i>=0&&au)toggleAudio();else window.qura
 // fabricated timing, and no khatm/achievement credit for a surah playlist.
 function deckState(){
   var a=P.i>=0&&P.q[P.i],duration=au&&Number.isFinite(au.duration)?au.duration:0;
-  return {active:!!a,deck:!!P.deck,reciter:rec().id,surah:a?a.s:null,ayah:a?a.a:null,index:P.i,
+  return {active:!!a,deck:!!P.deck,reciter:rec().id,surah:a?a.s:null,ayah:a&&!a.full?a.a:null,full:!!(a&&a.full),index:P.i,
     count:P.q.length,playing:!!(a&&au&&!au.paused&&!clipWaiting&&miniAudible&&!miniAudioFailed),
     pending:!!(a&&au&&!miniAudioFailed&&(clipWaiting||(!au.paused&&!miniAudible))),
     paused:!!(a&&au&&au.paused&&!miniAudioFailed&&!clipWaiting),
@@ -1190,26 +1198,31 @@ function startDeckSurah(id,s){
   s=Number(s);
   if(!Number.isInteger(s)||s<1||s>114||!RECS.some(function(r){return r.id===id;}))return false;
   stopAudio();putSetting('rec',id);playEpoch++;P.deck=true;P.context='main';P.page=SP[s-1]||1;
-  var before=0;for(var j=0;j<s-1;j++)before+=S[j].c;
-  P.q=Array.from({length:S[s-1].c},function(_,i){return {s:s,a:i+1,n:before+i+1};});
+  P.q=[{s:s,a:0,n:0,full:true}];
   playIndex(0,0);return true;
+}
+function moveDeckSurah(delta,hold){
+  if(!P.deck||P.i<0||sleepDue())return false;
+  var current=P.q[P.i],s=current.s+delta;
+  if(s<1){if(au)au.currentTime=0;return false;}if(s>114){stopAudio();return false;}
+  playEpoch++;P.page=SP[s-1]||1;P.q=[{s:s,a:0,n:0,full:true}];playIndex(0,0,false,hold);return true;
 }
 function openDeckPlaybackReader(){
   if(window.kunWalletLegacyMutationAllowed?.()===false&&!window.kunWalletManagedReader?.active()){window.kunWalletManagedNavigation?.entry('reader');return;}
   var a=P.i>=0&&P.q[P.i];
   if(!a){window.openQuranReader();return;}
   st.context='main';buildShell();
-  var epoch=playEpoch,s=a.s,ay=a.a;
+  var epoch=playEpoch,s=a.s,ay=Math.max(1,a.a||1);
   apiGet('/ayah/'+s+':'+ay).then(function(d){
     if(overlay()&&epoch===playEpoch)go(d.page||P.page,{keepAudio:true,focus:{s:s,a:ay}}).then(function(){markPlaying();renderPlayer();});
   }).catch(function(){if(overlay()&&epoch===playEpoch)go(P.page,{keepAudio:true,focus:{s:s,a:ay}}).then(function(){markPlaying();renderPlayer();});});
 }
 window.KunQuranDeckAudio=Object.freeze({
-  catalog:function(){return {reciters:RECS.map(function(r){return {id:r.id,name:r.n,clip:!!r.clip};}),surahs:S.map(function(x){return {number:x.n,name:x.r,arabic:x.a,ayahs:x.c};})};},
+  catalog:function(){return {reciters:RECS.map(function(r){return {id:r.id,name:r.n,clip:!!r.clip,fullSurah:!!DECK_FULL_SOURCES[r.id]};}),surahs:S.map(function(x){return {number:x.n,name:x.r,arabic:x.a,ayahs:x.c};})};},
   state:deckState,choose:deckChooseReciter,start:startDeckSurah,
   pause:pauseAudio,resume:resumeAudio,stop:stopAudio,
-  previous:function(){if(P.i>0){if(P.deck&&au&&au.paused)playIndex(P.i-1,0,false,true);else prevAyah();}},
-  next:function(){if(P.i>=0&&P.i+1<P.q.length){if(P.deck&&au&&au.paused)playIndex(P.i+1,0,false,true);else nextAyah(true);}},
+  previous:function(){if(P.deck&&P.i>=0&&P.q[P.i].full){moveDeckSurah(-1,!!(au&&au.paused));return;}if(P.i>0){if(P.deck&&au&&au.paused)playIndex(P.i-1,0,false,true);else prevAyah();}},
+  next:function(){if(P.deck&&P.i>=0&&P.q[P.i].full){moveDeckSurah(1,!!(au&&au.paused));return;}if(P.i>=0&&P.i+1<P.q.length){if(P.deck&&au&&au.paused)playIndex(P.i+1,0,false,true);else nextAyah(true);}},
   volume:function(value){if(Number.isFinite(value)){deckVolume=Math.max(0,Math.min(1,value));if(au){try{au.volume=deckVolume;deckVolume=au.volume;}catch(e){deckVolume=Number.isFinite(au.volume)?au.volume:1;}}}return deckVolume;},
   seek:function(seconds){if(P.i>=0&&au&&Number.isFinite(au.duration)&&au.duration>0&&Number.isFinite(seconds))au.currentTime=Math.max(0,Math.min(au.duration,seconds));},
   openReading:function(s){if(P.i>=0)openFromMini();else window.openQuranReader(Number(s)||1);}

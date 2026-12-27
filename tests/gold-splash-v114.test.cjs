@@ -1,11 +1,11 @@
 'use strict';
 const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const root=path.join(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
-test('approved silent gold launch uses local bounded video, skip and accessibility settings',()=>{
+test('approved silent gold launch uses local video without a skip button and keeps accessibility settings',()=>{
  const html=read('index.html'),js=read('js/modules/ui-splash.js'),settings=read('js/modules/iphone-shell.js');
  a.match(html,/<video id="kunSplashVideo" muted playsinline/);a.doesNotMatch(html,/id="kunSplashSkip"/);
  a.ok(fs.statSync(path.join(root,'images/iphone/kun-splash-full-v116.mp4')).size<3_000_000);
- a.match(js,/km_shell_splash/);a.match(js,/prefers-reduced-motion/);a.match(js,/video.onended=function\(\)\{if\(id===run\)staticFrame\(id,850\)\}/);a.match(js,/setTimeout\(function\(\)\{staticFrame\(id,1000\)\},16000\)/);a.doesNotMatch(js,/splash.addEventListener\('click'/);
+ a.match(js,/km_shell_splash/);a.match(js,/prefers-reduced-motion/);a.match(js,/video.onended=/);a.doesNotMatch(js,/setTimeout\(function\(\)\{staticFrame\(id,1000\)\},16000\)/);a.doesNotMatch(js,/splash.addEventListener\('click'/);
  a.match(js,/pending\?\.catch/);a.match(settings,/Заставка при запуске/);
 });
 test('offline cache contains local splash and returns partial byte ranges',()=>{

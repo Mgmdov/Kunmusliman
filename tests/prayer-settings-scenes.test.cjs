@@ -55,3 +55,7 @@ test('static scene styles suppress day overlay and apply a readable tint; modal 
  assert.match(s,/root\.openPrayerBackgroundSettings=/);
  assert.match(s,/root\.scrollTo\(\{top:position\.y,left:position\.x,behavior:'instant'\}\)/);
 });
+
+test('current mobile design removes obsolete home-background selector without changing prayer settings or assets',()=>{
+ const s=read('js/modules/emerald-mountains.js');assert.doesNotMatch(s,/Фон главного экрана|createPrayerBackgroundGroup\(/);assert.match(s,/root\.openPrayerBackgroundSettings=/);assert.match(s,/hero\.dataset\.scene=readPrayerScene/);
+});
