@@ -1,0 +1,81 @@
+name: KunMusliman Android upgrade rehearsal
+on:
+  push:
+    branches: [android/upgrade-v12]
+    paths: ['.github/workflows/android-upgrade-v12.yml','android/scripts/upgrade_v12.mjs']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: KunMusliman-Android-standalone-v11
+          run-id: 52109577650
+          github-token: ${{ github.token }}
+          path: v11
+      - uses: actions/download-artifact@v4
+        with:
+          name: KunMusliman-Android-standalone-v12
+          run-id: 52171971618
+          github-token: ${{ github.token }}
+          path: v12
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - name: Verify release artifact bytes, sign with disposable rehearsal key
+        run: |
+          set -euxo pipefail
+          echo 'f0f581c69577dbf1b62c7db4df9a162d497a4acb0cce0d6a1afdaad5d69499f5  v11/KunMusliman-release-unsigned.apk' | sha256sum -c
+          echo '019185780b13e81d8c6aef74c5e7f9e7006944fbc82c3e3a9a9acf6a239267e6  v12/KunMusliman-release-unsigned.apk' | sha256sum -c
+          keytool -genkeypair -keystore "$RUNNER_TEMP/qa-signing.p12" -storetype PKCS12 -storepass only-rehearsal -keypass only-rehearsal -alias qa -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=Disposable upgrade QA'
+          for v in v11 v12; do
+            for kind in release-unsigned test; do
+              java -jar v12/apksigner.jar sign --ks "$RUNNER_TEMP/qa-signing.p12" --ks-key-alias qa --ks-pass pass:only-rehearsal --out "$v/$kind-qa.apk" "$v/KunMusliman-$kind.apk"
+              java -jar v12/apksigner.jar verify --print-certs "$v/$kind-qa.apk" | grep 'certificate SHA-256 digest'
+            done
+          done
+      - name: Boot disposable Android 35
+        run: |
+          set -euxo pipefail
+          sdkmanager --install 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          echo no | avdmanager create avd --force -n kun_upgrade -k 'system-images;android-35;google_apis;x86_64' -d pixel_6
+          nohup "$ANDROID_HOME/emulator/emulator" -avd kun_upgrade -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -no-boot-anim -no-metrics -memory 2048 > "$RUNNER_TEMP/emulator.log" 2>&1 < /dev/null &
+          timeout 300 adb wait-for-device
+          timeout 300 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
+          adb shell input keyevent 82
+          adb shell wm size 720x1280
+          adb shell wm density 280
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb root
+          timeout 90 adb wait-for-device
+          adb shell id | grep -q 'uid=0'
+          adb shell iptables -I OUTPUT ! -o lo -j REJECT
+          adb shell ip6tables -I OUTPUT ! -o lo -j REJECT
+          adb shell iptables -C OUTPUT ! -o lo -j REJECT
+          adb shell ip6tables -C OUTPUT ! -o lo -j REJECT
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+      - name: Rehearse native release and WebView storage upgrade with network blocked
+        run: |
+          mkdir -p "$RUNNER_TEMP/screens"
+          node android/scripts/upgrade_v12.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: KunMusliman-Android-upgrade-v12-proof
+          path: |
+            ${{ runner.temp }}/screens/
+            ${{ runner.temp }}/emulator.log
+          retention-days: 7
+
