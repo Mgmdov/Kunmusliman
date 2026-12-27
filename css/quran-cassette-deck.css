@@ -298,3 +298,17 @@ html body #kunCassetteDeck .qd-photo-mechanism[data-phase=closing] .qd-bay .qd-b
 #kunCassetteDeck .qd-photo-label-paper{position:absolute;z-index:1;left:5.625%;top:8.9457%;width:87.5%;height:22.0447%;border-radius:1px;background-image:url('../images/quran-cassette-reference.jpg');background-size:205.714286% 2226.08696%;background-position:40.09009% 54.19223%;background-repeat:no-repeat}
 #kunCassetteDeck.qd-photo-original-cassette .qd-photo-label-paper{visibility:hidden!important}
 @media(prefers-reduced-motion:reduce){#kunCassetteDeck .qd-photo-moving{transition:none!important}}
+
+#kunCassetteDeck .qd-ambience{max-width:450px;margin:12px auto 6px;padding:13px 15px;background:var(--qd-panel);border:1px solid var(--qd-line);border-radius:16px;color:var(--qd-text);width:calc(100% - 26px);box-sizing:border-box}
+#kunCassetteDeck .qd-ambience header{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+#kunCassetteDeck .qd-ambience header b{font-size:16px}
+#kunCassetteDeck .qd-ambience header small,#kunCassetteDeck .qd-ambience-status{font-size:12px;color:var(--qd-muted,var(--qd-text));opacity:.85}
+#kunCassetteDeck .qd-ambience-options{display:flex;flex-wrap:wrap;gap:7px}
+#kunCassetteDeck .qd-ambience-options button{background:transparent!important;color:var(--qd-text)!important;border:1px solid var(--qd-line);border-radius:20px;min-height:44px;padding:0 12px;font-weight:600}
+#kunCassetteDeck .qd-ambience-options button[aria-pressed=true]{background:#806025!important;border-color:#ad884a;color:#fff4d6!important}
+#kunCassetteDeck .qd-ambience-level{margin-top:13px;display:grid;grid-template-columns:1fr auto;gap:8px;font-size:13px;color:var(--qd-text)}
+#kunCassetteDeck .qd-ambience-level input{grid-column:1/-1;width:100%;accent-color:#c49c50;min-height:30px}
+#kunCassetteDeck .qd-ambience-status{margin:4px 0 0;min-height:16px}
+body.em-design .kun-deck-hub .hub-action-icon{background:none!important;mix-blend-mode:normal!important;display:grid!important;place-items:center}
+body.em-design .kun-deck-hub .hub-action-icon svg{display:none!important}
+body.em-design .kun-deck-icon{display:block!important;width:min(58px,100%);height:auto;object-fit:contain;filter:drop-shadow(0 3px 4px #0003)}

@@ -1,0 +1,6 @@
+Natural ambience field recordings (no music). All four originals CC0 1.0; original licensing verified on Freesound and graphoflife/meditation-sounds/CREDITS.md. Source excerpts via that public GitHub repository, mono 32kHz MP3 / 45s, normalised and loop-crossfaded in the app.
+Rain: AlanCat, ForestRainShower1a.mp3 https://freesound.org/people/AlanCat/sounds/383064/ — source sounds/rain-forest.mp3 (7da9962092a94f339d28ce2162f30fdb8a6776ac)
+Fire: Duophonic, campfire in a forest at night.wav https://freesound.org/people/Duophonic/sounds/248303/ — source sounds/fire-forest.mp3 (a7005b67b88c014dd8ce54bbb34f9c25645e9478)
+Wind: deleted_user_229898, wind in the trees https://freesound.org/people/deleted_user_229898/sounds/150174/ — source sounds/wind-trees.mp3 (eb135e55751c9e65d19a382bfd11e3efac35d7c6)
+Night: sengjinn, AMBIENCE NIGHT FIELD CRICKET 01.wav https://freesound.org/people/sengjinn/sounds/175020/ — source sounds/crickets-night.mp3 (6aab4376eff7e875e78c8e6dacaf5861745ffeba)
+https://creativecommons.org/publicdomain/zero/1.0/

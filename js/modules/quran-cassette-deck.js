@@ -34,7 +34,7 @@ function markup(){
  '<label class="qd-photo-dial" aria-label="Громкость"><i class="qd-dial-pointer" aria-hidden="true"></i><input id="qdVolume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Громкость"><span class="qd-volume-note qd-sr" aria-live="polite"></span></label>'+
  '<div class="qd-photo-keys" aria-label="Механические клавиши">'+photoKey('previous','Предыдущий аят',96,1126,112,139)+photoKey('play','Play',209,1126,116,139)+photoKey('pause','Пауза',326,1126,108,139)+photoKey('stop','Стоп',436,1126,110,139)+photoKey('next','Следующий аят',547,1126,110,139)+photoKey('eject','Извлечь',658,1126,112,139)+'</div>'+
  '<p class="qd-status-text qd-photo-status" role="status" aria-live="polite">Вставьте кассету, затем нажмите Play.</p>'+
- '</section><section class="qd-config" aria-label="Настройки магнитофона"><div class="qd-config-row"><label for="qdSurah">Сура</label><select id="qdSurah" aria-label="Выбрать суру">'+catalog.surahs.map(function(s){return '<option value="'+s.number+'">'+s.number+'. '+esc(s.name)+' · '+esc(s.arabic)+'</option>';}).join('')+'</select></div><div class="qd-config-row"><label for="qdClick">Щелчок клавиш</label><input id="qdClick" type="checkbox" role="switch"'+(clickEnabled?' checked':'')+'></div><button type="button" class="qd-reading" data-qd="read">'+svg('book')+' <span>Открыть чтение</span>'+svg('chevron')+'</button></section><p class="qd-footer">Только чтение Корана. Прослушивание в магнитофоне не отмечает страницы хатма.</p></div>'+
+ '</section><section class="qd-config" aria-label="Настройки магнитофона"><div class="qd-config-row"><label for="qdSurah">Сура</label><select id="qdSurah" aria-label="Выбрать суру">'+catalog.surahs.map(function(s){return '<option value="'+s.number+'">'+s.number+'. '+esc(s.name)+' · '+esc(s.arabic)+'</option>';}).join('')+'</select></div><div class="qd-config-row"><label for="qdClick">Щелчок клавиш</label><input id="qdClick" type="checkbox" role="switch"'+(clickEnabled?' checked':'')+'></div><button type="button" class="qd-reading" data-qd="read">'+svg('book')+' <span>Открыть чтение</span>'+svg('chevron')+'</button></section><section class="qd-ambience" aria-label="Звуки природы"></section><p class="qd-footer">Только чтение Корана. Прослушивание в магнитофоне не отмечает страницы хатма.</p></div>'+
  '<section class="qd-rec-screen" hidden aria-label="Чтецы Корана"><header class="qd-rec-header"><button type="button" class="qd-back" data-qd="rec-back" aria-label="Назад к магнитофону">'+svg('back')+'</button><b>Чтецы</b><span></span></header><div class="qd-rec-scroll"><p>Выберите кассету. Для начала чтения нажмите Play.</p><div class="qd-rec-list">'+catalog.reciters.map(function(r){return '<button type="button" data-qd="select" data-id="'+esc(r.id)+'" class="qd-rec-item" aria-label="Вставить кассету: '+esc(r.name)+'">'+tape(r.id,false)+'<span><b>'+esc(r.name)+'</b><small>Все 114 сур · по аятам'+(r.clip?' · запись может готовиться':'')+'</small></span>'+svg('chevron')+'</button>';}).join('')+'</div>'+
  (window.KunChechenReciters?'<div class="qd-external"><h3>Чеченские чтецы</h3><p>Неполные записи доступны у источников; в магнитофоне не воспроизводятся.</p>'+window.KunChechenReciters.entries.map(function(r){return '<article><b>'+esc(r.name)+'</b><span class="qd-external-badge">Неполная запись</span>'+r.recordings.map(function(v){return '<a href="'+esc(v.url)+'" target="_blank" rel="noopener noreferrer"><strong>'+esc(v.title)+'</strong><small>'+esc(v.publisher)+'</small></a>';}).join('')+'</article>';}).join('')+'</div>':'')+'</div></section>';
 }
@@ -119,11 +119,11 @@ function click(e){
  if(a==='reciters'){q('.qd-rec-screen').hidden=false;q('.qd-rec-header button').focus({preventScroll:true});return;}
  if(a==='rec-back'){q('.qd-rec-screen').hidden=true;q('.qd-rec-open').focus({preventScroll:true});return;}
  if(a==='select'){selectCassette(b.dataset.id);return;}
- if(a==='read'){var s=selectedSurah;closeDeck(function(){engine.openReading(s);});return;}
+ if(a==='read'){window.KunDeckAmbience?.clear();var s=selectedSurah;closeDeck(function(){engine.openReading(s);});return;}
  if(a==='eject'){eject();return;}
  if(!loaded||phase!=='ready')return;
  makeClick();
- if(a==='play'){if(st.active&&st.reciter===loaded&&st.surah===selectedSurah&&(st.paused||st.failed))engine.resume();else engine.start(loaded,selectedSurah);}
+ if(a==='play'){window.KunDeckAmbience?.prime();if(st.active&&st.reciter===loaded&&st.surah===selectedSurah&&(st.paused||st.failed))engine.resume();else engine.start(loaded,selectedSurah);}
  else if(a==='pause')engine.pause();
  else if(a==='stop')engine.stop();
  else if(a==='previous')engine.previous();
@@ -140,7 +140,7 @@ function closeDeck(cb,fromPop){
  if(!root){if(cb)cb();return;}
  cancelAnimation();
  if(busy())phase=loaded?'ready':'empty';
- root.remove();root=null;document.body.classList.remove('qr-deck-open');if(!cb&&returnFocus&&returnFocus.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;
+ window.KunDeckAmbience?.detach();root.remove();root=null;document.body.classList.remove('qr-deck-open');if(!cb&&returnFocus&&returnFocus.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;
  if(wasHistory&&!fromPop){wasHistory=false;afterClose=cb||null;try{history.back();return;}catch(e){afterClose=null;}}
  wasHistory=false;if(cb)cb();
 }
@@ -157,7 +157,7 @@ function openDeck(){
  returnFocus=document.activeElement;
  root=document.createElement('main');root.id='kunCassetteDeck';root.className='qd-root';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Магнитофон Корана');
  root.innerHTML=markup();document.body.classList.add('qr-deck-open');document.body.appendChild(root);
- root.addEventListener('click',click);root.addEventListener('change',changed);
+ root.addEventListener('click',click);root.addEventListener('change',changed);window.KunDeckAmbience?.mount(root);
  q('#qdSurah').value=String(selectedSurah);updateShelf();setSlot(loaded);setPhase(phase);q('.qd-back').focus({preventScroll:true});
  try{history.pushState({kmDeck:true},'');wasHistory=true;}catch(e){wasHistory=false;}
 }
