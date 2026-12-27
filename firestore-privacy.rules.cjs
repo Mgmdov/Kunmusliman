@@ -285,3 +285,11 @@ test('limited series: client allocation denied even for qualified owners, truste
   await assertFails(setDoc(get(a,1),{engraving:'Другое'},{merge:true}));
   await assertFails(setDoc(get(a,1),{serial:9},{merge:true}));await assertFails(deleteDoc(get(a,1)));
 });
+
+test('founder relief cards: owner-only get, no client grant, revision-bound art and no listing',async()=>{
+ const receipt={uid:'alice',series:'founders',serial:1,revision:1,parts:1};const part={uid:'alice',revision:1,index:0,data:'fixture'};
+ await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();await setDoc(doc(d,'kun_founder_claims_v1/alice'),receipt);await setDoc(doc(d,'kun_founder_art_v1/alice/parts/1-000'),part);await setDoc(doc(d,'kun_founder_art_v1/alice/parts/2-000'),{...part,revision:2});await setDoc(doc(d,'kun_founder_serial_private_v1/01'),{uid:'alice'});});
+ await assertSucceeds(getDoc(doc(alice,'kun_founder_claims_v1/alice')));await assertFails(getDoc(doc(bob,'kun_founder_claims_v1/alice')));await assertFails(getDocs(collection(alice,'kun_founder_claims_v1')));
+ await assertSucceeds(getDoc(doc(alice,'kun_founder_art_v1/alice/parts/1-000')));await assertFails(getDoc(doc(alice,'kun_founder_art_v1/alice/parts/2-000')));await assertFails(getDoc(doc(bob,'kun_founder_art_v1/alice/parts/1-000')));await assertFails(getDoc(doc(guest,'kun_founder_art_v1/alice/parts/1-000')));await assertFails(getDoc(doc(none,'kun_founder_art_v1/alice/parts/1-000')));await assertFails(getDocs(collection(alice,'kun_founder_art_v1/alice/parts')));
+ await assertFails(setDoc(doc(alice,'kun_founder_claims_v1/alice'),{...receipt,serial:3}));await assertFails(setDoc(doc(bob,'kun_founder_claims_v1/bob'),{...receipt,uid:'bob'}));await assertFails(setDoc(doc(alice,'kun_founder_art_v1/alice/parts/1-000'),part));await assertFails(getDoc(doc(alice,'kun_founder_serial_private_v1/01')));await assertFails(setDoc(doc(alice,'kun_founder_serial_private_v1/01'),{uid:'alice'}));await assertFails(setDoc(doc(alice,'kun_founder_art_v1/alice'),{uid:'alice'}));
+});

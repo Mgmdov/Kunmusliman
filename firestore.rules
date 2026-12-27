@@ -520,8 +520,23 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
+    // Founder receipts and relief models are private, immutable client-side and revision bound.
+    function founderValid(d, uid) {
+      return d.uid == uid && d.series == 'founders' && d.serial is int && d.serial >= 1 && d.serial <= 10 && d.revision is int && d.revision >= 1 && d.parts is int && d.parts >= 1 && d.parts <= 12;
+    }
+    match /kun_founder_claims_v1/{uid} {
+      allow get: if registered() && owner(uid) && (resource == null || founderValid(resource.data,uid));
+      allow list, write: if false;
+    }
+    match /kun_founder_art_v1/{uid}/parts/{part} {
+      allow get: if registered() && owner(uid) && resource.data.uid == uid &&
+        founderValid(get(/databases/$(database)/documents/kun_founder_claims_v1/$(uid)).data,uid) &&
+        resource.data.revision == get(/databases/$(database)/documents/kun_founder_claims_v1/$(uid)).data.revision;
+      allow list, write: if false;
+    }
+    match /kun_founder_serial_private_v1/{serial}/{nested=**} { allow read, write: if false; }
     match /{collection}/{record}/{nested=**} {
-      allow read, write: if !(collection in ['users','leaderboard','khatm_rooms','khatm_groups','admin_roles','admin_directory','admin_email_index','admin_reward_wallets','admin_reward_log','kun_secret_art_v1','kun_secret_art_access_v1','kun_limited_config_v1','kun_limited_eligibility_v1','kun_limited_verified_cards_v1','kun_limited_puzzle_private_v1','kun_limited_counter_v1','kun_limited_claims_v1','kun_limited_serial_private_v1','kun_limited_art_v1','kun_limited_nr_config_v1','kun_limited_nr_eligibility_v1','kun_limited_nr_medallion_v1','kun_limited_nr_p24_evidence_v1','kun_limited_nr_counter_v1','kun_limited_nr_claims_v1','kun_limited_nr_serial_private_v1','kun_limited_nr_art_v1','reward_account_deletion_dispatch_v3','reward_account_deletion_locks_v3','reward_account_deletions_v3','reward_fasting_pins_v3','reward_fresh_lineage_v3','reward_fresh_origins_v3','reward_gold_progress_v3','reward_group_completions_v3','reward_group_migrations_v3','reward_migrations_v3','reward_migration_backups_v3','reward_migration_intent_v3','reward_runtime_accounts_v3','reward_runtime_v3','reward_secret_art_entitlements_v3','reward_wallets_v3']) &&
+      allow read, write: if !(collection in ['users','leaderboard','khatm_rooms','khatm_groups','admin_roles','admin_directory','admin_email_index','admin_reward_wallets','admin_reward_log','kun_secret_art_v1','kun_secret_art_access_v1','kun_limited_config_v1','kun_limited_eligibility_v1','kun_limited_verified_cards_v1','kun_limited_puzzle_private_v1','kun_limited_counter_v1','kun_limited_claims_v1','kun_limited_serial_private_v1','kun_limited_art_v1','kun_limited_nr_config_v1','kun_limited_nr_eligibility_v1','kun_limited_nr_medallion_v1','kun_limited_nr_p24_evidence_v1','kun_limited_nr_counter_v1','kun_limited_nr_claims_v1','kun_limited_nr_serial_private_v1','kun_limited_nr_art_v1','kun_founder_claims_v1','kun_founder_art_v1','kun_founder_serial_private_v1','reward_account_deletion_dispatch_v3','reward_account_deletion_locks_v3','reward_account_deletions_v3','reward_fasting_pins_v3','reward_fresh_lineage_v3','reward_fresh_origins_v3','reward_gold_progress_v3','reward_group_completions_v3','reward_group_migrations_v3','reward_migrations_v3','reward_migration_backups_v3','reward_migration_intent_v3','reward_runtime_accounts_v3','reward_runtime_v3','reward_secret_art_entitlements_v3','reward_wallets_v3']) &&
         signedIn() && request.auth.uid == resource.data.uid;
     }
   }
