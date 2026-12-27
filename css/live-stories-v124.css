@@ -26,3 +26,6 @@
 .kun-story-gate-panel button:disabled{opacity:.5;cursor:default}
 .kun-story-gate-panel button.secondary{background:#ffffff0b;color:#e8e4d8}
 .kun-story-gate-panel button[hidden]{display:none!important}
+
+/* A complete long surah stays one catalog row; episode buttons load only the selected part. */
+.kun-story-episodes>summary{list-style:none;cursor:pointer;display:block}.kun-story-episodes>summary::-webkit-details-marker{display:none}.kun-story-episodes[open] .kun-story-play{transform:rotate(180deg)}.kun-story-episode-list{display:grid;gap:8px;padding:0 12px 15px}.kun-story-episode{display:grid;grid-template-columns:37px 1fr 30px;align-items:center;text-align:left;gap:10px;width:100%;min-height:60px;padding:10px 12px;border:1px solid var(--em-stroke,#d5cbb7);border-radius:16px;background:var(--em-panel,#fff);color:var(--em-ink,#1d2020);cursor:pointer}.kun-story-episode-num{color:var(--em-gold,#a77b32);font-weight:700;font-size:19px}.kun-story-episode b,.kun-story-episode small{display:block}.kun-story-episode b{font-size:15px;line-height:1.28}.kun-story-episode small{font-size:12px;color:var(--em-quiet,#67736d);margin:4px 0 0}.kun-story-episode>span:last-child{color:var(--em-gold,#a77b32);text-align:center}
