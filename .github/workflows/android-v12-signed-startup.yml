@@ -75,7 +75,7 @@ jobs:
               for node in nodes:
                   if node.get('package')!='com.kunmusliman.app': continue
                   text=(node.get('text','')+' '+node.get('content-desc','')).strip()
-                  if any(label.casefold() in text.casefold() for label in labels):
+                  if node.get('clickable')=='true' and any(label.casefold()==text.casefold() for label in labels):
                       m=re.findall(r'\d+',node.get('bounds',''))
                       if len(m)==4:
                           a,b,c,d=map(int,m)
