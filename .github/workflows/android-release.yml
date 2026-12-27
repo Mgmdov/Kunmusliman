@@ -1,0 +1,66 @@
+name: KunMusliman Android release candidate
+on:
+  push:
+    branches: [android/release-candidate]
+    paths: ['android/**','.github/workflows/android-release.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - name: Install Android SDK 36
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Prepare app assets and exact Quran text
+        run: |
+          python3 android/scripts/prepare.py .
+          node --check android/app/src/main/assets/bridge.js
+      - name: Test schedule validation and assemble APK and AAB
+        run: |
+          set -o pipefail
+          gradle -p android --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:bundleRelease | tee "$RUNNER_TEMP/android-build.log"
+      - name: Verify APK, signature, release bundle and Quran content
+        run: |
+          set -euxo pipefail
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          REL=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          test -f "$REL"
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 "$REL"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$REL" | sed -n '1,15p'
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | sed -n '1,15p'
+          python3 - "$APK" "$AAB" <<'PY'
+          import json,sys,zipfile,hashlib
+          for file,item in [(sys.argv[1],'assets/QuranPages.json'),(sys.argv[2],'base/assets/QuranPages.json')]:
+              with zipfile.ZipFile(file) as z:
+                  assert z.testzip() is None
+                  q=z.read(item); p=json.loads(q);assert len(p)==604 and sum(v['verse'] is not None for page in p for v in page)==6236
+                  assert hashlib.sha256(q).hexdigest()=='fecab21772f9714db9c67deb3263479812f4ed7ec21bec2421f6a84cde9f98f3'
+                  print(file,'exact Quran 604/6236')
+          PY
+          mkdir -p "$RUNNER_TEMP/kun-android"
+          cp "$APK" "$RUNNER_TEMP/kun-android/KunMusliman-test.apk"
+          cp "$AAB" "$RUNNER_TEMP/kun-android/KunMusliman-unsigned.aab"
+          cp "$REL" "$RUNNER_TEMP/kun-android/KunMusliman-release-unsigned.apk"
+          cp "$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar" "$RUNNER_TEMP/kun-android/apksigner.jar"
+          cp "$ANDROID_HOME/build-tools/36.0.0/zipalign" "$RUNNER_TEMP/kun-android/zipalign"
+          cp "$RUNNER_TEMP/android-build.log" "$RUNNER_TEMP/kun-android/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KunMusliman-Android-release-candidate
+          path: ${{ runner.temp }}/kun-android/
+          retention-days: 7
