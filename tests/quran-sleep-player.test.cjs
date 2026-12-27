@@ -197,3 +197,23 @@ test('new cassette and reading choose same reciter with different recording mode
 test('Luhaidan full cassette does not request clips or prematurely advance on error',()=>{
  const f=fixture();assert.equal(f.deck.start('ar.muhammadalluhaidan',114),true);const a=f.audio[0];assert.match(a.src,/muhammad-luhaidan\/r1\/114\.mp3/);assert.doesNotMatch(a.src,/clip/);a.emit('ended');assert.equal(f.deck.state().active,false);assert.equal(f.marks(),0);
 });
+
+test('cassette checks actual progress, probes a reserve after three seconds without stopping first stream',()=>{
+ const f=fixture();f.deck.start('ar.yasseraldossari',1);const primary=f.audio[0];primary.emit('playing');
+ assert.equal(f.deck.state().playing,false,'a playing event alone is insufficient');
+ f.advance(2999);assert.equal(f.audio.length,1);f.advance(1);assert.equal(f.audio.length,2);
+ const probe=f.audio[1];assert.match(probe.src,/yasser-dosari/);assert.equal(primary.paused,false);assert.equal(probe.playCount,0);
+ primary.currentTime=.3;primary.emit('timeupdate');assert.equal(f.deck.state().playing,true);assert.equal(probe.src,'');
+});
+test('ready reserve replaces a stalled source; all failures expose retry instead of indefinite spinner',()=>{
+ const f=fixture();f.deck.start('ar.yasseraldossari',1);const primary=f.audio[0];f.advance(3000);const probe=f.audio[1];assert.ok(probe);probe.emit('canplay');assert.equal(f.audio.filter(x=>!x.paused).length,1);let active=f.audio.find(x=>!x.paused);assert.match(active.src,/yasser-dosari/);f.advance(12000);assert.equal(f.deck.state().failed,true);assert.equal(f.deck.state().pending,false);
+});
+test('stop cancels the reserve and delayed events cannot restart playback',()=>{
+ const f=fixture();f.deck.start('ar.yasseraldossari',1);f.advance(3000);const probe=f.audio[1];assert.ok(probe);f.deck.stop();probe.emit('canplay');f.advance(20000);assert.equal(f.deck.state().active,false);assert.ok(f.audio.every(x=>x.paused));
+});
+test('mobile preload restrictions cannot block the alternate forever',()=>{
+ const f=fixture();f.deck.start('ar.alafasy',1);f.advance(3000);assert.match(f.audio[1].src,/quranicaudio/);f.advance(9000);assert.match(f.audio.find(x=>!x.paused).src,/quranicaudio/);f.advance(12000);assert.equal(f.deck.state().failed,true);
+});
+test('pause cancels pending automatic fallback; resume requires an advancing clock',()=>{
+ const f=fixture();f.deck.start('ar.yasseraldossari',1);f.advance(3000);const probe=f.audio[1];f.deck.pause();probe.emit('canplay');f.advance(20000);assert.equal(f.deck.state().paused,true);assert.equal(f.audio.filter(x=>!x.paused).length,0);f.deck.resume();assert.equal(f.deck.state().pending,true);const active=f.audio.find(x=>!x.paused);active.currentTime=.4;active.emit('timeupdate');assert.equal(f.deck.state().playing,true);
+});
