@@ -4,10 +4,11 @@ import UIKit
 import WidgetKit
 import UserNotifications
 import AVFoundation
+import GoogleSignIn
 
 @main struct KunMuslimanApp: App {
     @StateObject private var model = AppModel()
-    var body: some Scene { WindowGroup { RootView(model: model) } }
+    var body: some Scene { WindowGroup { RootView(model: model).onOpenURL { _ = GIDSignIn.sharedInstance.handle($0) } } }
 }
 
 @MainActor final class AppModel: ObservableObject {
@@ -16,6 +17,7 @@ import AVFoundation
     @Published var showOffline = false
     @Published var failed = false
     @Published var googleAlert = false
+    @Published var nativeAuthMessage = ""
     @Published var notifyMessage = ""
     @Published var lead = UserDefaults.standard.integer(forKey: "kunLead")
     @Published var reminders = UserDefaults.standard.bool(forKey: "kunNativeReminders")
@@ -89,7 +91,7 @@ struct RootView: View {
         .alert("Вход через Google", isPresented: $model.googleAlert) {
             Button("Открыть сайт в Safari") { if let url = URL(string: "https://mgmdov.github.io/Kunmusliman/") { UIApplication.shared.open(url) } }
             Button("Закрыть", role: .cancel) {}
-        } message: { Text("Для этой тестовой сборки Google и Apple ещё не подключены нативно. Можно пользоваться сайтом как раньше; перенос авторизации в приложение требует настройки перед релизом.") }
+        } message: { Text(model.nativeAuthMessage.isEmpty ? "Для этой тестовой сборки Google и Apple ещё не подключены. Можно использовать вход по почте или обычный сайт; настройка потребуется перед релизом." : model.nativeAuthMessage) }
     }
 }
 
@@ -181,6 +183,16 @@ struct AppWebView: UIViewRepresentable {
     @MainActor final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         let model: AppModel
         private var lastHaptic = Date.distantPast
+        private let nativeAuth = NativeAuth()
+        private var authenticating = false
+        func beginAuth(_ provider: String, web: WKWebView) {
+            guard !authenticating else { return }; authenticating = true
+            Task { @MainActor in
+                defer { authenticating = false }
+                do { if provider == "google" { try await nativeAuth.google(web: web) } else { try await nativeAuth.apple(web: web) } }
+                catch { model.nativeAuthMessage = (error as? NativeAuth.Failure) == .notConfigured ? "Системная авторизация ещё не настроена для этого приложения. Можно пока использовать вход по почте или сайт." : "Не удалось завершить вход. Повторите попытку или войдите прежним способом, чтобы сохранить свой профиль."; model.googleAlert = true }
+            }
+        }
         init(_ model: AppModel) { self.model = model }
         func own(_ url: URL?) -> Bool { guard let url else { return false }; return url.scheme == "https" && url.host == "mgmdov.github.io" && url.path.hasPrefix("/Kunmusliman/") }
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
@@ -201,7 +213,8 @@ struct AppWebView: UIViewRepresentable {
             guard message.name == "kunNative", message.frameInfo.isMainFrame, own(message.frameInfo.request.url), let body = message.body as? [String: Any], let kind = body["kind"] as? String else { return }
             switch kind {
             case "tools": model.showTools = true
-            case "google": model.googleAlert = true
+            case "google": if let web = message.webView { beginAuth("google", web: web) }
+            case "apple": if NativeAuth.appleConfigured, let web = message.webView { beginAuth("apple", web: web) }
             case "haptic": if Date().timeIntervalSince(lastHaptic) > 0.06 { UISelectionFeedbackGenerator().selectionChanged(); lastHaptic = Date() }
             case "prayer":
                 guard let object = body["snapshot"], JSONSerialization.isValidJSONObject(object), let data = try? JSONSerialization.data(withJSONObject: object), data.count < 8192, let value = try? JSONDecoder().decode(PrayerSnapshot.self, from: data) else { return }

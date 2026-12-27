@@ -1,0 +1,5 @@
+# iPhone full-test preflight
+
+Separate test branch. Native Google Sign-In integration is compiled with the official SDK; it remains disabled until the existing Firebase project's owner configures the correct native iOS OAuth client ID, server client ID, and callback URL scheme. Native Apple sign-in is disabled until bundle capability and Firebase Apple provider are configured; account deletion/token revocation must be implemented and verified before enabling it. Identity linking is never automatic. The original website and iOS test releases are unchanged.
+
+Checks: 604 exact Arabic pages, offline reader, page navigation, native prayer settings and notifications opt-in, simulator UI; actual account Google/email sign-in, wallet/collection synchronization, Azkar, personal/group Khatm, Quran player, Live Stories with selected reciter, native widgets and accessibility/performance require the owner's signed installation. Never test using real user records from CI. No public release until the owner has reviewed the installed version and explicitly approves. No account/payment/identity changes without the owner.

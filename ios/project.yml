@@ -11,6 +11,10 @@ settings:
     TARGETED_DEVICE_FAMILY: '1'
     CODE_SIGN_STYLE: Automatic
     ENABLE_USER_SCRIPT_SANDBOXING: YES
+packages:
+  GoogleSignIn:
+    url: https://github.com/google/GoogleSignIn-iOS.git
+    exactVersion: 8.0.0
 targets:
   KunMusliman:
     type: application
@@ -31,6 +35,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     dependencies:
       - target: KunMuslimanWidget
+      - package: GoogleSignIn
+        product: GoogleSignIn
   KunMuslimanWidget:
     type: app-extension
     platform: iOS
@@ -53,6 +59,16 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.kunmusliman.app.tests
+  KunMuslimanUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: KunMusliman
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.kunmusliman.app.uitests
 schemes:
   KunMusliman:
     build:
@@ -60,5 +76,6 @@ schemes:
         KunMusliman: all
         KunMuslimanWidget: all
         KunMuslimanTests: [test]
+        KunMuslimanUITests: [test]
     test:
-      targets: [KunMuslimanTests]
+      targets: [KunMuslimanTests, KunMuslimanUITests]
