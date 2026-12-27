@@ -27,7 +27,7 @@ function renderCollectionInner() {
     const openCount = document.getElementById('collectionOpenCount'), closedCount = document.getElementById('collectionClosedCount');
     if (openCount) openCount.textContent = ownedCount; if (closedCount) closedCount.textContent = Math.max(0,all.length-ownedCount);
     if (pct) pct.textContent = `${percent}%`; if (ring) ring.style.setProperty('--collection-progress', `${percent}%`);
-    if (ownership === 'limited') {
+    if (ownership === 'limited' || tab === 'limited-owned') {
       window.kunCollectionCarousel?.destroy(grid); grid.classList.add('kl-series-mode');
       // These globally limited series are not ordinary cards or counts; never consult mutable ownership for them.
       grid.innerHTML = '<div class="collection-empty-state">Лимитированные серии</div>'; updateCollectionBadge(); return;
@@ -104,7 +104,7 @@ document.getElementById('module-collection')?.addEventListener('click', function
     const ownershipTab = e.target.closest('.collection-ownership-tab');
     const collectionTab = e.target.closest('.collection-tab');
     if (ownershipTab) { e.preventDefault(); e.stopPropagation(); document.querySelectorAll('.collection-ownership-tab').forEach(el => {el.classList.toggle('active', el === ownershipTab);el.setAttribute('aria-pressed',String(el === ownershipTab));}); window._collectionLimit=48; renderCollection(); return; }
-    if (collectionTab && collectionTab.dataset.collection !== 'chest') { e.preventDefault(); e.stopPropagation(); document.querySelectorAll('.collection-tab').forEach(el => el.classList.toggle('active', el === collectionTab)); window._collectionLimit=48; renderCollection(); }
+    if (collectionTab && collectionTab.dataset.collection !== 'chest') { e.preventDefault(); e.stopPropagation(); if(document.querySelector('.collection-ownership-tab.active')?.dataset.ownership==='limited'){document.querySelectorAll('.collection-ownership-tab').forEach(el=>{const open=el.dataset.ownership==='open';el.classList.toggle('active',open);el.setAttribute('aria-pressed',String(open));});} document.querySelectorAll('.collection-tab').forEach(el => el.classList.toggle('active', el === collectionTab)); window._collectionLimit=48; renderCollection(); }
 });
 document.getElementById('collectionGrid')?.addEventListener('click', e => {
     const grid=e.currentTarget, source=e.target.closest('button[data-card-motion-id]');
