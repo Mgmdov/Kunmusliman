@@ -40,28 +40,6 @@ const q=(s,p=d)=>p.querySelector(s);
 function make(tag,cls){const e=d.createElement(tag);e.className=cls;return e;}
 function sceneStorage(){try{return root.localStorage;}catch(_){return null;}}
 function focusWithoutScroll(el){if(!el||!el.isConnected)return;try{el.focus({preventScroll:true});}catch(_){el.focus();}}
-function createPrayerBackgroundGroup(){
- const group=make('div','em-prayer-setting-group em-prayer-backgrounds');
- group.id='emPrayerBackgrounds';
- const title=make('h3','em-prayer-setting-label');title.textContent='Фон главного экрана';group.append(title);
- const info=make('p','em-prayer-background-note');info.textContent='Оригинальные фотографии сохраняются. Можно выбрать постоянную картину или отдельный живой градиент по положению солнца.';group.append(info);
- const options=make('div','em-prayer-scene-options');
- const scenes=[['auto','Автоматически','Оригинальные картины · по времени намаза','home-day.webp'],['live-gradient','Живой градиент','SunCalc · положение солнца','sun-gradient-v95.svg'],['constellation','Золотое созвездие','Постоянный фон','user-constellation.jpeg'],['mosque-night','Ночь над мечетью','Постоянный фон','user-mosque-night.jpeg']];
- const refresh=()=>{
-  const value=normalizePrayerScene(q('.em-home-hero')?.dataset.scene);
-  for(const btn of options.querySelectorAll('button[data-prayer-scene]'))btn.setAttribute('aria-pressed',String(btn.dataset.prayerScene===value));
- };
- for(const [id,name,description,picture] of scenes){
-  const button=make('button','em-prayer-scene-option');button.type='button';button.dataset.prayerScene=id;button.setAttribute('aria-pressed','false');
-  const preview=make('img','em-prayer-scene-preview');preview.src='images/emerald/'+picture;preview.alt='';preview.decoding='async';
-  const copy=make('span','em-prayer-scene-copy'),label=make('strong','em-prayer-scene-name'),sub=make('small','em-prayer-scene-description');
-  label.textContent=name;sub.textContent=description;copy.append(label,sub);
-  const check=make('span','em-prayer-scene-check');check.textContent='✓';check.setAttribute('aria-hidden','true');
-  button.append(preview,copy,check);options.append(button);
-  button.addEventListener('click',()=>{applyPrayerScene(q('.em-home-hero'),id,sceneStorage());refresh();d.dispatchEvent(new CustomEvent('kunmusliman:prayer-scene',{detail:{scene:id}}));});
- }
- group.append(options);refresh();return group;
-}
 function createPrayerModalScrollLock(overlay,sheet){
  let position=null,touch=null,background=[];
  const html=d.documentElement;
@@ -200,19 +178,17 @@ function refinePrayerAndFriday(){
   for(const [id,label] of [['cityInput','Город и геопозиция'],['mazhabSelect','Метод расчёта'],['asrSchoolSelect','Мазхаб для Асра'],['azanBox','Звук азана']]){
    const el=d.getElementById(id);if(!el)continue;const node=id==='cityInput'?el.closest('.pl-box'):el,group=make('div','em-prayer-setting-group'),h=make('h3','em-prayer-setting-label');h.textContent=label;group.append(h,node);sheet.append(group);
   }
-  const backgrounds=createPrayerBackgroundGroup();sheet.append(backgrounds);
   const notif=make('button','em-prayer-notifications');notif.type='button';notif.textContent='Уведомления о намазе ›';notif.addEventListener('click',()=>{dismiss();if(typeof root.openNotifSettings==='function')root.openNotifSettings();});sheet.append(notif);
   overlay.append(sheet);d.body.append(overlay);const gear=d.getElementById('kunPrayerSettingsEntry');if(!gear)return;
   gear.setAttribute('aria-controls',overlay.id);gear.setAttribute('aria-expanded','false');
   const scrollLock=createPrayerModalScrollLock(overlay,sheet);let returnFocus=null;
   const dismiss=()=>{if(overlay.hidden)return;overlay.hidden=true;gear.setAttribute('aria-expanded','false');scrollLock.unlock();focusWithoutScroll(returnFocus);returnFocus=null;};
-  const show=(trigger,toBackground=false)=>{
+  const show=(trigger)=>{
    if(overlay.hidden){returnFocus=trigger;scrollLock.lock();overlay.hidden=false;gear.setAttribute('aria-expanded','true');sheet.scrollTop=0;focusWithoutScroll(close);}
-   if(toBackground)sheet.scrollTop=Math.max(0,backgrounds.offsetTop-header.offsetHeight-8);
   };
   gear.addEventListener('click',()=>show(gear));
   // Stale installed shells can still use the old shortcut; settings live only inside the prayer module.
-  root.openPrayerBackgroundSettings=()=>{if(!prayer.classList.contains('active'))root.openModule?.('prayer');show(gear,true);};
+  root.openPrayerBackgroundSettings=()=>{if(!prayer.classList.contains('active'))root.openModule?.('prayer');show(gear);};
   close.addEventListener('click',dismiss);overlay.addEventListener('click',e=>{if(e.target===overlay)dismiss();});
   overlay.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();dismiss();}});
   // Ensure navigating away or restoring from bfcache can never leave the document body locked.

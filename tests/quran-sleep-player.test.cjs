@@ -41,7 +41,7 @@ function fixture(reciter){
  function click(m,minutes){const b={dataset:{m,minutes:String(minutes??'')}};assert.ok(mini(),'mini player is visible');mini().listeners.click({target:{closest:()=>b},stopPropagation(){}});}
  function advance(ms,{run=true}={}){now+=ms;if(run){for(let i=0;i<100;i++){const due=[...scheduled].filter(([,t])=>t.due<=now).sort((a,b)=>a[1].due-b[1].due)[0];if(!due)break;scheduled.delete(due[0]);due[1].fn();}}}
  async function start(){window.quranListen(3);await Promise.resolve();await Promise.resolve();assert.ok(mini());assert.match(mini().innerHTML,/data-m="expand"/);click('expand');return audio[0]}
- return {start,click,mini,advance,docEvents,winEvents,mediaSession,marks:()=>marks,ls};
+ return {start,click,mini,advance,docEvents,winEvents,mediaSession,marks:()=>marks,ls,deck:window.KunQuranDeckAudio,audio};
 }
 test('new mini player offers precisely 10, 30, 60 and 120 minute sleep choices',async()=>{
  const f=fixture();await f.start();assert.match(f.mini().innerHTML,/data-m="timer"/);f.click('timer');
@@ -182,4 +182,18 @@ test('quiet current verse indicator follows only the playing ayah, honors scroll
  au.readyState=4;ctx.markPlaying(true);assert.equal(classes.has('playing'),true);assert.equal(attribs['aria-current'],'true');assert.equal(scrolls[0].behavior,'smooth');
  ctx.setting=()=>false;ctx.markPlaying(true);assert.equal(scrolls.length,1);au.paused=true;ctx.markPlaying(false);assert.equal(classes.has('playing'),false);
  const css=fs.readFileSync('css/quran-sajda.css','utf8');assert.match(css,/qr-mushaf .qr-ay\.playing\{text-decoration:underline/);assert.match(css,/qr-by-verse .qr-ay\.playing::before/);
+});
+
+
+test('expanded catalog keeps seven IDs and adds 26 distinct reciters to both reader and cassette',()=>{
+ const f=fixture(),r=f.deck.catalog().reciters;assert.equal(r.length,33);assert.equal(new Set(r.map(x=>x.id)).size,33);assert.ok(r.some(x=>x.id==='ar.muhammadalluhaidan'));assert.ok(r.some(x=>x.id==='api.ghamadi'));assert.ok(r.every(x=>x.fullSurah===true));
+});
+test('cassette plays one full surah file, seeks whole surah and moves to next full surah without hatm',()=>{
+ const f=fixture();assert.equal(f.deck.start('ar.alafasy',1),true);const a=f.audio[0];assert.match(a.src,/mishary-alafasy\/r1\/001\.mp3/);assert.equal(f.deck.state().count,1);assert.equal(f.deck.state().ayah,null);assert.equal(f.deck.state().full,true);f.deck.seek(17);assert.equal(a.currentTime,17);a.emit('ended');assert.match(a.src,/mishary-alafasy\/r1\/002\.mp3/);assert.equal(f.deck.state().surah,2);assert.equal(f.deck.state().deck,true);assert.equal(f.marks(),0);assert.equal(f.ls.has('qr_readpages'),false);
+});
+test('new cassette and reading choose same reciter with different recording modes',async()=>{
+ const f=fixture();assert.equal(f.deck.start('api.ghamadi',2),true);const a=f.audio[0];assert.match(a.src,/surah-audio\/ghamadi\/2|saad-ghamdi\/r1\/002\.mp3/);assert.equal(f.deck.state().count,1);f.deck.stop();await f.start();assert.match(a.src,/Ghamadi_40kbps\/002006\.mp3|audio\/ghamadi\/surah\/2\/ayah\/6/);assert.equal(f.deck.state().deck,false);
+});
+test('Luhaidan full cassette does not request clips or prematurely advance on error',()=>{
+ const f=fixture();assert.equal(f.deck.start('ar.muhammadalluhaidan',114),true);const a=f.audio[0];assert.match(a.src,/muhammad-luhaidan\/r1\/114\.mp3/);assert.doesNotMatch(a.src,/clip/);a.emit('ended');assert.equal(f.deck.state().active,false);assert.equal(f.marks(),0);
 });
