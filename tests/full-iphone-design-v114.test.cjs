@@ -7,7 +7,7 @@ test('real app retains Firebase, all eleven managed wallet modules, and isolated
  for(const f of ['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js','data-collection="limited-owned"','serviceWorker.register','css/iphone-shell.css','css/quran-cassette-deck.css','js/modules/iphone-shell.js','js/modules/iphone-viewport.js','js/modules/quran-cassette-deck.js','openQuranCassetteDeck()'])a.ok(h.includes(f),f);
  a.ok(!h.includes('preview.js'),'never import demo Firebase replacement');
  a.match(app,/projectId: "muslim-tracker-2d567"/);a.ok(!app.includes('kmReview'));
- a.match(s,/kunmusliman-v122-atomic/);
+ a.match(s,/kunmusliman-v123-atomic/);
 });
 test('owned NR display and wallet-backed reader safeguards are intact, but gear opens direct settings',()=>{
  const q=R('js/modules/quran-reader.js'),nr=R('js/modules/limited-collection-v100.mjs');

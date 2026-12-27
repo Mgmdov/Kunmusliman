@@ -238,8 +238,8 @@ function resolveSurahPage(n){
 // ---------- состояние ----------
 var st={view:'home',tab:'surahs',page:1,data:null,navTok:0,sheet:null,query:'',context:'main'};
 var P={q:[],i:-1,urlIdx:0,page:1,context:'main',deck:false,deckHold:false};
-var au=null;
-var deckVolume=1;
+var au=null,audioDeck=false,audioDirect=false;
+var deckVolume=Number(setting('deckVolume',1));if(!Number.isFinite(deckVolume))deckVolume=1;deckVolume=Math.max(0,Math.min(1,deckVolume));
 var playEpoch=0,sleepUntil=0,sleepTick=null,sleepMenuOpen=false,miniExpanded=false,miniAudioFailed=false,miniAudible=false;
 var clipRetry=null,clipAttempts=0,clipSeq=0,clipWaiting=false,lastPrefetch='';
 var histPushed=false,skipPop=false;
@@ -870,26 +870,45 @@ function audioUnavailable(){
   if(!P.deck){stopAudio();return;}
   clearClipRetry();miniAudible=false;miniAudioFailed=true;if(au)au.pause();markPlaying(false);renderPlayer();syncMediaState();
 }
-function ensureAudio(){
-  if(au)return au;
-  au=new Audio();au.preload='auto';try{au.volume=deckVolume;}catch(e){}
-  au.addEventListener('ended',function(){nextAyah(false);});
-  au.addEventListener('error',function(){
-    if(P.i<0)return;
+function releaseAudio(){
+  if(!au)return;var previous=au;au=null;
+  window.KunDeckAmbience?.detachRecitation(previous);
+  try{previous.pause();previous.removeAttribute('src');previous.load();}catch(e){}
+}
+function ensureAudio(forceDirect){
+  var deck=!!P.deck,direct=!deck||!!forceDirect||!window.KunDeckAmbience?.context();
+  if(au&&audioDeck===deck&&audioDirect===direct)return au;
+  // A direct-only device can keep its plain HTML audio element; never carry
+  // a connected WebAudio source from the cassette into the ordinary reader.
+  if(au&&audioDirect&&direct){audioDeck=deck;try{au.volume=deck?deckVolume:1;}catch(e){}return au;}
+  releaseAudio();audioDeck=deck;audioDirect=direct;
+  var a=new Audio();a.preload='auto';
+  // The full-surah providers accept anonymous CORS. Keep the normal reader
+  // on its original direct audio path and isolate the cassette's WebAudio node.
+  if(deck&&!direct){
+    a.crossOrigin='anonymous';
+    if(!window.KunDeckAmbience?.attachRecitation(a,deckVolume)){a=new Audio();a.preload='auto';audioDirect=true;}
+  }
+  au=a;
+  try{a.volume=deck&&audioDirect?deckVolume:1;}catch(e){}
+  a.addEventListener('ended',function(){if(au===a)nextAyah(false);});
+  a.addEventListener('error',function(){
+    if(au!==a||P.i<0)return;
+    if(P.deck&&!audioDirect){playIndex(P.i,P.urlIdx,false,P.deckHold,true);return;}
     if(!P.deck&&rec().clip){retryClip();return;}
     var urls=audioUrls(P.q[P.i]);
     if(P.urlIdx+1<urls.length)playIndex(P.i,P.urlIdx+1,false,P.deck&&P.deckHold);
     else{toast('Не удалось загрузить аудио');audioUnavailable();}
   });
-  au.addEventListener('play',function(){if(!sleepDue()){renderPlayer();syncMediaState();markPlaying(true);}});
-  au.addEventListener('pause',function(){miniAudible=false;renderPlayer();syncMediaState();markPlaying(false);});
-  au.addEventListener('playing',function(){miniAudible=true;miniAudioFailed=false;if(!P.deck&&rec().clip){clipWaiting=false;clipAttempts=0;updateMiniStatus();prefetchClip();}renderMini();markPlaying(true);updateMiniStatus();});
-  au.addEventListener('waiting',function(){miniAudible=false;renderMini();markPlaying(false);updateMiniStatus();});
-  au.addEventListener('seeking',clearWordFollow);
+  a.addEventListener('play',function(){if(au===a&&!sleepDue()){renderPlayer();syncMediaState();markPlaying(true);}});
+  a.addEventListener('pause',function(){if(au!==a)return;miniAudible=false;renderPlayer();syncMediaState();markPlaying(false);});
+  a.addEventListener('playing',function(){if(au!==a)return;miniAudible=true;miniAudioFailed=false;if(!P.deck&&rec().clip){clipWaiting=false;clipAttempts=0;updateMiniStatus();prefetchClip();}renderMini();markPlaying(true);updateMiniStatus();});
+  a.addEventListener('waiting',function(){if(au!==a)return;miniAudible=false;renderMini();markPlaying(false);updateMiniStatus();});
+  a.addEventListener('seeking',function(){if(au===a)clearWordFollow();});
   ['timeupdate','durationchange','loadedmetadata','seeked'].forEach(function(ev){
-    au.addEventListener(ev,function(){if(!sleepDue()){updateMiniStatus();if(overlay()&&st.view==='page')updateWordFollow();}});
+    a.addEventListener(ev,function(){if(au===a&&!sleepDue()){updateMiniStatus();if(overlay()&&st.view==='page')updateWordFollow();}});
   });
-  return au;
+  return a;
 }
 function startSurah(s){
   P.deck=false;
@@ -903,16 +922,17 @@ function startPlayback(from){
   playEpoch++;
   P.context=st.context;P.q=st.data.ayahs.slice();P.page=st.page;playIndex(Math.max(0,Math.min(from||0,P.q.length-1)),0);
 }
-function playIndex(i,urlIdx,retry,hold){
+function playIndex(i,urlIdx,retry,hold,forceDirect){
   if(sleepDue()||i<0||i>=P.q.length)return;
   clearClipRetry();if(!retry)clipAttempts=0;miniAudioFailed=false;miniAudible=false;P.deckHold=!!(P.deck&&hold);
-  var a=ensureAudio();
+  if(P.deck&&!hold)window.KunDeckAmbience?.prime();
+  var a=ensureAudio(forceDirect);
   P.i=i;P.urlIdx=urlIdx||0;
   a.src=audioUrls(P.q[i])[P.urlIdx];
   if(!P.q[i].full)loadWordTiming(rec().ea);
   a.playbackRate=setting('sp',1);
   var epoch=playEpoch,src=a.src;
-  if(hold){a.pause();a.load();}else{var pr=a.play();if(pr&&pr.catch)pr.catch(function(){if(P.deck&&epoch===playEpoch&&P.i===i&&a.src===src){miniAudioFailed=true;miniAudible=false;renderPlayer();}});}
+  if(hold){a.pause();a.load();}else{var pr=a.play();if(pr&&pr.catch)pr.catch(function(){if(P.deck&&au===a&&epoch===playEpoch&&P.i===i&&a.src===src){miniAudioFailed=true;miniAudible=false;renderPlayer();}});}
   markPlaying(false);renderPlayer();mediaMeta();
 }
 function nextAyah(manual){
@@ -1069,6 +1089,7 @@ function pauseAudio(){
 function resumeAudio(){
   if(sleepDue()||!au||P.i<0)return;
   P.deckHold=false;
+  if(P.deck)window.KunDeckAmbience?.prime();
   if(miniAudioFailed){playIndex(P.i,0);return;}
   if(!P.deck&&rec().clip&&(clipWaiting||au.error)){playIndex(P.i,0);return;}
   var pr=au.play();if(pr&&pr.catch)pr.catch(function(){});
@@ -1121,44 +1142,86 @@ function miniCassette(playing){
 // Presentation-only Vaul-like motion. The existing player/queue never changes
 // while drawing or dismissing the expanded card.
 function bindMiniDrag(m){
-  var drag=null,motionTimer=null;
+  var drag=null,motionTimer=null,suppressClickUntil=0,compactHeight=0;
   function reset(){
     clearTimeout(motionTimer);motionTimer=null;var old=drag;drag=null;
     if(old&&m.hasPointerCapture?.(old.id))try{m.releasePointerCapture(old.id)}catch(_){}
-    m.classList.remove('qr-mini-dragging','qr-mini-settling');m.style.removeProperty?.('--qr-mini-drag');
+    m.classList.remove('qr-mini-dragging','qr-mini-settling');m.style.removeProperty?.('--qr-mini-drag');m.style.removeProperty?.('--qr-mini-duration');
   }
   m.kunMiniReset=reset;
+  m.kunMiniRememberCompact=function(){compactHeight=m.getBoundingClientRect?.().height||compactHeight||64;};
+  m.kunMiniSuppressClick=function(){if(Date.now()<suppressClickUntil){suppressClickUntil=0;return true;}return false;};
+  function distance(){return Math.max(0,(m.getBoundingClientRect?.().height||compactHeight)-compactHeight);}
+  function paint(offset){m.style.setProperty('--qr-mini-drag',Math.max(0,offset)+'px');}
+  function settle(offset,target,collapse,velocity){
+    var complete=function(){
+      motionTimer=null;if(!m.isConnected)return;
+      if(collapse){miniExpanded=false;sleepMenuOpen=false;renderMini();}
+      reset();
+    };
+    if(typeof matchMedia!=='function'||matchMedia('(prefers-reduced-motion: reduce)').matches||!m.style.setProperty||!m.getBoundingClientRect){
+      if(collapse){miniExpanded=false;sleepMenuOpen=false;renderMini();}
+      reset();return;
+    }
+    var duration=collapse?Math.max(190,Math.min(340,Math.round(Math.abs(target-offset)/Math.max(1.0,velocity||0)))):340;
+    m.classList.add('qr-mini-dragging');paint(offset);void m.offsetHeight;
+    m.style.setProperty('--qr-mini-duration',duration+'ms');
+    m.classList.remove('qr-mini-dragging');m.classList.add('qr-mini-settling');paint(target);
+    motionTimer=setTimeout(complete,duration+24);
+  }
+  m.kunMiniPresent=function(expand){
+    if(drag||motionTimer)return;
+    if(expand===miniExpanded)return;
+    if(expand){
+      m.kunMiniRememberCompact();miniExpanded=true;sleepMenuOpen=false;renderMini();
+      if(m.getBoundingClientRect&&m.style.setProperty)settle(distance(),0,false,0);
+    }else{
+      settle(0,distance(),true,0);
+    }
+  };
   function finish(e,cancelled){
     if(!drag||e.pointerId!==drag.id)return;
-    var d=drag,dy=e.clientY-d.y,recent=e.timeStamp-d.lastTime<120;drag=null;
+    var d=drag,dy=e.clientY-d.y,recent=e.timeStamp-d.lastTime<115;drag=null;
     if(m.hasPointerCapture?.(d.id))try{m.releasePointerCapture(d.id)}catch(_){}
-    if(!d.expanded){if(!cancelled&&dy<-40){miniExpanded=true;sleepMenuOpen=false;renderMini();}return;}
     if(!d.active)return;
-    var dismiss=!cancelled&&(dy>=Math.min(126,Math.max(76,d.height*.28))||(dy>=55&&recent&&d.velocity>.65));
-    m.classList.remove('qr-mini-dragging');m.classList.add('qr-mini-settling');
-    m.style.setProperty('--qr-mini-drag',dismiss?Math.max(d.height-64,dy)+'px':'0px');
-    motionTimer=setTimeout(function(){
-      motionTimer=null;if(!m.isConnected)return;
-      if(dismiss){miniExpanded=false;sleepMenuOpen=false;renderMini();}
-      reset();
-    },matchMedia('(prefers-reduced-motion: reduce)').matches?0:280);
+    suppressClickUntil=Date.now()+320;
+    if(!d.expanded){
+      var expand=!cancelled&&(dy<=-52||(dy<=-28&&recent&&d.velocity<-.65));
+      settle(d.offset,expand?0:d.distance,!expand,recent?Math.abs(d.velocity):0);
+      return;
+    }
+    var dismiss=!cancelled&&(d.offset>=Math.min(138,Math.max(80,d.height*.28))||(d.offset>=48&&recent&&d.velocity>.65));
+    settle(d.offset,dismiss?Math.max(d.distance,d.offset):0,dismiss,recent?Math.abs(d.velocity):0);
   }
   m.addEventListener('pointerdown',function(e){
-    if(drag||motionTimer||!e.isPrimary||e.button!==0||e.target.closest('button,input,select,a,textarea'))return;
+    if(drag||motionTimer||!e.isPrimary||e.button!==0)return;
+    var control=e.target.closest('button,input,select,a,textarea');
+    if(control&&(miniExpanded||control.dataset?.m!=='expand'))return;
     if(miniExpanded&&!e.target.closest('.qr-mini-expanded-header'))return;
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,lastY:e.clientY,lastTime:e.timeStamp,velocity:0,height:m.getBoundingClientRect().height,expanded:miniExpanded,active:false};
-    try{m.setPointerCapture(e.pointerId)}catch(_){}
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,lastY:e.clientY,lastTime:e.timeStamp,velocity:0,height:m.getBoundingClientRect().height,expanded:miniExpanded,active:false,distance:0,offset:0};
+    // For compact title buttons leave normal taps intact; capture only after an intentional swipe.
+    if(!control)try{m.setPointerCapture(e.pointerId)}catch(_){}
   });
   m.addEventListener('pointermove',function(e){
-    if(!drag||e.pointerId!==drag.id||!drag.expanded)return;
-    var dy=e.clientY-drag.y,dx=e.clientX-drag.x;
-    if(!drag.active){if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)){finish(e,true);return;}if(dy<7||Math.abs(dx)>dy)return;drag.active=true;m.classList.add('qr-mini-dragging');}
-    var elapsed=e.timeStamp-drag.lastTime;if(elapsed>0){drag.velocity=(e.clientY-drag.lastY)/elapsed;drag.lastY=e.clientY;drag.lastTime=e.timeStamp;}
-    m.style.setProperty('--qr-mini-drag',Math.min(drag.height+16,Math.max(0,dy))+'px');if(e.cancelable)e.preventDefault();
+    if(!drag||e.pointerId!==drag.id)return;
+    var dy=e.clientY-drag.y,dx=e.clientX-drag.x,travel=drag.expanded?dy:-dy;
+    if(!drag.active){
+      if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)){finish(e,true);return;}
+      if(travel<7||Math.abs(dx)>travel)return;
+      drag.active=true;
+      try{m.setPointerCapture(e.pointerId)}catch(_){}
+      if(!drag.expanded){m.kunMiniRememberCompact();miniExpanded=true;sleepMenuOpen=false;renderMini();}
+      drag.distance=distance();
+      m.classList.add('qr-mini-dragging');
+    }
+    var elapsed=e.timeStamp-drag.lastTime;
+    if(elapsed>0){var instant=(e.clientY-drag.lastY)/elapsed;drag.velocity=elapsed>100?instant:drag.velocity*.25+instant*.75;drag.lastY=e.clientY;drag.lastTime=e.timeStamp;}
+    drag.offset=drag.expanded?Math.min(drag.distance,Math.max(0,dy)):Math.min(drag.distance,Math.max(0,drag.distance+dy));
+    paint(drag.offset);if(e.cancelable)e.preventDefault();
   });
   m.addEventListener('pointerup',function(e){finish(e,false)});
   m.addEventListener('pointercancel',function(e){finish(e,true)});
-  m.addEventListener('lostpointercapture',function(e){finish(e,true)});
+  m.addEventListener('lostpointercapture',function(e){if(e.target===m)finish(e,true)});
 }
 function renderMini(){
   var m=$('qrMini'),active=P.i>=0&&P.q[P.i]&&!overlay();
@@ -1167,9 +1230,10 @@ function renderMini(){
     m=document.createElement('div');m.id='qrMini';m.className='qr-mini';m.setAttribute('role','region');m.setAttribute('aria-label','Фоновый плеер Корана');document.body.appendChild(m);
     m.addEventListener('click',function(e){
       var b=e.target.closest('[data-m]');if(!b)return;
+      if(m.kunMiniSuppressClick?.()){e.preventDefault?.();e.stopPropagation();return;}
       var a=b.dataset.m;
-      if(a==='expand'){miniExpanded=true;renderMini();}
-      else if(a==='collapse'){miniExpanded=false;sleepMenuOpen=false;renderMini();}
+      if(a==='expand'){m.kunMiniPresent(true);}
+      else if(a==='collapse'){m.kunMiniPresent(false);}
       else if(a==='open')openFromMini();
       else if(a==='t')toggleAudio();
       else if(a==='n')nextAyah(true);else if(a==='p')prevAyah();else if(a==='x')stopAudio();
@@ -1191,13 +1255,14 @@ function renderMini(){
     var options=sleepMenuOpen?'<div class="qr-mini-menu" id="qrMiniSleepMenu" role="group" aria-label="Таймер сна"><div class="qr-mini-menu-title"><b>Таймер сна</b><small>Остановить воспроизведение через</small></div><div class="qr-mini-options">'+SLEEP_MINUTES.map(function(n){return '<button type="button" data-m="sleep" data-minutes="'+n+'">'+(n===60?'1 час':n===120?'2 часа':n+' мин')+'</button>';}).join('')+'</div><button type="button" class="qr-mini-cancel" data-m="sleep" data-minutes="0">Выключить таймер</button></div>':'';
     m.innerHTML='<div class="qr-mini-expanded-header"><i class="qr-mini-handle" aria-hidden="true"></i><button type="button" data-m="collapse" aria-label="Свернуть плеер" aria-expanded="true">'+miniIcon('down')+'</button><span>Священный Коран</span><button type="button" data-m="x" class="qr-mini-close" aria-label="Остановить">'+miniIcon('close')+'</button></div><div class="qr-mini-expanded-title"><b>'+title+'</b><small>'+artist+'</small></div>'+miniCassette(playing&&miniAudible&&!miniAudioFailed)+progress+'<div class="qr-mini-times"><span class="qr-elapsed">0:00</span><span class="qr-duration">—:—</span></div><div class="qr-mini-controls"><button type="button" data-m="p" class="qr-cassette-key"'+(miniAudioFailed?' disabled':'')+' aria-label="'+(a2.full?'Предыдущая сура':'Предыдущий аят')+'">'+miniIcon('previous')+'</button>'+toggle+'<button type="button" data-m="n" class="qr-cassette-key"'+(miniAudioFailed?' disabled':'')+' aria-label="'+(a2.full?'Следующая сура':'Следующий аят')+'">'+miniIcon('next')+'</button></div><div class="qr-mini-secondary"><button type="button" data-m="timer" class="qr-mini-timer'+(sleepUntil?' active':'')+'" aria-expanded="'+sleepMenuOpen+'"'+(sleepMenuOpen?' aria-controls="qrMiniSleepMenu"':'')+' aria-label="Таймер сна">'+miniIcon('timer')+(sleepUntil?'<span class="qr-mini-countdown">'+sleepRemaining()+'</span>':'<span>Таймер сна</span>')+'</button><button type="button" data-m="open" class="qr-mini-reading" aria-label="Открыть Коран">'+miniIcon('book')+'<span>К чтению</span></button></div>'+options;
   }
+  if(!miniExpanded)m.kunMiniRememberCompact?.();
   updateMiniStatus();
 }
 document.addEventListener('click',function(e){
   if(sleepMenuOpen&&e.target.closest&&!e.target.closest('#qrMini')){sleepMenuOpen=false;renderMini();}
 });
 document.addEventListener('keydown',function(e){
-  if(e.key==='Escape'&&(sleepMenuOpen||miniExpanded)){if(sleepMenuOpen)sleepMenuOpen=false;else miniExpanded=false;renderMini();}
+  if(e.key==='Escape'&&(sleepMenuOpen||miniExpanded)){if(sleepMenuOpen){sleepMenuOpen=false;renderMini();}else $('qrMini')?.kunMiniPresent(false);}
 });
 function openFromMini(){
   if(P.context!=='juma'&&window.kunWalletLegacyMutationAllowed?.()===false&&!window.kunWalletManagedReader?.active()){window.kunWalletManagedNavigation?.entry('reader');return;}
@@ -1228,7 +1293,7 @@ function deckState(){
     count:P.q.length,playing:!!(a&&au&&!au.paused&&!clipWaiting&&miniAudible&&!miniAudioFailed),
     pending:!!(a&&au&&!miniAudioFailed&&(clipWaiting||(!au.paused&&!miniAudible))),
     paused:!!(a&&au&&au.paused&&!miniAudioFailed&&!clipWaiting),
-    failed:!!(a&&miniAudioFailed),elapsed:a&&au&&Number.isFinite(au.currentTime)?au.currentTime:0,duration:a?duration:0,volume:au&&Number.isFinite(au.volume)?au.volume:deckVolume};
+    failed:!!(a&&miniAudioFailed),elapsed:a&&au&&Number.isFinite(au.currentTime)?au.currentTime:0,duration:a?duration:0,volume:audioDeck&&audioDirect&&au&&Number.isFinite(au.volume)?au.volume:deckVolume,volumeOnDevice:!!(audioDeck&&audioDirect&&au&&Math.abs(au.volume-deckVolume)>.04)};
 }
 function deckChooseReciter(id){
   if(!RECS.some(function(r){return r.id===id;}))return false;
@@ -1263,7 +1328,13 @@ window.KunQuranDeckAudio=Object.freeze({
   pause:pauseAudio,resume:resumeAudio,stop:stopAudio,
   previous:function(){if(P.deck&&P.i>=0&&P.q[P.i].full){moveDeckSurah(-1,!!(au&&au.paused));return;}if(P.i>0){if(P.deck&&au&&au.paused)playIndex(P.i-1,0,false,true);else prevAyah();}},
   next:function(){if(P.deck&&P.i>=0&&P.q[P.i].full){moveDeckSurah(1,!!(au&&au.paused));return;}if(P.i>=0&&P.i+1<P.q.length){if(P.deck&&au&&au.paused)playIndex(P.i+1,0,false,true);else nextAyah(true);}},
-  volume:function(value){if(Number.isFinite(value)){deckVolume=Math.max(0,Math.min(1,value));if(au){try{au.volume=deckVolume;deckVolume=au.volume;}catch(e){deckVolume=Number.isFinite(au.volume)?au.volume:1;}}}return deckVolume;},
+  volume:function(value){
+    if(Number.isFinite(value)){deckVolume=Math.max(0,Math.min(1,value));putSetting('deckVolume',deckVolume);
+      if(au&&audioDeck){if(!window.KunDeckAmbience?.setRecitationVolume(au,deckVolume))try{au.volume=deckVolume;}catch(e){}}
+      if(window.KunQuranDeckAudio)window.dispatchEvent(new CustomEvent('kun-quran-deck-state'));
+    }
+    return audioDeck&&audioDirect&&au&&Number.isFinite(au.volume)?au.volume:deckVolume;
+  },
   seek:function(seconds){if(P.i>=0&&au&&Number.isFinite(au.duration)&&au.duration>0&&Number.isFinite(seconds))au.currentTime=Math.max(0,Math.min(au.duration,seconds));},
   openReading:function(s){if(P.i>=0)openFromMini();else window.openQuranReader(Number(s)||1);}
 });
