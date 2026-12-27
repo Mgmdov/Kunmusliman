@@ -29,6 +29,9 @@ window.KUN_I18N_RAW = `
 Иша|Isha|العشاء|Куптан|Хуфтан|Xufton|Yatsı
 Мой день|My day|يومي|Менин күнүм|Рӯзи ман|Mening kunim|Günüm
 Разделы|Sections|الأقسام|Бөлүмдөр|Бахшҳо|Bo'limlar|Bölümler
+Поиск по разделам|Search sections|البحث في الأقسام|Бөлүмдөрдөн издөө|Ҷустуҷӯи бахшҳо|Boʻlimlarni qidirish|Bölümlerde ara
+Название раздела|Section name|اسم القسم|Бөлүмдүн аталышы|Номи бахш|Boʻlim nomi|Bölüm adı
+Ничего не найдено|No results|لا توجد نتائج|Эч нерсе табылган жок|Ҳеҷ чиз ёфт нашуд|Hech narsa topilmadi|Sonuç bulunamadı
 Коран и Хатм|Quran & Khatm|القرآن والختمة|Куран жана Хатм|Қуръон ва Хатм|Qur'on va Xatm|Kur'an ve Hatim
 Ибадат|Worship|العبادات|Ибадат|Ибодат|Ibodat|İbadet
 Джума|Jumu'ah|الجمعة|Жума|Ҷумъа|Juma|Cuma
