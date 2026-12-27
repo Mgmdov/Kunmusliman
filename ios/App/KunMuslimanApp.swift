@@ -1,7 +1,6 @@
 import SwiftUI
 import WebKit
 import UIKit
-import WidgetKit
 import UserNotifications
 import AVFoundation
 
@@ -27,7 +26,6 @@ import AVFoundation
         guard value != snapshot else { return }
         snapshot = value
         if let value { PrayerStore.save(value) } else { PrayerStore.clear() }
-        WidgetCenter.shared.reloadAllTimelines()
         refreshReminders()
     }
     func enable(_ on: Bool) async {
@@ -115,7 +113,7 @@ struct NativeTools: View {
                     Text("Расписание хранится на один-два дня. Обновляйте его в приложении. Не включайте одновременно веб-напоминания и напоминания iPhone, чтобы не было дублей.").font(.footnote).foregroundStyle(.secondary)
                     if !model.notifyMessage.isEmpty { Text(model.notifyMessage).font(.footnote) }
                 }
-                Section("Виджет") { Label("Ближайший намаз", systemImage: "square.grid.2x2"); Text("Удерживайте экран «Домой» и добавьте виджет KunMusliman после установки подписанной версии.").font(.footnote).foregroundStyle(.secondary) }
+                Section("Личная тестовая версия") { Text("Нет виджета и общего контейнера App Groups. Эти функции сохраняются в отдельной версии для App Store.").font(.footnote).foregroundStyle(.secondary) }
             }.navigationTitle("Функции iPhone").navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Готово") { dismiss() } } }
         }
     }

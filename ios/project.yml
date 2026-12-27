@@ -25,26 +25,9 @@ targets:
       - path: Shared
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.kunmusliman.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.kunmusliman.personaltest
         INFOPLIST_FILE: App/Info.plist
-        CODE_SIGN_ENTITLEMENTS: App/App.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-    dependencies:
-      - target: KunMuslimanWidget
-  KunMuslimanWidget:
-    type: app-extension
-    platform: iOS
-    sources:
-      - path: Widget
-        excludes: [Info.plist, Widget.entitlements]
-      - path: Shared
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.kunmusliman.app.widget
-        INFOPLIST_FILE: Widget/Info.plist
-        CODE_SIGN_ENTITLEMENTS: Widget/Widget.entitlements
-        APPLICATION_EXTENSION_API_ONLY: YES
-        SKIP_INSTALL: YES
   KunMuslimanTests:
     type: bundle.unit-test
     platform: iOS
@@ -52,13 +35,12 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.kunmusliman.app.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.kunmusliman.personaltest.tests
 schemes:
   KunMusliman:
     build:
       targets:
         KunMusliman: all
-        KunMuslimanWidget: all
         KunMuslimanTests: [test]
     test:
       targets: [KunMuslimanTests]

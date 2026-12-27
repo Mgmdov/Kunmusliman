@@ -35,9 +35,8 @@ struct PrayerSnapshot: Codable, Equatable {
     }
 }
 struct PrayerStore {
-    static let group = "group.com.kunmusliman.app"
     static let key = "kunPrayerSnapshotV1"
-    static var defaults: UserDefaults { UserDefaults(suiteName: group) ?? .standard }
+    static var defaults: UserDefaults { .standard }
     static func read() -> PrayerSnapshot? {
         guard let data = defaults.data(forKey: key) else { return nil }
         return (try? JSONDecoder().decode(PrayerSnapshot.self, from: data))?.checked()
