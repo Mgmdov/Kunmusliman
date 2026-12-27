@@ -1118,9 +1118,51 @@ function miniIcon(name){
 function miniCassette(playing){
   return '<div class="qr-cassette'+(playing?' is-playing':'')+'" aria-hidden="true"><div class="qr-cassette-label"><span>KUN MUSLIMAN</span><small>QURAN · RECITATION</small></div><div class="qr-cassette-shell"><div class="qr-cassette-window"><div class="qr-cassette-reel"><i></i></div><div class="qr-cassette-tape"></div><div class="qr-cassette-reel"><i></i></div></div><div class="qr-cassette-base"><i></i><i></i><i></i></div><i class="qr-cassette-screw left"></i><i class="qr-cassette-screw right"></i></div><span class="qr-cassette-caption">'+(miniAudioFailed?'ЗАПИСЬ НЕДОСТУПНА':playing?'ВОСПРОИЗВОДИТСЯ':'НА ПАУЗЕ')+'</span></div>';
 }
+// Presentation-only Vaul-like motion. The existing player/queue never changes
+// while drawing or dismissing the expanded card.
+function bindMiniDrag(m){
+  var drag=null,motionTimer=null;
+  function reset(){
+    clearTimeout(motionTimer);motionTimer=null;var old=drag;drag=null;
+    if(old&&m.hasPointerCapture?.(old.id))try{m.releasePointerCapture(old.id)}catch(_){}
+    m.classList.remove('qr-mini-dragging','qr-mini-settling');m.style.removeProperty?.('--qr-mini-drag');
+  }
+  m.kunMiniReset=reset;
+  function finish(e,cancelled){
+    if(!drag||e.pointerId!==drag.id)return;
+    var d=drag,dy=e.clientY-d.y,recent=e.timeStamp-d.lastTime<120;drag=null;
+    if(m.hasPointerCapture?.(d.id))try{m.releasePointerCapture(d.id)}catch(_){}
+    if(!d.expanded){if(!cancelled&&dy<-40){miniExpanded=true;sleepMenuOpen=false;renderMini();}return;}
+    if(!d.active)return;
+    var dismiss=!cancelled&&(dy>=Math.min(126,Math.max(76,d.height*.28))||(dy>=55&&recent&&d.velocity>.65));
+    m.classList.remove('qr-mini-dragging');m.classList.add('qr-mini-settling');
+    m.style.setProperty('--qr-mini-drag',dismiss?Math.max(d.height-64,dy)+'px':'0px');
+    motionTimer=setTimeout(function(){
+      motionTimer=null;if(!m.isConnected)return;
+      if(dismiss){miniExpanded=false;sleepMenuOpen=false;renderMini();}
+      reset();
+    },matchMedia('(prefers-reduced-motion: reduce)').matches?0:280);
+  }
+  m.addEventListener('pointerdown',function(e){
+    if(drag||motionTimer||!e.isPrimary||e.button!==0||e.target.closest('button,input,select,a,textarea'))return;
+    if(miniExpanded&&!e.target.closest('.qr-mini-expanded-header'))return;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,lastY:e.clientY,lastTime:e.timeStamp,velocity:0,height:m.getBoundingClientRect().height,expanded:miniExpanded,active:false};
+    try{m.setPointerCapture(e.pointerId)}catch(_){}
+  });
+  m.addEventListener('pointermove',function(e){
+    if(!drag||e.pointerId!==drag.id||!drag.expanded)return;
+    var dy=e.clientY-drag.y,dx=e.clientX-drag.x;
+    if(!drag.active){if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)){finish(e,true);return;}if(dy<7||Math.abs(dx)>dy)return;drag.active=true;m.classList.add('qr-mini-dragging');}
+    var elapsed=e.timeStamp-drag.lastTime;if(elapsed>0){drag.velocity=(e.clientY-drag.lastY)/elapsed;drag.lastY=e.clientY;drag.lastTime=e.timeStamp;}
+    m.style.setProperty('--qr-mini-drag',Math.min(drag.height+16,Math.max(0,dy))+'px');if(e.cancelable)e.preventDefault();
+  });
+  m.addEventListener('pointerup',function(e){finish(e,false)});
+  m.addEventListener('pointercancel',function(e){finish(e,true)});
+  m.addEventListener('lostpointercapture',function(e){finish(e,true)});
+}
 function renderMini(){
   var m=$('qrMini'),active=P.i>=0&&P.q[P.i]&&!overlay();
-  if(!active){sleepMenuOpen=false;miniExpanded=false;if(m)m.remove();document.body.classList.remove('qr-mini-visible','qr-mini-expanded');return;}
+  if(!active){sleepMenuOpen=false;miniExpanded=false;if(m){m.kunMiniReset?.();m.remove();}document.body.classList.remove('qr-mini-visible','qr-mini-expanded');return;}
   if(!m){
     m=document.createElement('div');m.id='qrMini';m.className='qr-mini';m.setAttribute('role','region');m.setAttribute('aria-label','Фоновый плеер Корана');document.body.appendChild(m);
     m.addEventListener('click',function(e){
@@ -1135,11 +1177,9 @@ function renderMini(){
       else if(a==='sleep')setSleep(Number(b.dataset.minutes));
       e.stopPropagation();
     });
-    var startY=null;
-    m.addEventListener('pointerdown',function(e){if(!e.target.closest('button'))startY=e.clientY;},{passive:true});
-    m.addEventListener('pointerup',function(e){if(startY===null)return;var dy=e.clientY-startY;startY=null;if(Math.abs(dy)<40)return;miniExpanded=dy<0;sleepMenuOpen=false;renderMini();},{passive:true});
-    m.addEventListener('pointercancel',function(){startY=null;});
+    bindMiniDrag(m);
   }
+  if(!miniExpanded&&m.classList.contains?.('expanded'))m.kunMiniReset?.();
   document.body.classList.add('qr-mini-visible');document.body.classList.toggle('qr-mini-expanded',miniExpanded);m.classList.toggle('expanded',miniExpanded);
   var a2=P.q[P.i],playing=au&&!au.paused&&!clipWaiting;
   var title=esc(surahName(a2.s))+(a2.full?'':' · аят '+a2.a),artist=miniAudioFailed?esc(rec().n)+' · запись недоступна':clipWaiting?'Готовится запись аята…':esc(rec().n)+(a2.full?' · Сура целиком':'');
@@ -1149,7 +1189,7 @@ function renderMini(){
     m.innerHTML='<div class="qr-mini-head"><button type="button" data-m="expand" class="qr-mini-cover" aria-label="Развернуть плеер"><img src="images/emerald/quran-player-cover.jpg" alt=""></button><button type="button" data-m="expand" class="qr-mini-i" aria-label="Развернуть плеер Корана"><b>'+title+'</b><small>'+artist+'</small></button>'+toggle+'<button type="button" data-m="expand" class="qr-mini-expand" aria-label="Развернуть" aria-expanded="false">'+miniIcon('up')+'</button></div>'+progress;
   }else{
     var options=sleepMenuOpen?'<div class="qr-mini-menu" id="qrMiniSleepMenu" role="group" aria-label="Таймер сна"><div class="qr-mini-menu-title"><b>Таймер сна</b><small>Остановить воспроизведение через</small></div><div class="qr-mini-options">'+SLEEP_MINUTES.map(function(n){return '<button type="button" data-m="sleep" data-minutes="'+n+'">'+(n===60?'1 час':n===120?'2 часа':n+' мин')+'</button>';}).join('')+'</div><button type="button" class="qr-mini-cancel" data-m="sleep" data-minutes="0">Выключить таймер</button></div>':'';
-    m.innerHTML='<div class="qr-mini-expanded-header"><button type="button" data-m="collapse" aria-label="Свернуть плеер" aria-expanded="true">'+miniIcon('down')+'</button><span>Священный Коран</span><button type="button" data-m="x" class="qr-mini-close" aria-label="Остановить">'+miniIcon('close')+'</button></div><div class="qr-mini-expanded-title"><b>'+title+'</b><small>'+artist+'</small></div>'+miniCassette(playing&&miniAudible&&!miniAudioFailed)+progress+'<div class="qr-mini-times"><span class="qr-elapsed">0:00</span><span class="qr-duration">—:—</span></div><div class="qr-mini-controls"><button type="button" data-m="p" class="qr-cassette-key"'+(miniAudioFailed?' disabled':'')+' aria-label="'+(a2.full?'Предыдущая сура':'Предыдущий аят')+'">'+miniIcon('previous')+'</button>'+toggle+'<button type="button" data-m="n" class="qr-cassette-key"'+(miniAudioFailed?' disabled':'')+' aria-label="'+(a2.full?'Следующая сура':'Следующий аят')+'">'+miniIcon('next')+'</button></div><div class="qr-mini-secondary"><button type="button" data-m="timer" class="qr-mini-timer'+(sleepUntil?' active':'')+'" aria-expanded="'+sleepMenuOpen+'"'+(sleepMenuOpen?' aria-controls="qrMiniSleepMenu"':'')+' aria-label="Таймер сна">'+miniIcon('timer')+(sleepUntil?'<span class="qr-mini-countdown">'+sleepRemaining()+'</span>':'<span>Таймер сна</span>')+'</button><button type="button" data-m="open" class="qr-mini-reading" aria-label="Открыть Коран">'+miniIcon('book')+'<span>К чтению</span></button></div>'+options;
+    m.innerHTML='<div class="qr-mini-expanded-header"><i class="qr-mini-handle" aria-hidden="true"></i><button type="button" data-m="collapse" aria-label="Свернуть плеер" aria-expanded="true">'+miniIcon('down')+'</button><span>Священный Коран</span><button type="button" data-m="x" class="qr-mini-close" aria-label="Остановить">'+miniIcon('close')+'</button></div><div class="qr-mini-expanded-title"><b>'+title+'</b><small>'+artist+'</small></div>'+miniCassette(playing&&miniAudible&&!miniAudioFailed)+progress+'<div class="qr-mini-times"><span class="qr-elapsed">0:00</span><span class="qr-duration">—:—</span></div><div class="qr-mini-controls"><button type="button" data-m="p" class="qr-cassette-key"'+(miniAudioFailed?' disabled':'')+' aria-label="'+(a2.full?'Предыдущая сура':'Предыдущий аят')+'">'+miniIcon('previous')+'</button>'+toggle+'<button type="button" data-m="n" class="qr-cassette-key"'+(miniAudioFailed?' disabled':'')+' aria-label="'+(a2.full?'Следующая сура':'Следующий аят')+'">'+miniIcon('next')+'</button></div><div class="qr-mini-secondary"><button type="button" data-m="timer" class="qr-mini-timer'+(sleepUntil?' active':'')+'" aria-expanded="'+sleepMenuOpen+'"'+(sleepMenuOpen?' aria-controls="qrMiniSleepMenu"':'')+' aria-label="Таймер сна">'+miniIcon('timer')+(sleepUntil?'<span class="qr-mini-countdown">'+sleepRemaining()+'</span>':'<span>Таймер сна</span>')+'</button><button type="button" data-m="open" class="qr-mini-reading" aria-label="Открыть Коран">'+miniIcon('book')+'<span>К чтению</span></button></div>'+options;
   }
   updateMiniStatus();
 }

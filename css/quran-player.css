@@ -68,3 +68,17 @@ body.qr-mini-visible:not(.qr-open):not(.qr-mini-expanded) :is(.module-screen.act
 @media(max-width:350px){#qrMini.qr-mini{left:6px;right:6px;padding:7px 8px}#qrMini .qr-mini-cover{width:41px;height:41px}#qrMini .qr-mini-head{gap:4px}#qrMini .qr-mini-i b{font-size:14px}#qrMini .qr-mini-i small{font-size:11px}#qrMini .qr-mini-expand{width:30px}}
 @media(prefers-reduced-motion:reduce){#qrMini .qr-cassette-reel i{animation:none!important}#qrMini .qr-mini-progress i{transition:none!important}}
 #qrMini .qr-cassette-key:disabled{opacity:.55!important;transform:none!important;cursor:default}
+
+/* The grab rail moves only the presentation, without stopping Quran audio.
+   The scrollable remainder and all player controls keep their native input. */
+#qrMini .qr-mini-expanded-header{
+ position:relative;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;
+ padding-top:9px;
+}
+#qrMini .qr-mini-expanded-header button{touch-action:manipulation;cursor:pointer}
+#qrMini .qr-mini-handle{position:absolute;top:0;left:50%;transform:translateX(-50%);width:35px;height:4px;border-radius:8px;background:var(--qp-muted);opacity:.48;pointer-events:none}
+#qrMini.qr-mini-dragging .qr-mini-expanded-header{cursor:grabbing}
+#qrMini:is(.qr-mini-dragging,.qr-mini-settling){translate:0 var(--qr-mini-drag,0px);will-change:translate}
+#qrMini.qr-mini-dragging{transition:none!important}
+#qrMini.qr-mini-settling{transition:translate .26s cubic-bezier(.16,.84,.30,1.05)}
+@media(prefers-reduced-motion:reduce){#qrMini.qr-mini-settling{transition:none!important}}

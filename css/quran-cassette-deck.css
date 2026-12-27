@@ -431,3 +431,19 @@ body.theme-dark #kunCassetteDeck{
  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 5%,#000 95%,transparent 100%);
  mask-image:linear-gradient(to bottom,transparent 0,#000 5%,#000 95%,transparent 100%);
 }
+
+/* Vaul-style direct motion; this grip is deliberately outside the scrolling
+   content, so every switch, select and range input retains native gestures. */
+#kunCassetteDeck .qd-settings-header{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#kunCassetteDeck .qd-settings-header button{cursor:pointer;touch-action:manipulation}
+#kunCassetteDeck .qd-settings-scroll{touch-action:pan-y}
+#kunCassetteDeck .qd-sheet-gestured .qd-settings-panel{animation:none!important}
+#kunCassetteDeck .qd-sheet-dragging .qd-settings-header{cursor:grabbing}
+#kunCassetteDeck :is(.qd-sheet-dragging,.qd-sheet-settling) .qd-settings-panel{
+ transform:translate3d(0,var(--qd-sheet-offset,0px),0);will-change:transform;
+}
+#kunCassetteDeck :is(.qd-sheet-dragging,.qd-sheet-settling) .qd-settings-dimmer{opacity:var(--qd-sheet-dim,1)}
+#kunCassetteDeck .qd-sheet-dragging :is(.qd-settings-panel,.qd-settings-dimmer){transition:none!important}
+#kunCassetteDeck .qd-sheet-settling .qd-settings-panel{transition:transform .26s cubic-bezier(.16,.84,.30,1.05)}
+#kunCassetteDeck .qd-sheet-settling .qd-settings-dimmer{transition:opacity .22s ease-out}
+@media(prefers-reduced-motion:reduce){#kunCassetteDeck .qd-sheet-settling :is(.qd-settings-panel,.qd-settings-dimmer){transition:none!important}}

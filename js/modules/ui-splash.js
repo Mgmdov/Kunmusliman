@@ -5,7 +5,7 @@
  if(!splash||!video){splash?.classList.add('hidden');return}
  var reduced=window.matchMedia('(prefers-reduced-motion: reduce)'),run=0,timer=0,watchdog=0,frameWatch=0,frameRAF=0,active=false,hiddenAt=0;
  var phase='idle',suspended=false,finalHold=850,lastProgress=0,lastPosition=0,lastAttempt=0,attempt=0,pendingPlay=false,preferFrames=false,canvas,ctx,frames;
- var VIDEO_WAIT=8000,FRAME_WAIT=20000,FRAME_MS=1000/15,FRAME_COUNT=144,DURATION_MS=9600,WIDTH=324,HEIGHT=576,PER_SHEET=16,SHEET_COUNT=9;
+ var VIDEO_WAIT=8000,FRAME_WAIT=20000,FRAME_MS=1000/15,FRAME_COUNT=144,DURATION_MS=9600,WIDTH=576,HEIGHT=1024,ATLAS_COLS=3,ATLAS_ROWS=2,PER_SHEET=6,SHEET_COUNT=24;
  function enabled(){try{return localStorage.getItem('km_shell_splash')!=='off'}catch(_){return true}}
  function cancelFrameTimers(){clearTimeout(frameWatch);cancelAnimationFrame(frameRAF);frameRAF=0}
  function discardFrames(){cancelFrameTimers();frames=null}
@@ -22,14 +22,14 @@
  function current(id){return id===run&&active&&phase==='film'}
  function frameCurrent(id,state){return id===run&&active&&phase==='frames'&&state===frames}
  function noteProgress(){var position=Number(video.currentTime)||0;if(position>lastPosition+0.01){lastPosition=position;lastProgress=Date.now()}}
- function sheetURL(n){return 'images/iphone/kun-splash-v119-atlas-'+String(n).padStart(2,'0')+'.webp'}
+ function sheetURL(n){return 'images/iphone/kun-splash-v122-atlas-'+String(n).padStart(2,'0')+'.webp'}
  function ensureSheet(state,n){
    if(n<0||n>=SHEET_COUNT)return null;
    var slot=state.sheets.get(n);
    if(slot&&(!slot.failed||slot.tries>=2||Date.now()-slot.failed<1000))return slot;
    var img=new Image(),tries=slot?slot.tries+1:1;slot={img:img,ready:false,failed:0,tries:tries};state.sheets.set(n,slot);
    img.decoding='async';
-   img.onload=function(){if(frames!==state||state.sheets.get(n)!==slot)return;if(img.naturalWidth===WIDTH*4&&img.naturalHeight===HEIGHT*4)slot.ready=true;else slot.failed=Date.now()};
+   img.onload=function(){if(frames!==state||state.sheets.get(n)!==slot)return;if(img.naturalWidth===WIDTH*ATLAS_COLS&&img.naturalHeight===HEIGHT*ATLAS_ROWS)slot.ready=true;else slot.failed=Date.now()};
    img.onerror=function(){if(frames===state&&state.sheets.get(n)===slot)slot.failed=Date.now()};img.src=sheetURL(n);return slot;
  }
  function watchFrames(id,state){
@@ -44,15 +44,15 @@
    // stalls stretch the presentation instead of silently skipping scenes.
    var delta=state.lastTick===null?0:Math.min(FRAME_MS,Math.max(0,t-state.lastTick));state.lastTick=t;
    var elapsed=state.elapsed+(state.drawn<0?0:delta),index=Math.min(FRAME_COUNT-1,Math.floor(elapsed/FRAME_MS+1e-8)),sheet=Math.floor(index/PER_SHEET),slot=ensureSheet(state,sheet);
-   ensureSheet(state,sheet+1);
    if(!slot?.ready){scheduleFrame(id,state);return}
    if(index!==state.drawn){
      var cell=index%PER_SHEET;
-     try{ctx.drawImage(slot.img,(cell%4)*WIDTH,Math.floor(cell/4)*HEIGHT,WIDTH,HEIGHT,0,0,WIDTH,HEIGHT)}catch(_){scheduleFrame(id,state);return}
+     try{ctx.drawImage(slot.img,(cell%ATLAS_COLS)*WIDTH,Math.floor(cell/ATLAS_COLS)*HEIGHT,WIDTH,HEIGHT,0,0,WIDTH,HEIGHT)}catch(_){scheduleFrame(id,state);return}
      if(state.drawn<0){splash.classList.add('kun-splash-frames');splash.classList.remove('kun-splash-playing');if(video.getAttribute('src')){video.removeAttribute('src');try{video.load()}catch(_){}}}
      state.drawn=index;state.lastProgress=Date.now();
      // Keep only current and look-ahead decoded atlases to bound mobile memory.
-     for(var key of state.sheets.keys())if(key<sheet)state.sheets.delete(key);
+     for(var key of state.sheets.keys())if(key<sheet){var old=state.sheets.get(key);state.sheets.delete(key);if(old?.img)old.img.src="";}
+     ensureSheet(state,sheet+1);
    }
    state.elapsed=elapsed;
    if(elapsed>=DURATION_MS){staticFrame(id,850);return}
@@ -103,7 +103,7 @@
    if(reduced.matches||navigator.connection?.saveData){staticFrame(id,800);return}
    if(preferFrames){startFrames(id,0);return}
    video.muted=true;video.defaultMuted=true;video.playsInline=true;
-   if(!video.getAttribute('src'))video.src='images/iphone/kun-splash-full-v116.mp4';
+   if(!video.getAttribute('src'))video.src='images/iphone/kun-splash-sharp-v122.mp4';
    try{video.currentTime=0}catch(_){}
    lastPosition=0;lastProgress=Date.now();lastAttempt=0;
    video.onplaying=function(){if(!current(id))return;pendingPlay=false;splash.classList.add('kun-splash-playing');noteProgress()};
