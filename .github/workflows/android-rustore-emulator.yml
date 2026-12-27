@@ -35,13 +35,13 @@ jobs:
           test -c /dev/kvm
           sudo chmod a+rw /dev/kvm
           echo no | avdmanager create avd --force -n kun_test -k 'system-images;android-35;google_apis;x86_64' -d pixel_6
-          "$ANDROID_HOME/emulator/emulator" -avd kun_test -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd kun_test -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -no-boot-anim -no-metrics -memory 2048 > "$RUNNER_TEMP/emulator.log" 2>&1 < /dev/null &
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           timeout 300 adb wait-for-device
           timeout 300 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
           adb shell input keyevent 82
-          adb shell wm size 1080x1920
-          adb shell wm density 420
+          adb shell wm size 720x1280
+          adb shell wm density 280
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
@@ -51,17 +51,11 @@ jobs:
           set -euxo pipefail
           mkdir -p "$RUNNER_TEMP/screens"
           OUT="$RUNNER_TEMP/screens"
-          adb shell am start -W -n com.kunmusliman.app/.MainActivity
-          sleep 40
-          adb shell uiautomator dump /sdcard/entry.xml
-          adb pull /sdcard/entry.xml "$OUT/entry.xml"
-          adb exec-out screencap -p > "$OUT/01-entry.png"
-          adb shell am force-stop com.kunmusliman.app
           adb shell am start -W -n com.kunmusliman.app/.MainActivity --ez offline_test true
           sleep 4
+          adb exec-out screencap -p > "$OUT/02-quran.png"
           adb shell uiautomator dump /sdcard/page1.xml
           adb pull /sdcard/page1.xml "$OUT/page1.xml"
-          adb exec-out screencap -p > "$OUT/02-quran.png"
           python3 - "$OUT/page1.xml" <<'PY'
           import sys,xml.etree.ElementTree as ET,re,subprocess
           ns=list(ET.parse(sys.argv[1]).iter('node'))
@@ -71,9 +65,9 @@ jobs:
           subprocess.run(['adb','shell','input','tap',str((x+X)//2),str((y+Y)//2)],check=True)
           PY
           sleep 3
+          adb exec-out screencap -p > "$OUT/03-quran-next.png"
           adb shell uiautomator dump /sdcard/page2.xml
           adb pull /sdcard/page2.xml "$OUT/page2.xml"
-          adb exec-out screencap -p > "$OUT/03-quran-next.png"
           python3 - "$OUT/page2.xml" <<'PY'
           import sys,xml.etree.ElementTree as ET,re,subprocess
           ns=list(ET.parse(sys.argv[1]).iter('node'))
@@ -87,6 +81,14 @@ jobs:
           adb pull /sdcard/page1-back.xml "$OUT/page1-back.xml"
           grep -q '1 / 604' "$OUT/page1-back.xml"
           adb logcat -d -s AndroidRuntime > "$OUT/runtime.log"
+          adb shell am force-stop com.kunmusliman.app
+          adb shell am start -W -n com.kunmusliman.app/.MainActivity
+          sleep 12
+          adb exec-out screencap -p > "$OUT/01-entry.png"
+          sleep 8
+          adb exec-out screencap -p > "$OUT/04-entry-later.png"
+          adb logcat -d -s AndroidRuntime > "$OUT/runtime-web.log" || true
+          adb shell uiautomator dump /sdcard/entry.xml && adb pull /sdcard/entry.xml "$OUT/entry.xml" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
