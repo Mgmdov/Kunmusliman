@@ -30,7 +30,7 @@ function renderCollectionInner() {
     if (ownership === 'limited' || tab === 'limited-owned') {
       window.kunCollectionCarousel?.destroy(grid); grid.classList.add('kl-series-mode');
       // These globally limited series are not ordinary cards or counts; never consult mutable ownership for them.
-      grid.innerHTML = '<div class="collection-empty-state">Лимитированные серии</div>'; updateCollectionBadge(); return;
+      if(tab==='limited-owned'&&ownership!=='limited'&&window.kunLimitedCollection){window.kunLimitedCollection.renderSlot();}else grid.innerHTML = '<div class="collection-empty-state">Лимитированные серии</div>'; updateCollectionBadge(); return;
     }
     grid.classList.remove('kl-series-mode');
     if (tab === 'dupes' && typeof window.renderDuplicatesInto === 'function') { window.kunCollectionCarousel?.destroy(grid); window.renderDuplicatesInto(grid); updateCollectionBadge(); return; }
