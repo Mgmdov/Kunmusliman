@@ -1,0 +1,93 @@
+name: KunMusliman Android device screenshots
+on:
+  push:
+    branches: [android/rustore-emulator]
+    paths: ['.github/workflows/android-rustore-emulator.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Fetch exact release candidate build
+        uses: actions/download-artifact@v4
+        with:
+          name: KunMusliman-Android-release-candidate
+          run-id: 52097360466
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Prepare temporary emulator-only signature
+        run: |
+          set -euxo pipefail
+          keytool -genkeypair -keystore "$RUNNER_TEMP/emulator-key.jks" -storepass android -keypass android -alias emulator -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=Temporary local emulator only'
+          java -jar candidate/apksigner.jar sign --ks "$RUNNER_TEMP/emulator-key.jks" --ks-pass pass:android --ks-key-alias emulator --out "$RUNNER_TEMP/emulator.apk" candidate/KunMusliman-release-unsigned.apk
+          java -jar candidate/apksigner.jar verify "$RUNNER_TEMP/emulator.apk"
+      - name: Boot Android 35 and install
+        run: |
+          set -euxo pipefail
+          sdkmanager --install 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          echo no | avdmanager create avd --force -n kun_test -k 'system-images;android-35;google_apis;x86_64' -d pixel_6
+          emulator -avd kun_test -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 300 adb wait-for-device
+          timeout 300 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
+          adb shell input keyevent 82
+          adb shell wm size 1080x1920
+          adb shell wm density 420
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install "$RUNNER_TEMP/emulator.apk"
+      - name: Capture real app screens without making accounts
+        run: |
+          set -euxo pipefail
+          mkdir -p "$RUNNER_TEMP/screens"
+          OUT="$RUNNER_TEMP/screens"
+          adb shell am start -W -n com.kunmusliman.app/.MainActivity
+          sleep 40
+          adb shell uiautomator dump /sdcard/entry.xml
+          adb pull /sdcard/entry.xml "$OUT/entry.xml"
+          adb exec-out screencap -p > "$OUT/01-entry.png"
+          adb shell am force-stop com.kunmusliman.app
+          adb shell am start -W -n com.kunmusliman.app/.MainActivity --ez offline_test true
+          sleep 4
+          adb shell uiautomator dump /sdcard/page1.xml
+          adb pull /sdcard/page1.xml "$OUT/page1.xml"
+          adb exec-out screencap -p > "$OUT/02-quran.png"
+          python3 - "$OUT/page1.xml" <<'PY'
+          import sys,xml.etree.ElementTree as ET,re,subprocess
+          ns=list(ET.parse(sys.argv[1]).iter('node'))
+          assert any(n.get('text')=='1 / 604' for n in ns), 'Initial Quran page missing'
+          b=next(n for n in ns if 'следующая' in n.get('text','').lower())
+          x,y,X,Y=map(int,re.findall(r'\d+',b.get('bounds')))
+          subprocess.run(['adb','shell','input','tap',str((x+X)//2),str((y+Y)//2)],check=True)
+          PY
+          sleep 3
+          adb shell uiautomator dump /sdcard/page2.xml
+          adb pull /sdcard/page2.xml "$OUT/page2.xml"
+          adb exec-out screencap -p > "$OUT/03-quran-next.png"
+          python3 - "$OUT/page2.xml" <<'PY'
+          import sys,xml.etree.ElementTree as ET,re,subprocess
+          ns=list(ET.parse(sys.argv[1]).iter('node'))
+          assert any(n.get('text')=='2 / 604' for n in ns), 'Next Quran page missing'
+          b=next(n for n in ns if 'назад' in n.get('text','').lower())
+          x,y,X,Y=map(int,re.findall(r'\d+',b.get('bounds')))
+          subprocess.run(['adb','shell','input','tap',str((x+X)//2),str((y+Y)//2)],check=True)
+          PY
+          sleep 2
+          adb shell uiautomator dump /sdcard/page1-back.xml
+          adb pull /sdcard/page1-back.xml "$OUT/page1-back.xml"
+          grep -q '1 / 604' "$OUT/page1-back.xml"
+          adb logcat -d -s AndroidRuntime > "$OUT/runtime.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: KunMusliman-RuStore-real-Android-screens
+          path: |
+            ${{ runner.temp }}/screens/
+            ${{ runner.temp }}/emulator.log
+          retention-days: 7
