@@ -3,15 +3,15 @@ const source=fs.readFileSync('js/modules/nav-globals.js','utf8');
 const html=fs.readFileSync('index.html','utf8');
 const screen=(id,next)=>html.slice(html.indexOf('id="module-'+id+'"'),html.indexOf('id="module-'+next+'"'));
 const actions=(s)=>[...s.matchAll(/onclick="openModule\('([^']+)'\)"/g)].map(m=>m[1]);
-test('approved seven home rows and unchanged five actual bottom tabs',()=>{
+test('approved eight home rows and unchanged five actual bottom tabs',()=>{
  const home=html.slice(html.indexOf('class="icon-grid home-hub-grid"'),html.indexOf('<!-- ========== НИЖНИЙ TAB BAR'));
- assert.deepEqual(actions(home),['hub-quran','zikr','fasting','juma','hub-knowledge','hub-progress','hub-rewards']);
+ assert.deepEqual(actions(home),['hub-quran','zikr','fasting','juma','hub-knowledge','hub-progress','live-stories','hub-rewards']);
  const bottom=html.slice(html.indexOf('<nav class="tab-bar"'),html.indexOf('</nav>',html.indexOf('<nav class="tab-bar"')));
  assert.deepEqual([...bottom.matchAll(/data-tab="([^"]+)"/g)].map(m=>m[1]),['home','hub-quran','azkar','collection','settings']);
  assert.equal(home.includes('Ибадат'),false);assert.equal(home.includes('Ещё'),false);
 });
 test('knowledge and progress split history, faith, achievements and army without duplicate collection or rewards',()=>{
- const knowledge=screen('hub-knowledge','hub-progress'),progress=screen('hub-progress','hub-rewards'),rewards=screen('hub-rewards','treasure-vault');
+ const knowledge=screen('hub-knowledge','hub-progress'),progress=screen('hub-progress','live-stories','hub-rewards'),rewards=screen('hub-rewards','treasure-vault');
  assert.deepEqual(actions(knowledge),['faith','names','dictionary','quiz','prophet-story','battles']);
  assert.deepEqual(actions(progress),['achievements','army']);
  assert.match(progress,/openPremiumProgress\(\)/);assert.match(progress,/openLeaderboard\(\)/);
