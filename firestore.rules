@@ -439,6 +439,9 @@ service cloud.firestore {
         ((e.source in ['legacy-reviewed-p24','wallet-p24-receipt'] && nrManagedP24(uid)) ||
          (e.source == 'legacy-access-grandfathered' && e.legacyEligibilityOnly == true &&
           e.legacySnapshotAt is int && e.legacySnapshotAt > 0 && e.reviewId.matches('p24-legacy-access-grandfather-v1:[a-f0-9]{64}') &&
+          nrGrandfatheredP24(uid)) ||
+         (e.source == 'admin-gift-p24' && e.giftEligibilityOnly == true &&
+          e.giftedAt is int && e.giftedAt > 0 && e.reviewId == 'p24-admin-gift-v1:32289d9777cdeed52ab646b9de4a833b6204f4738b4f98d060b3f0ea0cb9328c' &&
           nrGrandfatheredP24(uid)));
     }
     function nrManagedP24(uid) {

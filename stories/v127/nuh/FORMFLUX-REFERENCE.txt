@@ -1,0 +1,6 @@
+Rendering inspiration: FORM//FLUX — https://github.com/Sxnjiq/formflux (MIT).
+This browser implementation independently applies the glyph atlas, illuminated
+glyph shading and particle-rendering concept. No repository source code or
+artwork was copied. The character atlas is generated in the browser from
+ordinary programming characters and is not an external image asset.
+The Three.js library is separately licensed in ../../v124/ibrahim/vendor/THREE-LICENSE.txt.

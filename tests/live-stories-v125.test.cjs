@@ -1,14 +1,14 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const read=f=>fs.readFileSync(f,'utf8');
-test('the existing single home row contains exactly two story cards, lazy renderer shared and only read-only',()=>{
+test('the existing single home row preserves the original stories and single home row, lazy renderer shared and only read-only',()=>{
  const html=read('index.html'),sw=read('sw.js'),mod=read('js/modules/live-stories-v125.mjs');
  assert.equal((html.match(/openModule\('live-stories'\)/g)||[]).length,1);assert.match(html,/openModule\('live-stories'\)[\s\S]*?openModule\('hub-rewards'\)/);
- assert.deepEqual([...html.matchAll(/data-live-story="([^"]+)"/g)].map(x=>x[1]),['ibrahim','yunus']);
+ assert.deepEqual([...html.matchAll(/data-live-story="([^"]+)"/g)].map(x=>x[1]),['ibrahim','yunus','cave','musa-khidr','nuh','sulayman','yusuf-1','yusuf-2','yusuf-3','yusuf-4']);
  assert.doesNotMatch(html,/<iframe[^>]+stories\/v125/);assert.doesNotMatch(sw,/['"]\.\/stories\/v125\/.*\/vendor/);
  assert.match(mod,/await Promise\.all\(\[import/);assert.match(mod,/a\.player\?\.destroy\(\)/);
  assert.match(mod,/KunQuranDeckAudio\?\.pause\(\)/);assert.match(mod,/a\.frame\.remove\(\)/);assert.match(mod,/a\.abort\.abort\(\)/);
  assert.doesNotMatch(mod,/saveUserData|markRead\(|grantCard|firebase|localStorage\.setItem/);
- assert.match(sw, /\['ibrahim','yunus'\]\.some/);
+ assert.match(sw, /stories\/v125\/ibrahim\/index.html[\s\S]*stories\/v125\/yunus\/index.html/);
  assert.match(read('stories/v125/yunus/story.mjs'),/\.\.\/\.\.\/v124\/ibrahim\/vendor\/three\.module\.min\.mjs/);
  assert.match(read('stories/v125/ibrahim/story.mjs'),/\.\.\/\.\.\/v124\/ibrahim\/vendor\/three\.module\.min\.mjs/);
  assert.ok(!fs.existsSync('stories/v125/yunus/vendor/three.module.min.mjs'));
