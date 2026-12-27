@@ -80,6 +80,6 @@ body.qr-mini-visible:not(.qr-open):not(.qr-mini-expanded) :is(.module-screen.act
 #qrMini.qr-mini-dragging .qr-mini-expanded-header{cursor:grabbing}
 #qrMini:is(.qr-mini-dragging,.qr-mini-settling){translate:0 var(--qr-mini-drag,0px);will-change:translate}
 #qrMini.qr-mini-dragging{transition:none!important}
-#qrMini.qr-mini-settling{transition:translate var(--qr-mini-duration,340ms) cubic-bezier(.2,.78,.2,1)}
+#qrMini.qr-mini-settling{transition:translate var(--qr-mini-duration,340ms) var(--qr-mini-ease,cubic-bezier(.2,.78,.2,1))}
 #qrMini:not(.expanded) [data-m=expand]{touch-action:none}
 @media(prefers-reduced-motion:reduce){#qrMini.qr-mini-settling{transition:none!important}}
