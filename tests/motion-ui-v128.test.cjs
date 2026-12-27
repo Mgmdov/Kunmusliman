@@ -13,7 +13,7 @@ test('real Motion spring sampling is bounded, deterministic and native CSS compa
 });
 test('motion stays presentation-only and no library duplication or delayed reduced motion',()=>{
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8'),deck=fs.readFileSync('js/modules/quran-cassette-deck.js','utf8'),reader=fs.readFileSync('js/modules/quran-reader.js','utf8'),shell=fs.readFileSync('css/iphone-shell.css','utf8'),main=fs.readFileSync('css/main.css','utf8');
- assert.match(html,/motion-ui-v128\.mjs\?rev=128/);assert.match(sw,/motion-ui-v128\.mjs\?rev=128/);assert.match(sw,/vendor\/motion-15\.0\.3\/spring\.mjs/);
+ assert.match(html,/motion-ui-v128\.mjs\?rev=129/);assert.match(sw,/motion-ui-v128\.mjs\?rev=129/);assert.match(sw,/vendor\/motion-15\.0\.3\/spring\.mjs/);
  assert.match(deck,/--qd-sheet-ease/);assert.match(reader,/--qr-mini-ease/);
  assert.match(deck,/km-still/);assert.match(reader,/km-still/);
  assert.match(shell,/--kun-motion-dock/);assert.match(main,/kun-deal/);

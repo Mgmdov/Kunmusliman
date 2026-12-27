@@ -8,7 +8,7 @@ test('approved silent gold launch uses live particles and keeps accessibility se
  a.match(settings,/Заставка при запуске/);
 });
 test('offline cache contains live scaffold and a tiny local geometry payload instead of film/atlases',()=>{
- const sw=read('sw.js');for(const f of ['data/kun-splash-points-v123.json','js/modules/particle-splash-renderer.js?rev=128','images/iphone/kun-splash-final-v122.webp'])a.ok(sw.includes('./'+f));
+ const sw=read('sw.js');for(const f of ['data/kun-splash-points-v123.json','js/modules/particle-splash-renderer.js?rev=129','images/iphone/kun-splash-final-v122.webp'])a.ok(sw.includes('./'+f));
  a.doesNotMatch(sw,/kun-splash-(?:sharp-v122\.mp4|v122-atlas)/);
 });
 test('touch lens remains on the five original destinations, without a search button',()=>{
