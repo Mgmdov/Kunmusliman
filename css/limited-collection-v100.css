@@ -84,3 +84,16 @@
 #collectionGrid .kl-nr-owned-card .kl-nr-inline-fallback{--w:min(61vw,230px)}
 #collectionGrid .kl-nr-owned-card>strong{font:700 19px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 #collectionGrid .kl-owned-shelf{padding-bottom:20px;box-sizing:border-box}
+
+/* Founder cards use the same unframed presentation as owned NR. */
+#collectionGrid .kl-owned-shelf .kl-founder-owned-card{
+ width:min(86vw,330px);max-width:100%;padding:0 0 8px;gap:6px;border:0!important;
+ background:transparent!important;box-shadow:none!important;border-radius:0!important;
+ box-sizing:border-box;color:var(--em-ink,var(--em-text,#17382f))!important;
+}
+#collectionGrid .kl-founder-owned-card .kl-founder-stage{
+ aspect-ratio:.72;isolation:isolate;border-radius:0;background:transparent!important;
+}
+#collectionGrid .kl-founder-owned-card .kl-nr-inline-model{border-radius:0;background:transparent!important}
+#collectionGrid .kl-founder-owned-card>strong{font:700 19px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:inherit!important}
+#collectionGrid .kl-founder-owned-card>span,#collectionGrid .kl-founder-owned-card .kp-inline-status{color:inherit!important;opacity:.82}
