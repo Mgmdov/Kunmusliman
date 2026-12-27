@@ -8,6 +8,15 @@ import GoogleSignIn
 
 @main struct KunMuslimanApp: App {
     @StateObject private var model = AppModel()
+    init() {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-kun-offline-test"),
+           ProcessInfo.processInfo.environment["KUN_RESET_OFFLINE_PAGE"] == "1" {
+            // Seed the persistent preference, not the higher-priority argument domain.
+            UserDefaults.standard.set(1, forKey: "kunNativeOfflinePage")
+        }
+        #endif
+    }
     var body: some Scene { WindowGroup { RootView(model: model).onOpenURL { _ = GIDSignIn.sharedInstance.handle($0) } } }
 }
 
