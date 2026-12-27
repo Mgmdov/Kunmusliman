@@ -41,7 +41,61 @@ function markup(){
 function time(v){return Number.isFinite(v)?Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0'):'—:—';}
 function text(s,v){var e=q(s);if(e&&e.textContent!==v)e.textContent=v;}
 function disabled(act,val){var e=q('[data-qd="'+act+'"]');if(e)e.disabled=!!val;}
+// Drag only the handle/header, never scrollable controls or native sliders.
+var sheetDrag=null,sheetMotionTimer=null;
+function resetSheetMotion(){
+ clearTimeout(sheetMotionTimer);sheetMotionTimer=null;
+ var old=sheetDrag;sheetDrag=null;
+ var sheet=q('.qd-settings-sheet'),header=q('.qd-settings-header');
+ if(header&&old&&header.hasPointerCapture?.(old.id))try{header.releasePointerCapture(old.id)}catch(_){}
+ if(sheet){sheet.classList.remove('qd-sheet-dragging','qd-sheet-settling','qd-sheet-gestured');sheet.style.removeProperty('--qd-sheet-offset');sheet.style.removeProperty('--qd-sheet-dim');}
+}
+function bindSheetDrag(){
+ var header=q('.qd-settings-header'),sheet=q('.qd-settings-sheet'),panel=q('.qd-settings-panel');
+ function paint(offset){
+  sheet.style.setProperty('--qd-sheet-offset',offset+'px');
+  sheet.style.setProperty('--qd-sheet-dim',String(Math.max(0,1-offset/Math.max(1,sheetDrag.height))));
+ }
+ function finish(e,cancelled){
+  if(!sheetDrag||e.pointerId!==sheetDrag.id)return;
+  var drag=sheetDrag,dy=Math.max(0,e.clientY-drag.y),recent=e.timeStamp-drag.lastTime<120;
+  var dismiss=!cancelled&&drag.active&&(dy>=Math.min(132,Math.max(80,drag.height*.25))||(dy>=55&&recent&&drag.velocity>.65));
+  sheetDrag=null;
+  if(header.hasPointerCapture?.(drag.id))try{header.releasePointerCapture(drag.id)}catch(_){}
+  if(!drag.active)return;
+  sheet.classList.remove('qd-sheet-dragging');sheet.classList.add('qd-sheet-settling');
+  sheet.style.setProperty('--qd-sheet-offset',dismiss?drag.height+18+'px':'0px');
+  sheet.style.setProperty('--qd-sheet-dim',dismiss?'0':'1');
+  sheetMotionTimer=setTimeout(function(){
+   sheetMotionTimer=null;
+   if(!root||sheet.hidden||!sheet.isConnected)return;
+   if(dismiss){setSurface('main');q('.qd-settings-open').focus({preventScroll:true});}
+   else{sheet.classList.remove('qd-sheet-settling');sheet.style.removeProperty('--qd-sheet-offset');sheet.style.removeProperty('--qd-sheet-dim');}
+  },matchMedia('(prefers-reduced-motion: reduce)').matches?0:280);
+ }
+ header.addEventListener('pointerdown',function(e){
+  if(sheet.hidden||sheetDrag||sheetMotionTimer||!e.isPrimary||e.button!==0||e.target.closest('button,input,select,a,textarea'))return;
+  sheetDrag={id:e.pointerId,x:e.clientX,y:e.clientY,lastY:e.clientY,lastTime:e.timeStamp,velocity:0,height:panel.getBoundingClientRect().height,active:false};
+  try{header.setPointerCapture(e.pointerId)}catch(_){}
+ });
+ header.addEventListener('pointermove',function(e){
+  if(!sheetDrag||e.pointerId!==sheetDrag.id)return;
+  var dy=e.clientY-sheetDrag.y,dx=e.clientX-sheetDrag.x;
+  if(!sheetDrag.active){
+   if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)){finish(e,true);return;}
+   if(dy<7||Math.abs(dx)>dy)return;
+   sheetDrag.active=true;sheet.classList.add('qd-sheet-gestured','qd-sheet-dragging');
+  }
+  var elapsed=e.timeStamp-sheetDrag.lastTime;
+  if(elapsed>0){sheetDrag.velocity=(e.clientY-sheetDrag.lastY)/elapsed;sheetDrag.lastY=e.clientY;sheetDrag.lastTime=e.timeStamp;}
+  paint(Math.min(sheetDrag.height+18,Math.max(0,dy)));if(e.cancelable)e.preventDefault();
+ });
+ header.addEventListener('pointerup',function(e){finish(e,false)});
+ header.addEventListener('pointercancel',function(e){finish(e,true)});
+ header.addEventListener('lostpointercapture',function(e){finish(e,true)});
+}
 function setSurface(view){
+ resetSheetMotion();
  var main=view==='main',settings=view==='settings',reciters=view==='reciters';
  q('.qd-settings-sheet').hidden=!settings;q('.qd-rec-screen').hidden=!reciters;
  q('.qd-settings-open').setAttribute('aria-expanded',String(settings));
@@ -147,7 +201,7 @@ function changed(e){
 }
 function closeDeck(cb,fromPop){
  if(!root){if(cb)cb();return;}
- cancelAnimation();
+ cancelAnimation();resetSheetMotion();
  if(busy())phase=loaded?'ready':'empty';
  window.KunDeckAmbience?.detach();root.remove();root=null;document.body.classList.remove('qr-deck-open');if(!cb&&returnFocus&&returnFocus.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;
  if(wasHistory&&!fromPop){wasHistory=false;afterClose=cb||null;try{history.back();return;}catch(e){afterClose=null;}}
@@ -166,7 +220,7 @@ function openDeck(){
  returnFocus=document.activeElement;
  root=document.createElement('main');root.id='kunCassetteDeck';root.className='qd-root';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Магнитофон Корана');
  root.innerHTML=markup();document.body.classList.add('qr-deck-open');document.body.appendChild(root);
- root.addEventListener('click',click);root.addEventListener('change',changed);window.KunDeckAmbience?.mount(root);
+ root.addEventListener('click',click);root.addEventListener('change',changed);window.KunDeckAmbience?.mount(root);bindSheetDrag();
  q('#qdSurah').value=String(selectedSurah);updateShelf();setSlot(loaded);setPhase(phase);q('.qd-back').focus({preventScroll:true});
  try{history.pushState({kmDeck:true},'');wasHistory=true;}catch(e){wasHistory=false;}
 }
