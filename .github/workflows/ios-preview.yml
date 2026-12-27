@@ -1,0 +1,53 @@
+name: KunMusliman iOS unsigned preview
+on:
+  push:
+    branches: [ios/native-preview]
+    paths: ['ios/**', '.github/workflows/ios-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode and project generator
+        run: |
+          xcodebuild -version
+          command -v xcodegen || brew install xcodegen
+      - name: Prepare app assets, icon and project
+        run: bash ios/scripts/prepare-mac.sh
+      - name: Test native schedule validation
+        run: |
+          swiftc ios/Shared/PrayerSnapshot.swift ios/scripts/PrayerSmoke.swift -o "$RUNNER_TEMP/kun-prayer-smoke"
+          "$RUNNER_TEMP/kun-prayer-smoke"
+      - name: Compile simulator build
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/KunMusliman.xcodeproj -scheme KunMusliman -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/kun-ios-sim" CODE_SIGNING_ALLOWED=NO build | tee "$RUNNER_TEMP/simulator-build.log"
+      - name: Compile unsigned iPhone app
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/KunMusliman.xcodeproj -scheme KunMusliman -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/kun-ios-device" CODE_SIGNING_ALLOWED=NO build | tee "$RUNNER_TEMP/device-build.log"
+      - name: Verify native bundle and widget
+        run: |
+          set -euxo pipefail
+          APP="$RUNNER_TEMP/kun-ios-device/Build/Products/Release-iphoneos/KunMusliman.app"
+          test -f "$APP/KunMusliman"
+          test -f "$APP/Bridge.js"
+          test -f "$APP/QuranPages.json"
+          test -d "$APP/PlugIns/KunMuslimanWidget.appex"
+          plutil -lint "$APP/Info.plist" "$APP/PlugIns/KunMuslimanWidget.appex/Info.plist"
+          python3 -c 'import json,sys; p=json.load(open(sys.argv[1])); assert len(p)==604 and sum(v["verse"] is not None for page in p for v in page)==6236' "$APP/QuranPages.json"
+          mkdir -p "$RUNNER_TEMP/unsigned/Payload"
+          ditto "$APP" "$RUNNER_TEMP/unsigned/Payload/KunMusliman.app"
+          (cd "$RUNNER_TEMP/unsigned" && zip -q -r "$RUNNER_TEMP/KunMusliman-unsigned.ipa" Payload)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KunMusliman-unsigned-iOS-preview
+          path: |
+            ${{ runner.temp }}/KunMusliman-unsigned.ipa
+            ${{ runner.temp }}/simulator-build.log
+            ${{ runner.temp }}/device-build.log
+          retention-days: 7
