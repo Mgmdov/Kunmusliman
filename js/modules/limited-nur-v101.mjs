@@ -21,3 +21,26 @@ export function drawNrFace(canvas,side,n,source){
   ctx.fillStyle=grad;ctx.fillText(text,x,y,maxWidth);ctx.restore();
  }
 }
+
+// Protected source artwork was rendered with a slight perspective tilt.
+// Straighten the four corners before applying it to the rigid 3D face.
+// No artwork is stored here: these are only geometric sampling coordinates.
+export function rectifyNrFace(canvas,side,painted){
+ if(side!=='front'&&side!=='back')throw Error('invalid-face');
+ const w=768,h=1216,sw=1024,sh=1536;sizeCanvas(canvas,w,h);
+ const src=painted.getContext('2d').getImageData(0,0,sw,sh).data;
+ const ctx=canvas.getContext('2d'),out=ctx.createImageData(w,h),dst=out.data;
+ // Quad (top-left, top-right, bottom-left, bottom-right), aligned to
+ // the approved front/back face, excluding the photographed side and backdrop.
+ const left=side==='front'?86:87,right=965;
+ for(let y=0;y<h;y++){
+  const t=(y+.5)/h,yl=40+(1428-40)*t,yr=77+(1419-77)*t;
+  for(let x=0;x<w;x++){
+   const u=(x+.5)/w,sx=left+(right-left)*u,sy=yl+(yr-yl)*u;
+   const ix=Math.floor(sx),iy=Math.floor(sy),fx=sx-ix,fy=sy-iy,i=(iy*sw+ix)*4,j=(y*w+x)*4;
+   for(let c=0;c<3;c++){const a=src[i+c]+(src[i+4+c]-src[i+c])*fx,b=src[i+sw*4+c]+(src[i+sw*4+4+c]-src[i+sw*4+c])*fx;dst[j+c]=a+(b-a)*fy;}
+   dst[j+3]=255;
+  }
+ }
+ ctx.putImageData(out,0,0);return canvas;
+}

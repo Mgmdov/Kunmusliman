@@ -599,3 +599,34 @@ html body #splashScreen.kun-gold-splash.kun-splash-static,html.km-phone body.em-
 #splashScreen.kun-gold-splash.kun-splash-dismissed{transition:none!important}
 #splashScreen.kun-gold-splash.hidden{pointer-events:none!important}
 @media(prefers-reduced-motion:reduce){#splashScreen.kun-gold-splash{transition:none!important}}
+
+/* v121: a contained, safe-area-aware reading sheet and direct exit. */
+html body #qrOverlay #qrSheet.qr-settings-sheet{
+ --qr-settings-safe-top:max(12px,calc(env(safe-area-inset-top,0px) + 8px));
+ height:calc(100% - var(--qr-settings-safe-top));
+ max-height:calc(100% - var(--qr-settings-safe-top));
+ min-height:0; flex-shrink:0; border-radius:24px 24px 0 0;
+ box-sizing:border-box; overflow-y:auto; overscroll-behavior:contain;
+}
+@media (display-mode:standalone) and (max-width:760px) {
+ html body #qrOverlay #qrSheet.qr-settings-sheet{--qr-settings-safe-top:max(60px,calc(env(safe-area-inset-top,0px) + 8px))}
+}
+html body #qrOverlay #qrSheet.qr-settings-sheet .qr-settings-head{
+ position:sticky;top:0;z-index:3;grid-template-columns:66px minmax(0,1fr) 66px;
+ min-height:54px;padding:4px 0 8px;border-bottom:1px solid var(--qs-line);
+}
+html body #qrOverlay #qrSheet.qr-settings-sheet .qr-settings-head button{
+ min-height:44px;min-width:60px;font-size:13px;border-radius:22px;touch-action:manipulation;
+}
+html body #qrOverlay .qr-medina-exit{display:none}
+html body #qrOverlay.qr-medina-full .qr-medina-exit{
+ position:absolute;z-index:2;right:calc(13px + 43px + 8px);bottom:calc(8px + env(safe-area-inset-bottom,0px));
+ width:43px;height:43px;display:grid;place-items:center;padding:0;cursor:pointer;touch-action:manipulation;
+ color:var(--qr-fg)!important;background:var(--qr-chip)!important;border:1px solid var(--qr-line);border-radius:50%;
+ box-shadow:0 3px 12px #0000000c;-webkit-text-fill-color:currentColor!important;
+}
+html body #qrOverlay.qr-medina-full .qr-medina-exit svg{width:24px;height:24px;stroke:currentColor!important}
+html body #qrOverlay.qr-medina-full .qr-medina-exit:focus-visible{outline:2px solid var(--qr-fg);outline-offset:2px}
+html body #qrOverlay.qr-medina-full.qr-medina-menu-open .qr-medina-exit,
+html body #qrOverlay.qr-medina-full:has(.qr-sheet-wrap.show) .qr-medina-exit,
+html body #qrOverlay.qr-medina-full:has(.qr-sheet-wrap:not([hidden])) .qr-medina-exit{display:none!important}

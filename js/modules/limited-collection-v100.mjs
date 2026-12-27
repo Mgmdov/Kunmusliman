@@ -1,6 +1,6 @@
-import {founderClaimRef,isFounderClaim,founderNumber,mountFounderInline} from './founder-inline-v117.mjs?rev=120';
+import {founderClaimRef,isFounderClaim,founderNumber,mountFounderInline} from './founder-inline-v117.mjs?rev=121';
 import {LETTERS,WORD,wordFrom,validEngraving,claimRef,configRef,eligibilityRef,counterRef,serialText,isClaim} from './limited-series-v100.mjs';
-import {nrClaimRef,nrCount,nrSerial,isNrClaim} from './limited-nur-v101.mjs';
+import {nrClaimRef,nrCount,nrSerial,isNrClaim} from './limited-nur-v101.mjs?rev=121';
 let nrInline=null,founderInline=null,ownedRenderKey=null;
 function disposeFounderInline(){const old=founderInline;founderInline=null;old?.stop?.();ownedRenderKey=null;}
 function disposeNrInline(){const old=nrInline;nrInline=null;old?.stop?.();}
@@ -83,12 +83,12 @@ function renderOwnedShelf(grid){
  const f=current&&isFounderClaim(state.founderClaim,u)?state.founderClaim:null;const nextKey=JSON.stringify([u,key,f?.serial,f?.revision,state.claim?.serial,state.claim?.unpacked]);
  if(ownedRenderKey===nextKey&&grid.querySelector('.kl-owned-shelf'))return;
  disposeNrInline();disposeFounderInline();ownedRenderKey=nextKey;
- const heading=make('header','kl-series-heading');heading.append(make('small','','KUNMUSLIMAN · COLLECTION'),make('h2','','Мои лимитированные карточки'));
+ const heading=make('header','kl-series-heading kl-owned-heading');heading.append(make('small','','KUNMUSLIMAN · COLLECTION'),make('h2','','Мои лимитированные карточки'));
  const shelf=make('div','kl-owned-shelf');
- if(c){const card=make('article','kl-owned-card kl-inline-card'),host=make('div','kl-owned-live');card.setAttribute('aria-label','Свет веры · № '+nrCount(c.serial));host.append(make('small','kl-status','Готовим твою 3D-карточку…'));card.append(host,make('strong','','Свет веры'),make('span','','№ '+nrCount(c.serial)));shelf.append(card);
+ if(c){const card=make('article','kl-owned-card kl-inline-card kl-nr-owned-card'),host=make('div','kl-owned-live');card.setAttribute('aria-label','Свет веры · № '+nrCount(c.serial));host.append(make('small','kl-status','Готовим твою 3D-карточку…'));card.append(host,make('strong','','Свет веры'),make('span','','№ '+nrCount(c.serial)));shelf.append(card);
   if(!c.engraving){const engrave=b('Гравировка',()=>{if(!alive(u,g)||state.nrClaim?.engraving||card.querySelector('.kl-engrave'))return;const box=make('div','kl-engrave'),input=make('input'),status=make('p','kl-status');input.placeholder='Имя или ник';input.maxLength=24;const ok=b('Подтвердить навсегда',async()=>{const name=input.value.trim();if(ok.disabled||!validEngraving(name)||!alive(u,g))return;ok.disabled=true;try{await nrClaimRef(root._db,u).update({engraving:name});if(!alive(u,g))return;state.nrClaim={...state.nrClaim,engraving:name};renderSlot()}catch(_){if(alive(u,g)){status.textContent='Не удалось сохранить имя.';ok.disabled=false}}});ok.disabled=true;input.addEventListener('input',()=>ok.disabled=!validEngraving(input.value.trim()));box.append(input,ok,b('Позже',()=>box.remove()),status);card.append(box);input.focus()});card.append(engrave)}
   const session={key,host,stop:null};nrInline=session;
-  import('./limited-nur-view-v101.mjs?rev=114').then(m=>{if(nrInline!==session||!alive(u,g)||!host.isConnected)return;session.stop=m.mountNurInline({host,db:root._db,claim:c,alive:()=>nrInline===session&&alive(u,g)&&host.isConnected&&state.nrClaim?.serial===c.serial})}).catch(()=>{if(nrInline===session&&alive(u,g)&&host.isConnected)host.replaceChildren(make('small','kl-status','Карточка сохранена. 3D пока недоступно.'))});
+  import('./limited-nur-view-v101.mjs?rev=121').then(m=>{if(nrInline!==session||!alive(u,g)||!host.isConnected)return;session.stop=m.mountNurInline({host,db:root._db,claim:c,alive:()=>nrInline===session&&alive(u,g)&&host.isConnected&&state.nrClaim?.serial===c.serial})}).catch(()=>{if(nrInline===session&&alive(u,g)&&host.isConnected)host.replaceChildren(make('small','kl-status','Карточка сохранена. 3D пока недоступно.'))});
  }
  if(f){const card=make('article','kl-owned-card kl-inline-card'),host=make('div','kl-owned-live');card.setAttribute('aria-label','У истоков KunMusliman · № '+founderNumber(f.serial));card.append(host,make('strong','','У истоков KunMusliman'),make('span','','№ '+founderNumber(f.serial)));shelf.append(card);const session={host,stop:null};founderInline=session;queueMicrotask(()=>{if(founderInline===session&&host.isConnected&&alive(u,g))session.stop=mountFounderInline({host,db:root._db,claim:f,uid:u,alive:()=>founderInline===session&&alive(u,g)&&host.isConnected&&state.founderClaim?.revision===f.revision});});}
  if(current&&isClaim(state.claim)&&state.claim.unpacked){const c=state.claim,card=b('',showOwned);card.className='kl-owned-card';card.append(make('strong','','Золотая серия'),make('span','','№ '+serialText(c.serial)+' / 10'));shelf.append(card);}
@@ -143,7 +143,7 @@ async function showNurOwned(){
  const u=registered(),c=state.nrClaim;if(!u||!isNrClaim(c))return false;const uid=u.uid,g=gen;if(!alive(uid,g))return false;if(c.unpacked)return goOwnedCategory();
  const el=openDialog('Свет веры · Жемчуг');const loading=make('p','kl-status','Загрузка…');el.append(loading);
  try{
-  const {showNurView}=await import('./limited-nur-view-v101.mjs?rev=114');if(!alive(uid,g)||!el.isConnected||!el.open)return false;loading.remove();
+  const {showNurView}=await import('./limited-nur-view-v101.mjs?rev=121');if(!alive(uid,g)||!el.isConnected||!el.open)return false;loading.remove();
   dispose=showNurView({dialog:el,db:root._db,claim:c,alive:()=>alive(uid,g),validateName:validEngraving,onOpened:()=>{if(!alive(uid,g))return;close();goOwnedCategory()},
    onUnpack:async()=>{if(!alive(uid,g))throw Error('account');await nrClaimRef(root._db,uid).update({unpacked:true});if(!alive(uid,g))throw Error('account');state.nrClaim={...state.nrClaim,unpacked:true};renderSlot()},
    onEngrave:async name=>{if(!alive(uid,g)||!validEngraving(name))throw Error('account');await nrClaimRef(root._db,uid).update({engraving:name});if(!alive(uid,g))throw Error('account');state.nrClaim={...state.nrClaim,engraving:name};renderSlot()}});return true;
