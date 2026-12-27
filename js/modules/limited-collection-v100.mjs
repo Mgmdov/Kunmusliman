@@ -1,8 +1,10 @@
+import {founderClaimRef,isFounderClaim,founderNumber,mountFounderInline} from './founder-inline-v117.mjs?rev=117';
 import {LETTERS,WORD,wordFrom,validEngraving,claimRef,configRef,eligibilityRef,counterRef,serialText,isClaim} from './limited-series-v100.mjs';
 import {nrClaimRef,nrCount,nrSerial,isNrClaim} from './limited-nur-v101.mjs';
-let nrInline=null;
+let nrInline=null,founderInline=null,ownedRenderKey=null;
+function disposeFounderInline(){const old=founderInline;founderInline=null;old?.stop?.();ownedRenderKey=null;}
 function disposeNrInline(){const old=nrInline;nrInline=null;old?.stop?.();}
-let state={uid:null,config:null,eligible:false,claim:null,nrClaim:null,nrConfig:null,nrIssued:null,soldOut:false,signs:new Set()},gen=0,dialog=null,dispose=null;
+let state={uid:null,config:null,eligible:false,claim:null,nrClaim:null,founderClaim:null,nrConfig:null,nrIssued:null,soldOut:false,signs:new Set()},gen=0,dialog=null,dispose=null;
 const d=document,root=window;
 const managedMode=()=>root.kunManagedPrivateReadMode?.();
 const claimAllowed=()=>!managedMode()||root.kunManagedLimitedClaimsEnabled?.()===true;
@@ -15,7 +17,7 @@ const make=(tag,cls,str)=>{const e=d.createElement(tag);if(cls)e.className=cls;i
 function b(text,fn){const el=make('button','',text);el.type='button';el.onclick=fn;return el}
 function close(){const old=dialog,clean=dispose;dialog=null;dispose=null;clean?.();if(old?.open)old.close();old?.remove()}
 function slot(){return d.getElementById('kl-collection-slot')}
-function reset(){gen++;close();disposeNrInline();state={uid:null,config:null,eligible:false,claim:null,nrClaim:null,nrConfig:null,nrIssued:null,soldOut:false,signs:new Set()};slot()?.remove();d.querySelectorAll('.kl-hidden-mark').forEach(el=>el.remove());renderSlot()}
+function reset(){gen++;close();disposeNrInline();disposeFounderInline();state={uid:null,config:null,eligible:false,claim:null,nrClaim:null,founderClaim:null,nrConfig:null,nrIssued:null,soldOut:false,signs:new Set()};slot()?.remove();d.querySelectorAll('.kl-hidden-mark').forEach(el=>el.remove());renderSlot()}
 function puzzleApi(){const api=root.kunGoldPuzzleApi;return api&&typeof api.progress==='function'&&typeof api.inspectCard==='function'?api:null}
 function canonicalSigns(raw){return new Set(Array.isArray(raw)?raw.filter(letter=>LETTERS.includes(letter)):[])}
 function enabled(){return claimAllowed()&&state.config?.enabled===true&&state.config?.artReady===true&&!!puzzleApi()}
@@ -25,8 +27,8 @@ async function refresh(){
  const u=registered();if(!u){reset();return}if(state.uid!==u.uid){reset();state.uid=u.uid}if(refreshing)return;
  const uid=u.uid,g=gen;refreshing=true;
  try{
-  const [gold,nur]=await Promise.allSettled([refData(claimRef(root._db,uid)),refData(nrClaimRef(root._db,uid))]);if(!alive(uid,g))return;
-  const c=gold.status==='fulfilled'?gold.value:null,n=nur.status==='fulfilled'?nur.value:null;state.claim=isClaim(c)?c:null;state.nrClaim=isNrClaim(n)?n:null;
+  const [gold,nur,founder]=await Promise.allSettled([refData(claimRef(root._db,uid)),refData(nrClaimRef(root._db,uid)),refData(founderClaimRef(root._db,uid))]);if(!alive(uid,g))return;
+  const c=gold.status==='fulfilled'?gold.value:null,n=nur.status==='fulfilled'?nur.value:null;state.claim=isClaim(c)?c:null;state.nrClaim=isNrClaim(n)?n:null;state.founderClaim=founder.status==='fulfilled'&&isFounderClaim(founder.value,uid)?founder.value:null;
   const nrConfigRef=root._db.collection('kun_limited_nr_config_v1').doc('second'),nrCounterRef=root._db.collection('kun_limited_nr_counter_v1').doc('second');
   const [nc,ni]=await Promise.allSettled([refData(nrConfigRef),refData(nrCounterRef)]);if(!alive(uid,g))return;
   state.nrConfig=nc.status==='fulfilled'?nc.value:null;state.nrIssued=ni.status==='fulfilled'&&Number.isInteger(ni.value?.issued)&&ni.value.issued>=0&&ni.value.issued<=10?ni.value.issued:null;
@@ -38,21 +40,22 @@ function renderSeriesCabinet(grid){
  grid.classList.add('kl-series-mode');
  const current=registered()?.uid===state.uid;
  const gold=current&&isClaim(state.claim)?state.claim:null,nur=current&&isNrClaim(state.nrClaim)?state.nrClaim:null;
- const heading=make('header','kl-series-heading');heading.append(make('small','','KUNMUSLIMAN · COLLECTION'),make('h2','','Лимитированные'),make('p','','Две серии. По 10 уникальных экземпляров.'));
+ const heading=make('header','kl-series-heading');heading.append(make('small','','KUNMUSLIMAN · COLLECTION'),make('h2','','Лимитированные'),make('p','',current&&isFounderClaim(state.founderClaim,state.uid)?'Три серии. По 10 уникальных экземпляров.':'Две серии. По 10 уникальных экземпляров.'));
  const shelf=make('div','kl-series-shelf');
  const definitions=[
   {kind:'gold',name:'Золотая серия',edition:'ПЕРВАЯ СЕРИЯ · GOLD',mark:'اقرأ',receipt:gold,serial:gold?serialText(gold.serial)+' / 10':'',browse:showOwned},
   {kind:'nur',name:'Свет веры',edition:'ВТОРАЯ СЕРИЯ · ЖЕМЧУГ',mark:'نور',receipt:nur,serial:nur?nrCount(nur.serial):'',browse:showNurOwned}
  ];
+ if(current&&isFounderClaim(state.founderClaim,state.uid))definitions.push({kind:'founder',name:'У истоков KunMusliman',edition:'ИМЕННАЯ КОЛЛЕКЦИЯ',mark:'✧',receipt:{...state.founderClaim,unpacked:true},serial:founderNumber(state.founderClaim.serial),browse:goOwnedCategory});
  for(const item of definitions){
   const article=make('article','kl-series-card kl-series-'+item.kind+(item.receipt?' kl-series-owned':' kl-series-locked'));
   article.setAttribute('aria-label',item.name+(item.receipt?' — получена':' — пока закрыта'));
   const cabinet=make('div','kl-cabinet'),visual=make('div','kl-cabinet-cover'),ring=make('div','kl-cabinet-ring'),glass=make('div','kl-cabinet-glass');
   cabinet.setAttribute('aria-hidden','true');
-  visual.append(make('small','','KUNMUSLIMAN'),ring,make('span','kl-cabinet-mark',item.mark),make('strong','',item.kind==='gold'?'GOLD EDITION':'СВЕТ ВЕРЫ'),make('small','','LIMITED · 10'));
+  visual.append(make('small','','KUNMUSLIMAN'),ring,make('span','kl-cabinet-mark',item.mark),make('strong','',item.kind==='gold'?'GOLD EDITION':item.kind==='founder'?'У ИСТОКОВ':'СВЕТ ВЕРЫ'),make('small','','LIMITED · 10'));
   // This is a reduced, frosted center-only display preview, not any awarded or protected original.
   const preview=make('img','kl-cabinet-preview');preview.alt='';preview.draggable=false;preview.onload=()=>visual.classList.add('kl-preview-loaded');
-  preview.src='images/limited-preview/'+item.kind+'-display.webp?rev=101';visual.append(preview);
+  if(item.kind!=='founder'){preview.src='images/limited-preview/'+item.kind+'-display.webp?rev=101';visual.append(preview);}
   cabinet.append(visual,glass);
   if(!item.receipt){const lock=make('span','kl-cabinet-lock');lock.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 118 0v3M12 14v3"/></svg>';cabinet.append(lock)}
   article.append(cabinet,make('small','kl-series-edition',item.edition),make('h3','',item.name));
@@ -68,7 +71,7 @@ function renderSeriesCabinet(grid){
  }
  grid.replaceChildren(heading,shelf,make('p','kl-cabinet-note','Личная карточка, номер и гравировка доступны только после подтверждённого получения.'));
 }
-function ownedCount(){if(registered()?.uid!==state.uid)return 0;return Number(isClaim(state.claim)&&state.claim.unpacked===true)+Number(isNrClaim(state.nrClaim)&&state.nrClaim.unpacked===true)}
+function ownedCount(){if(registered()?.uid!==state.uid)return 0;return Number(isClaim(state.claim)&&state.claim.unpacked===true)+Number(isNrClaim(state.nrClaim)&&state.nrClaim.unpacked===true)+Number(isFounderClaim(state.founderClaim,state.uid))}
 function goOwnedCategory(){
  const cat=d.querySelector('.collection-tab[data-collection="limited-owned"]');const open=d.querySelector('.collection-ownership-tab[data-ownership="open"]');
  if(!cat)return false;if(open&&!open.classList.contains('active'))open.click();cat.click();return true;
@@ -77,8 +80,9 @@ function renderOwnedShelf(grid){
  grid.classList.add('kl-series-mode');const current=registered()?.uid===state.uid,u=state.uid,g=gen;
  const c=current&&isNrClaim(state.nrClaim)&&state.nrClaim.unpacked?state.nrClaim:null;
  const key=c?u+'|'+c.serial+'|'+c.engraving:null;
- if(key&&nrInline?.key===key&&nrInline.host.isConnected&&grid.contains(nrInline.host))return;
- disposeNrInline();
+ const f=current&&isFounderClaim(state.founderClaim,u)?state.founderClaim:null;const nextKey=JSON.stringify([u,key,f?.serial,f?.revision,state.claim?.serial,state.claim?.unpacked]);
+ if(ownedRenderKey===nextKey&&grid.querySelector('.kl-owned-shelf'))return;
+ disposeNrInline();disposeFounderInline();ownedRenderKey=nextKey;
  const heading=make('header','kl-series-heading');heading.append(make('small','','KUNMUSLIMAN · COLLECTION'),make('h2','','Мои лимитированные карточки'));
  const shelf=make('div','kl-owned-shelf');
  if(c){const card=make('article','kl-owned-card kl-inline-card'),host=make('div','kl-owned-live');card.setAttribute('aria-label','Свет веры · № '+nrCount(c.serial));host.append(make('small','kl-status','Готовим твою 3D-карточку…'));card.append(host,make('strong','','Свет веры'),make('span','','№ '+nrCount(c.serial)));shelf.append(card);
@@ -86,6 +90,7 @@ function renderOwnedShelf(grid){
   const session={key,host,stop:null};nrInline=session;
   import('./limited-nur-view-v101.mjs?rev=114').then(m=>{if(nrInline!==session||!alive(u,g)||!host.isConnected)return;session.stop=m.mountNurInline({host,db:root._db,claim:c,alive:()=>nrInline===session&&alive(u,g)&&host.isConnected&&state.nrClaim?.serial===c.serial})}).catch(()=>{if(nrInline===session&&alive(u,g)&&host.isConnected)host.replaceChildren(make('small','kl-status','Карточка сохранена. 3D пока недоступно.'))});
  }
+ if(f){const card=make('article','kl-owned-card kl-inline-card'),host=make('div','kl-owned-live');card.setAttribute('aria-label','У истоков KunMusliman · № '+founderNumber(f.serial));card.append(host,make('strong','','У истоков KunMusliman'),make('span','','№ '+founderNumber(f.serial)));shelf.append(card);const session={host,stop:null};founderInline=session;queueMicrotask(()=>{if(founderInline===session&&host.isConnected&&alive(u,g))session.stop=mountFounderInline({host,db:root._db,claim:f,uid:u,alive:()=>founderInline===session&&alive(u,g)&&host.isConnected&&state.founderClaim?.revision===f.revision});});}
  if(current&&isClaim(state.claim)&&state.claim.unpacked){const c=state.claim,card=b('',showOwned);card.className='kl-owned-card';card.append(make('strong','','Золотая серия'),make('span','','№ '+serialText(c.serial)+' / 10'));shelf.append(card);}
  if(!shelf.children.length)shelf.append(make('p','collection-empty-state','Пока нет вскрытых лимитированных карточек.'));
  grid.replaceChildren(heading,shelf);
@@ -95,7 +100,7 @@ function renderSlot(){
  const cnt=d.querySelector('[data-cnt="limited-owned"]');if(cnt)cnt.textContent=String(ownedCount());
  const inLimited=d.querySelector('.collection-ownership-tab.active')?.dataset.ownership==='limited';
  const inOwned=d.querySelector('.collection-tab.active')?.dataset.collection==='limited-owned';
- if(inLimited){disposeNrInline();renderSeriesCabinet(grid)}else if(inOwned){renderOwnedShelf(grid)}else{disposeNrInline();grid.classList.remove('kl-series-mode');}
+ if(inLimited){disposeNrInline();disposeFounderInline();renderSeriesCabinet(grid)}else if(inOwned){renderOwnedShelf(grid)}else{disposeNrInline();disposeFounderInline();grid.classList.remove('kl-series-mode');}
 }
 function scan(node){
  const api=puzzleApi();if(!enabled()||state.claim||!registered()||!node?.querySelectorAll||!api)return;
