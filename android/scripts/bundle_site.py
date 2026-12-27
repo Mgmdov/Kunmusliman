@@ -61,6 +61,14 @@ for f in story_files:
         assert 'N=20000,ART=19650' in code,f
         code=code.replace('N=20000,ART=19650','N=6000,ART=5750',1)
     code=re.sub(r'Math.min\(devicePixelRatio\|\|1,(1\.6|1\.4)\)', 'Math.min(devicePixelRatio||1,1.0)',code)
+    # Native WebView Canvas: prefer a CPU-backed bitmap and bound repaint work while audio/scene clocks continue normally.
+    start=code.index("backend='canvas';const ctx=canvas.getContext('2d',{alpha:true});")
+    head,tail=code[:start],code[start:]
+    tail=tail.replace("backend='canvas';const ctx=canvas.getContext('2d',{alpha:true});", "backend='canvas';let nativePaintAt=-Infinity;const ctx=canvas.getContext('2d',{alpha:true,willReadFrequently:true});",1)
+    tail=tail.replace('resize=()=>{','resize=()=>{nativePaintAt=-Infinity;',1)
+    tail,n=re.subn(r'(render=\([^\n]*?\)=>\{)', r'\1const paintAt=performance.now();if(paintAt-nativePaintAt<42)return;nativePaintAt=paintAt;',tail,count=1)
+    assert n==1, f
+    code=head+tail
     f.write_text(code)
 nuh_art=DEST/'stories/v127/nuh/art.mjs'
 code=nuh_art.read_text()

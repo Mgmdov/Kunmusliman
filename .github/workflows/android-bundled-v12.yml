@@ -114,6 +114,7 @@ jobs:
           adb root
           timeout 90 adb wait-for-device
           adb shell id | grep -q 'uid=0'
+          nohup adb logcat -v threadtime -s AndroidRuntime chromium ActivityManager > "$OUT/logcat-live.txt" 2>&1 < /dev/null &
           adb shell iptables -I OUTPUT ! -o lo -j REJECT
           adb shell ip6tables -I OUTPUT ! -o lo -j REJECT
           adb shell iptables -C OUTPUT ! -o lo -j REJECT
@@ -197,10 +198,10 @@ jobs:
             await ev("document.getElementById('kunIbrahimStoryCard').click();true");
             console.log('Story clicked; waiting for Android Canvas renderer');
             await until("(()=>{const f=document.querySelector('.kun-live-story-dialog iframe');return !!f?.contentWindow?.KunIbrahimStoryTimeline && !!f.contentDocument?.querySelector('#canvas') && f.contentWindow.storyMotion?.length===4 && f.contentWindow.storyInfo?.backend==='canvas'})()",90);
-            await sleep(1700);capture('13-story-renderer-offline');
+            await sleep(1700);const storyShot=await call('Page.captureScreenshot',{format:'png'});if(!storyShot.data)throw Error('Missing story screenshot');fs.writeFileSync(out+'/13-story-renderer-offline.png',Buffer.from(storyShot.data,'base64'));
             console.log('Story renderer initialized; verifying close responsiveness');
             await ev("document.querySelector('.kun-live-story-close').click();true");
-            await until("!document.querySelector('.kun-live-story-dialog')",60);
+            await until("!document.querySelector('.kun-live-story-dialog')",60);capture('14-story-closed');
             fs.writeFileSync(out+'/deep-ui.json',JSON.stringify({medina:true,cassette:true,storyMenu:10,storyRenderer:true,networkAudioAndTranslation:'not checked; network intentionally disabled'},null,2));
           } finally {ws.close()}
           JS
