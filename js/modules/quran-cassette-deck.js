@@ -48,7 +48,7 @@ function resetSheetMotion(){
  var old=sheetDrag;sheetDrag=null;
  var sheet=q('.qd-settings-sheet'),header=q('.qd-settings-header');
  if(header&&old&&header.hasPointerCapture?.(old.id))try{header.releasePointerCapture(old.id)}catch(_){}
- if(sheet){sheet.classList.remove('qd-sheet-dragging','qd-sheet-settling','qd-sheet-gestured');sheet.style.removeProperty('--qd-sheet-offset');sheet.style.removeProperty('--qd-sheet-dim');sheet.style.removeProperty('--qd-sheet-duration');}
+ if(sheet){sheet.classList.remove('qd-sheet-dragging','qd-sheet-settling','qd-sheet-gestured');sheet.style.removeProperty('--qd-sheet-offset');sheet.style.removeProperty('--qd-sheet-dim');sheet.style.removeProperty('--qd-sheet-duration');sheet.style.removeProperty('--qd-sheet-ease');}
 }
 function paintSheetMotion(sheet,height,offset){
  offset=Math.min(height+18,Math.max(0,offset));
@@ -65,13 +65,13 @@ function settleSheetMotion(sheet,panel,dismiss,offset,velocity){
   sheetMotionTimer=null;
   if(!root||sheet.hidden||!sheet.isConnected)return;
   if(dismiss){setSurface('main');q('.qd-settings-open').focus({preventScroll:true});}
-  else{sheet.classList.remove('qd-sheet-settling','qd-sheet-dragging');sheet.style.removeProperty('--qd-sheet-offset');sheet.style.removeProperty('--qd-sheet-dim');sheet.style.removeProperty('--qd-sheet-duration');}
+  else{sheet.classList.remove('qd-sheet-settling','qd-sheet-dragging');sheet.style.removeProperty('--qd-sheet-offset');sheet.style.removeProperty('--qd-sheet-dim');sheet.style.removeProperty('--qd-sheet-duration');sheet.style.removeProperty('--qd-sheet-ease');}
  };
- if(matchMedia('(prefers-reduced-motion: reduce)').matches){complete();return;}
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement?.classList?.contains('km-still')){complete();return;}
  // Flush the actual finger position before animating, even for an immediate tap.
  sheet.classList.add('qd-sheet-gestured','qd-sheet-dragging');
  paintSheetMotion(sheet,height,offset);void panel.offsetHeight;
- sheet.style.setProperty('--qd-sheet-duration',duration+'ms');
+ sheet.style.setProperty('--qd-sheet-duration',duration+'ms');sheet.style.setProperty('--qd-sheet-ease',dismiss?'var(--kun-motion-dismiss,cubic-bezier(.2,.78,.2,1))':'var(--kun-motion-rebound,cubic-bezier(.2,.78,.2,1))');
  sheet.classList.remove('qd-sheet-dragging');sheet.classList.add('qd-sheet-settling');
  paintSheetMotion(sheet,height,dismiss?height+18:0);
  sheetMotionTimer=setTimeout(complete,duration+24);

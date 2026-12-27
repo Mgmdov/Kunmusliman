@@ -1,4 +1,4 @@
-import {founderClaimRef,isFounderClaim,founderNumber,mountFounderInline} from './founder-inline-v117.mjs?rev=127';
+import {founderClaimRef,isFounderClaim,founderNumber,mountFounderInline} from './founder-inline-v117.mjs?rev=128';
 import {LETTERS,WORD,wordFrom,validEngraving,claimRef,configRef,eligibilityRef,counterRef,serialText,isClaim} from './limited-series-v100.mjs';
 import {nrClaimRef,nrCount,nrSerial,isNrClaim} from './limited-nur-v101.mjs?rev=122';
 let nrInline=null,founderInline=null,ownedRenderKey=null;

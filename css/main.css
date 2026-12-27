@@ -1000,3 +1000,12 @@ body.theme-dark .mystery-panel,body.dark-theme .mystery-panel,body[data-theme="d
 body.theme-dark .mystery-panel p,body.dark-theme .mystery-panel p,body[data-theme="dark"] .mystery-panel p,html[data-theme="dark"] .mystery-panel p { color:#bcd1c3; }
 body.theme-dark .mystery-kicker,body.dark-theme .mystery-kicker,body[data-theme="dark"] .mystery-kicker,html[data-theme="dark"] .mystery-kicker { color:#d5b978; }
 @media(prefers-reduced-motion:reduce){.mystery-overlay,.mystery-card{transition:none}}
+
+/* Motion 15.0.3 native spring curve; only the generic Friday reward backs.
+   Existing buttons remain interactive, and no completion state is altered. */
+@keyframes kun-deal{from{opacity:.6;translate:0 12px;scale:.97}to{opacity:1;translate:0 0;scale:1}}
+.mystery-overlay.active .mystery-card{animation:kun-deal .35s var(--kun-motion-deal,cubic-bezier(.2,.78,.2,1)) backwards}
+.mystery-overlay.active .mystery-card:nth-child(2){animation-delay:42ms}
+.mystery-overlay.active .mystery-card:nth-child(3){animation-delay:84ms}
+@media(prefers-reduced-motion:reduce){.mystery-overlay.active .mystery-card{animation:none!important}}
+html.km-still .mystery-overlay.active .mystery-card{animation:none!important}

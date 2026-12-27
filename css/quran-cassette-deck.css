@@ -446,8 +446,8 @@ body.theme-dark #kunCassetteDeck{
 }
 #kunCassetteDeck :is(.qd-sheet-dragging,.qd-sheet-settling) .qd-settings-dimmer{opacity:var(--qd-sheet-dim,1)}
 #kunCassetteDeck .qd-sheet-dragging :is(.qd-settings-panel,.qd-settings-dimmer){transition:none!important}
-#kunCassetteDeck .qd-sheet-settling .qd-settings-panel{transition:transform var(--qd-sheet-duration,320ms) cubic-bezier(.2,.78,.2,1)}
-#kunCassetteDeck .qd-sheet-settling .qd-settings-dimmer{transition:opacity var(--qd-sheet-duration,320ms) cubic-bezier(.2,.78,.2,1)}
+#kunCassetteDeck .qd-sheet-settling .qd-settings-panel{transition:transform var(--qd-sheet-duration,320ms) var(--qd-sheet-ease,cubic-bezier(.2,.78,.2,1))}
+#kunCassetteDeck .qd-sheet-settling .qd-settings-dimmer{transition:opacity var(--qd-sheet-duration,320ms) var(--qd-sheet-ease,cubic-bezier(.2,.78,.2,1))}
 @media(prefers-reduced-motion:reduce){#kunCassetteDeck .qd-settings-dimmer{animation:none!important}#kunCassetteDeck .qd-sheet-settling :is(.qd-settings-panel,.qd-settings-dimmer){transition:none!important}}
 
 
