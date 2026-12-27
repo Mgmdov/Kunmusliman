@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import regional from '../lib/regional.cjs';
+const p={city:'grozny',year:2026,month:12,data:[{date:'2026-12-27',fajr:'06:07',sunrise:'07:26',dhuhr:'12:30',asr:'14:20',maghrib:'16:30',isha:'17:59'}]};
+test('official backend same fixed Dhuhr as frontend, rejects abnormal row entirely',()=>{assert.equal(regional.regionalPrayerEvents(p,'grozny','2026-12-27').find(x=>x.key==='Dhuhr').at,Date.parse('2026-12-27T12:30:00+03:00'));assert.equal(regional.regionalPrayerEvents({...p,data:[{...p.data[0],dhuhr:'13:10'}]},'grozny','2026-12-27'),null);assert.equal(regional.regionalPrayerEvents(p,'grozny','2027-01-01'),null);assert.equal(regional.regionalPrayerEvents(p,'moscow','2026-12-27'),null);});

@@ -5,7 +5,7 @@ import {fetchOfficialEvents} from './calendar.mjs';
 import {nextJob, matches, take, badResult} from './state.mjs';
 import {open} from './envelope.mjs';
 const names={Fajr:'Фаджр',Dhuhr:'Зухр',Asr:'Аср',Maghrib:'Магриб',Isha:'Иша'};
-const enabled=()=>process.env.PRAYER_PUSH_ENABLED==='1';
+const enabled=()=>process.env.PRAYER_PUSH_ENABLED==='1'&&Date.now()<Number(process.env.PRAYER_PUSH_PILOT_UNTIL);
 export async function due(revision){
  'use step';
  if(!enabled())return null;

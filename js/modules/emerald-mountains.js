@@ -175,22 +175,24 @@ function refinePrayerAndFriday(){
   const overlay=make('div','em-prayer-settings-overlay');overlay.id='emPrayerSettings';overlay.hidden=true;overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','emPrayerSettingsTitle');
   const sheet=make('section','em-prayer-settings-sheet'),header=make('header','em-prayer-settings-header'),title=make('h2','em-prayer-settings-title'),close=make('button','em-prayer-settings-back');
   title.id='emPrayerSettingsTitle';title.textContent='Настройки намаза';close.type='button';close.setAttribute('aria-label','Закрыть настройки намаза');close.textContent='‹';header.append(close,title);sheet.append(header);
-  for(const [id,label] of [['cityInput','Город и геопозиция'],['mazhabSelect','Метод расчёта'],['asrSchoolSelect','Мазхаб для Асра'],['azanBox','Звук азана']]){
+  let navigation=null;
+  if(root.KunPrayerSettingsNavigation){sheet.classList.add('em-ps-navigation');navigation=root.KunPrayerSettingsNavigation.build({sheet,title,close,dismiss:()=>dismiss()});}
+  else for(const [id,label] of [['cityInput','Город и геопозиция'],['mazhabSelect','Метод расчёта'],['asrSchoolSelect','Мазхаб для Асра'],['azanBox','Звук азана']]){
    const el=d.getElementById(id);if(!el)continue;const node=id==='cityInput'?el.closest('.pl-box'):el,group=make('div','em-prayer-setting-group'),h=make('h3','em-prayer-setting-label');h.textContent=label;group.append(h,node);sheet.append(group);
   }
-  const notif=make('button','em-prayer-notifications');notif.type='button';notif.textContent='Уведомления о намазе ›';notif.addEventListener('click',()=>{dismiss();if(typeof root.openNotifSettings==='function')root.openNotifSettings();});sheet.append(notif);
+  const notif=make('button','em-prayer-notifications em-ps-notification');notif.type='button';notif.textContent='Уведомления о намазе ›';notif.addEventListener('click',()=>{dismiss();if(typeof root.openNotifSettings==='function')root.openNotifSettings();});if(navigation)navigation.appendRoot(notif);else sheet.append(notif);
   overlay.append(sheet);d.body.append(overlay);const gear=d.getElementById('kunPrayerSettingsEntry');if(!gear)return;
   gear.setAttribute('aria-controls',overlay.id);gear.setAttribute('aria-expanded','false');
   const scrollLock=createPrayerModalScrollLock(overlay,sheet);let returnFocus=null;
   const dismiss=()=>{if(overlay.hidden)return;overlay.hidden=true;gear.setAttribute('aria-expanded','false');scrollLock.unlock();focusWithoutScroll(returnFocus);returnFocus=null;};
   const show=(trigger)=>{
-   if(overlay.hidden){returnFocus=trigger;scrollLock.lock();overlay.hidden=false;gear.setAttribute('aria-expanded','true');sheet.scrollTop=0;focusWithoutScroll(close);}
+   if(overlay.hidden){returnFocus=trigger;scrollLock.lock();overlay.hidden=false;gear.setAttribute('aria-expanded','true');navigation?.openRoot();sheet.scrollTop=0;focusWithoutScroll(close);}
   };
   gear.addEventListener('click',()=>show(gear));
   // Stale installed shells can still use the old shortcut; settings live only inside the prayer module.
   root.openPrayerBackgroundSettings=()=>{if(!prayer.classList.contains('active'))root.openModule?.('prayer');show(gear);};
-  close.addEventListener('click',dismiss);overlay.addEventListener('click',e=>{if(e.target===overlay)dismiss();});
-  overlay.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();dismiss();}});
+  close.addEventListener('click',()=>navigation?navigation.back():dismiss());overlay.addEventListener('click',e=>{if(e.target===overlay)dismiss();});
+  overlay.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();if(navigation)navigation.back();else dismiss();}});
   // Ensure navigating away or restoring from bfcache can never leave the document body locked.
   root.addEventListener('pagehide',dismiss);
   const first=card.firstElementChild;if(first&&first!==next&&!first.id)first.classList.add('em-prayer-duplicate-title');
@@ -221,7 +223,7 @@ function refineSettingsPresentation(){
    const sheet=make('section','em-bug-card'),title=make('h2','em-bug-title');title.id='em-bug-title';title.textContent='Сообщить об ошибке';
    const art=make('span','em-bug-art');art.dataset.emArt='x-bug';art.setAttribute('aria-hidden','true');const copy=make('p','em-bug-copy');copy.textContent='Опишите, где возникла ошибка, что произошло и что вы ожидали.';
    const go=make('button','em-bug-continue');go.type='button';go.textContent='Продолжить в WhatsApp';const close=make('button','em-bug-close');close.type='button';close.textContent='Отмена';
-   const previous=d.activeElement;const dismiss=()=>{overlay.remove();previous?.focus();};close.addEventListener('click',dismiss);overlay.addEventListener('click',e=>{if(e.target===overlay)dismiss();});overlay.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss();});go.addEventListener('click',()=>{dismiss();report();});sheet.append(art,title,copy,go,close);overlay.append(sheet);d.body.append(overlay);close.focus();
+   const previous=d.activeElement;const dismiss=()=>{overlay.remove();previous?.focus();};close.addEventListener('click',()=>navigation?navigation.back():dismiss());overlay.addEventListener('click',e=>{if(e.target===overlay)dismiss();});overlay.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss();});go.addEventListener('click',()=>{dismiss();report();});sheet.append(art,title,copy,go,close);overlay.append(sheet);d.body.append(overlay);close.focus();
   };
  }
 }

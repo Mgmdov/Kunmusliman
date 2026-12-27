@@ -33,7 +33,7 @@ test('private feature only appears when bound; caller does not prompt on initial
  assert.ok(scopesrc.indexOf("addEventListener('click'") < scopesrc.indexOf('pushManager.subscribe('));
  assert.match(src,/key !== PRAYER_CACHE/);
 });
-test('live settings wiring: opt in, update lead, change city, opt out',async()=>{
+test('live settings wiring: opt in, update lead, change city, unsupported city revokes consent',async()=>{
  const handlers={}, dpHandlers={}, stored=new Map(), opts=new Map(), calls=[], u={uid:'owner-fixture',getIdToken:async()=> 'matching-token'};
  let picked='grozny',rev=0;
  const sub={toJSON:()=>({endpoint:'https://web.push.apple.com/probe',keys:{}}),unsubscribe:async()=>{calls.push(['unsubscribe']);return true}};
@@ -64,7 +64,7 @@ test('live settings wiring: opt in, update lead, change city, opt out',async()=>
  assert.equal(await w.change(10),true);assert.deepEqual(calls.at(-1),['PUT','grozny',10]);
  picked='shali';dpHandlers['kunmusliman:prayer-times']();await new Promise(r=>setImmediate(r));
  assert.deepEqual(calls.at(-1),['PUT','shali',10]);assert.equal(opts.get(scope+'__kun_prayer_opt_in__').r,3);
- handlers.click();await new Promise(r=>setImmediate(r));
+ picked=null;dpHandlers['kunmusliman:prayer-times']();await new Promise(r=>setImmediate(r));
  assert.equal(w.enabled(),false);assert.equal(opts.size,0);
  assert.deepEqual(calls.slice(-2),[['unsubscribe'],['DELETE',undefined,undefined]]);
 });

@@ -11,7 +11,7 @@ function regionalPrayerEvents(payload,city,day){
  if(matches.length!==1)return null;
  const out=[];let previous='';
  for(const key of sequence){
-   const t=matches[0][key.toLowerCase()];if(typeof t!=='string'||!timeRE.test(t)||t<=previous)return null;
+   const t=matches[0][key.toLowerCase()];if(typeof t!=='string'||!timeRE.test(t)||t<=previous||key==='Dhuhr'&&t!=='12:30')return null;
    previous=t;
    if(key!=='Sunrise'){const at=Date.parse(day+'T'+t+':00+03:00');if(!Number.isSafeInteger(at))return null;out.push({key,at});}
  }
