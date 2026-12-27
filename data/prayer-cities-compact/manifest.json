@@ -1,0 +1,28 @@
+{
+  "source": "https://www.geonames.org/export/",
+  "license": "CC BY 4.0",
+  "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "GeoNames — public locality centroids",
+  "extracts": [
+    "cities1000.zip",
+    "RU.zip"
+  ],
+  "coverage": "Russia named inhabited places with recorded population ≥500, plus all named inhabited Chechen localities in RU dump; nearby countries ≥1,000 in cities1000; elsewhere ≥10,000. Manual locality catalog is not exhaustive or official. No personal data; public centroids only.",
+  "totalLocalities": 50271,
+  "shards": 9,
+  "modified": "Filtered P features; excluded historic/abandoned/neighborhood; aliases primary/ASCII/Russian; coordinate rounded 5 decimals; split into nine lazy country buckets; population thresholds documented.",
+  "groups": {
+    "ru": 5569,
+    "near": 5121,
+    "world": 39581
+  },
+  "worldBuckets": {
+    "world-ab": "AB",
+    "world-cd": "CD",
+    "world-eh": "EFGH",
+    "world-i": "I",
+    "world-jo": "JKLMNO",
+    "world-pt": "PQRST",
+    "world-uz": "UVWXYZ"
+  }
+}

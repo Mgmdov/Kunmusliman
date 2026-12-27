@@ -12,7 +12,7 @@ function handle(req){
  const env=process.env;
  return handler({
   origin:env.PRAYER_PUSH_ORIGIN||'https://mgmdov.github.io',
-  enabled:env.PRAYER_PUSH_ENABLED==='1'&&!!(env.PRAYER_PUSH_WRAP&&env.PRAYER_PUSH_BLOB_TOKEN&&env.PRAYER_PUSH_SUBJECT&&env.PRAYER_PUSH_PRIVATE),
+  enabled:env.PRAYER_PUSH_ENABLED==='1'&&Date.now()<Number(process.env.PRAYER_PUSH_PILOT_UNTIL)&&!!(env.PRAYER_PUSH_WRAP&&env.PRAYER_PUSH_BLOB_TOKEN&&env.PRAYER_PUSH_SUBJECT&&env.PRAYER_PUSH_PRIVATE),
   key:env.PRAYER_PUSH_PUBLIC,clock:Date.now,authenticate:owner,store,
   events:fetchOfficialEvents,
   seal:(sub,installation)=>seal(sub,env.PRAYER_PUSH_WRAP,installation),

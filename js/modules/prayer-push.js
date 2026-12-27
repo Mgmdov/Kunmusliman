@@ -8,11 +8,13 @@
  const leads=new Set([0,5,10,15,30]);
  let data=null, reg=null, panel=null, flight=null, running=false, queue=Promise.resolve(), lastUid=null;
  const me=()=>window._auth?.currentUser;
- const city=()=>window.kunPrayerPushCity?.()||null;
+ const candidateCity=()=>window.kunPrayerPushCity?.()||null;
+ const snapshot=()=>window.KunPrayerScheduleUI?.snapshot?.()||null;
+ const city=()=>{const s=snapshot();return s&&s.source?.kind!=='official'?null:candidateCity();};
  const compatible=()=>('PushManager' in window)&&('Notification' in window)&&'serviceWorker' in navigator&&'caches' in window&&
   (!/iP(hone|ad|od)/i.test(navigator.userAgent)||navigator.standalone===true||matchMedia('(display-mode: standalone)').matches);
  const get=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null');}catch{return null;}};
- const put=x=>{if(x)localStorage.setItem(KEY,JSON.stringify(x));else localStorage.removeItem(KEY);};
+ const put=x=>{if(x)localStorage.setItem(KEY,JSON.stringify(x));else localStorage.removeItem(KEY);if(typeof CustomEvent==='function')document.dispatchEvent?.(new CustomEvent('kunmusliman:prayer-push-state'));};
  const active=()=>{const p=get();return compatible()&&p?.uid===me()?.uid&&p?.active===true&&p.until>Date.now()&&Notification.permission==='granted';};
  const asBytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(s.length/4)*4,'=')),x=>x.charCodeAt(0));
  const installation=()=>Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>b.toString(16).padStart(2,'0')).join('');
@@ -134,7 +136,9 @@
  document.addEventListener('kunmusliman:prayer-times',()=>{
   render();
   const p=get(), next=city();
-  if(!active()||!p||!next||next===p.city||running)return;
+  if(!active()||!p||next===p.city||running)return;
+  const s=snapshot();
+  if(!next&&candidateCity()&&s?.source?.kind==='unavailable')return; // temporary load: retain existing consent until source resolves
   if(data?.cities?.includes(next)){void change(p.lead);return;}
   void serial(async()=>{await stop(me());pop('Фон отключён: для нового города пока нет фонового расписания.');render();});
  });

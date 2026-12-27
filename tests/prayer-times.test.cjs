@@ -139,14 +139,14 @@ test('the Chechen timetable applies to Beno-Yurt, but not neighboring regions', 
   assert.equal(a.el('dhuhrTime').textContent, '11:54');
 });
 
-test('older saved places get the region via reverse geocoding', async () => {
+test('older saved places get region via local public city catalogue', async () => {
   const a = app('2026-12-18T12:00:00+03:00');
   a.localStorage.setItem('prayerLocation', JSON.stringify({
-    lat: 43.60, lng: 45.43, city: 'Бено-Юрт', country: 'Россия', method: '14', school: '0'
+    lat: 43.69305, lng: 45.05025, city: 'Бено-Юрт', country: 'Россия', method: '14', school: '0'
   }));
   const fetch = a.fetch;
-  a.fetch = async url => url.includes('/reverse?')
-    ? {ok: true, json: async () => ({address: {village: 'Бено-Юрт', state: 'Чеченская Республика', 'ISO3166-2-lvl4': 'RU-CE', country: 'Россия'}})}
+  a.fetch = async url => url.includes('/prayer-cities-compact/')
+    ? {ok:true,json:async()=>[['577485','Бено-Юрт','RU',43.69305,45.05025,'RU-CE',5642,['Benoy-Yurt','Бено-Юрт'],'12']]}
     : fetch(url);
   await a.loadSavedLocation();
   assert.equal(a.el('dhuhrTime').textContent, '12:30');
