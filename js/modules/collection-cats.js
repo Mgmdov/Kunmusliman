@@ -24,8 +24,9 @@
     ['battle', 'Битвы'], ['miracle', 'Чудеса'], ['juma', 'Джума'],
     ['sahabi', 'Сподвижники'], ['surah', 'Суры'], ['ramadan', 'Рамадан'],
     ['rare', 'Эпич. и легенд.'], ['rareOnly', 'Редкие'], ['epic', 'Эпические'], ['legendary', 'Легендарные'], ['mythic', 'Мифические'], ['common', 'Обычные'], ['achievement', 'Достижения'],
-    ['recent', 'Новые'], ['dupes', 'Дубли'], ['secret', 'Секретные']
+    ['recent', 'Новые'], ['dupes', 'Дубли'], ['secret', 'Секретные'], ['limited-owned', 'Лимитированные']
   ];
+  ICONS['limited-owned']=ICONS.mythic;
   var teal = { juma: 1, ramadan: 1 };
 
   function build() {
@@ -85,6 +86,7 @@
       };
       document.querySelectorAll('#collectionCats .cc-cnt').forEach(function (el) {
         var k = el.dataset.cnt, p = pred[k] || function (c) { return c.type === k; };
+        if (k === 'limited-owned') { el.textContent = String(window.kunLimitedCollection?.ownedCount?.()||0); return; }
         if (k === 'recent') { el.textContent = Math.min(30, vis.filter(function (c) { return own.has(c.id); }).length); return; }
         if (k === 'dupes') { var d = 0; try { var cc = u.cardCounts || u.cardCopies || {}; Object.keys(cc).forEach(function (id) { if ((cc[id] || 0) > 1) d++; }); } catch (e) {} el.textContent = d || ''; return; }
         var list = vis.filter(p); var o = list.filter(function (c) { return own.has(c.id); }).length;
