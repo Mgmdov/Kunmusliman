@@ -21,7 +21,8 @@ for f in files:
     assert f.is_file() and f.resolve().is_relative_to(ROOT), f
     rel=f.relative_to(ROOT)
     assert not any(x.startswith('_') or x.lower() in {'private','secrets','credentials'} for x in rel.parts),rel
-    target=DEST/rel;target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(f,target)
+    # AAPT treats .gz specially; keep exact compressed bytes under an internal suffix.
+    target=DEST/(str(rel)+".bin" if str(rel).endswith(".gz") else str(rel));target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(f,target)
 # In the native offline shell no website cache is required. Supersede any old
 # WebView service worker without deleting application storage or account data.
 (DEST/'sw.js').write_text("""/* Android bundled app 1.1, renderer updates only through APK. */
@@ -36,7 +37,7 @@ shell=(ROOT/'sw.js').read_text().split('const APP_SHELL = [',1)[1].split('];',1)
 missing=[]
 for ref in re.findall(r"['\"](\./[^'\"]*)['\"]",shell):
     path=urllib.parse.urlsplit(ref).path.removeprefix('./') or 'index.html'
-    if not (DEST/path).is_file():missing.append(path)
+    if not (DEST/(path+".bin" if path.endswith(".gz") else path)).is_file():missing.append(path)
 assert not missing, f'Runtime precache missing: {missing}'
 html=(DEST/'index.html').read_text()
 # Replace only remote font stylesheet tags with equivalent local font faces.
@@ -47,6 +48,6 @@ html=html.replace('</head>',local_fonts+'</head>',1)
 
 assert 'module-live-stories' in html and 'tab-item' in html and 'kunEntryGuest' in html
 assert re.search(r'kunmusliman-v128', (ROOT/'sw.js').read_text())
-manifest={f.relative_to(DEST).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(DEST.rglob('*')) if f.is_file()}
+manifest={(f.relative_to(DEST).as_posix().removesuffix('.bin') if f.name.endswith('.gz.bin') else f.relative_to(DEST).as_posix()):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(DEST.rglob('*')) if f.is_file()}
 (DEST/'bundled-content.json').write_text(json.dumps({'version':'1.1','source':'v128','files':manifest},sort_keys=True,separators=(',',':')))
 print(f'Bundled {len(manifest)} runtime files, {sum(f.stat().st_size for f in DEST.rglob("*") if f.is_file())/1e6:.1f} MB; verified site shell, 7 stories and navigation')

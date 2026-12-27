@@ -27,7 +27,7 @@ final class BundledSite {
   if(rel==null)return null;if(rel.isEmpty())return error(404,"Not Found");
   InputStream in=null;
   try{
-   in=assets.open("site/"+rel,AssetManager.ACCESS_STREAMING);
+   in=assets.open("site/"+(rel.endsWith(".gz")?rel+".bin":rel),AssetManager.ACCESS_STREAMING);
    String m=mime(rel),encoding=m.startsWith("text/")||m.equals("application/json")||m.equals("image/svg+xml")?"utf-8":null;
    long total=in.available(); Map<String,String> h=headers();h.put("Accept-Ranges","bytes");
    String range=null;for(Map.Entry<String,String> kv:request.getRequestHeaders().entrySet())if("Range".equalsIgnoreCase(kv.getKey()))range=kv.getValue();

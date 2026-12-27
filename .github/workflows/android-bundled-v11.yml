@@ -57,7 +57,7 @@ jobs:
           import hashlib,json,sys,zipfile
           with zipfile.ZipFile(sys.argv[1]) as z:
               m=json.loads(z.read('assets/site/bundled-content.json'));assert m['version']=='1.1'
-              for file,h in m['files'].items():assert hashlib.sha256(z.read('assets/site/'+file)).hexdigest()==h,file
+              for file,h in m['files'].items():assert hashlib.sha256(z.read('assets/site/'+file+('.bin' if file.endswith('.gz') else ''))).hexdigest()==h,file
               assert len(m['files'])>900
               assert not any('/_wallet-v3/' in n or '/collection-illustrations/private/' in n or '/tests/' in n for n in z.namelist() if n.startswith('assets/site/'))
               print('Verified exact '+str(len(m['files']))+' bundled runtime assets and no private backend files')
