@@ -1,0 +1,3 @@
+# KunMusliman Android 1.0 preview
+
+Isolated Android Java app, target API 36, same live web application and Firebase origin. Native read-only offline Quran from the original 604 pages/6236 ayats, foreground GPS only after permission request, haptics, and opted-in inexact local prayer reminders based on the same validated web schedule. No real account data accessed by CI; no backend configuration changes. Native Google sign-in, user-facing deletion, privacy declarations/content rights, full device tests and production upload-key signing are release gates. APK is debug signed for private testing only (separate `.test` package). Release AAB is unsigned and not Play-ready until signing and review. No automatic upload.
