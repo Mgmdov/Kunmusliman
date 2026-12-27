@@ -67,3 +67,20 @@
 .kl-inline-card{width:min(90vw,390px);cursor:default;padding:8px 8px 12px}.kl-owned-live{width:100%;margin:0 auto}.kl-nr-inline-stage{width:100%;aspect-ratio:3/4.45;position:relative;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:22px;background:radial-gradient(ellipse at 50% 45%,#e9d6a921,transparent 68%)}.kl-nr-inline-stage .kl-nr-inline-model{border-radius:20px;touch-action:none}.kl-nr-inline-stage .kp-inline-status{position:absolute;inset:auto 0 0;text-align:center;pointer-events:none;color:var(--em-text,#17382f);font-size:12px}.kl-nr-inline-stage:not(.kp-inline-ready):not(.kl-nr-inline-css) .kp-inline-status{bottom:48%}.kl-nr-inline-stage.kl-nr-inline-css .kp-inline-status{bottom:0}.kl-nr-inline-fallback{--w:min(69vw,290px);--h:calc(var(--w)*1.59);--depth:14px;min-height:var(--h);height:calc(100% - 24px);width:100%;perspective:1150px;display:grid;place-items:center;overflow:visible}.kl-inline-card>button{padding:7px 12px;border:1px solid #d6b49b;border-radius:12px;background:transparent;color:inherit;font-size:12px}.kl-inline-card .kl-engrave{width:100%;box-sizing:border-box}
 
 .kl-nr-inline-stage .kl-nr-inline-model{position:absolute;inset:0 0 23px;width:100%;height:calc(100% - 23px);background:transparent;--poster-color:transparent;--progress-bar-height:2px;--progress-bar-color:#ba9851;visibility:hidden}.kl-nr-inline-stage.kp-inline-ready .kl-nr-inline-model{visibility:visible}
+
+/* The owned NR is itself the card: the same open stage as the secret P24,
+   not a framed panel. Keep its ownership and engraving actions below it. */
+#collectionGrid.kl-series-mode .kl-owned-heading{margin:8px 0 10px}
+#collectionGrid.kl-series-mode .kl-owned-heading h2{font:750 clamp(20px,5.6vw,26px)/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.4px}
+#collectionGrid .kl-owned-shelf .kl-nr-owned-card{
+ width:min(86vw,330px);max-width:100%;padding:0 0 8px;gap:6px;border:0!important;
+ background:transparent!important;box-shadow:none!important;border-radius:0!important;
+ box-sizing:border-box;
+}
+#collectionGrid .kl-nr-owned-card .kl-nr-inline-stage{
+ aspect-ratio:.72;isolation:isolate;border-radius:0;background:transparent!important;
+}
+#collectionGrid .kl-nr-owned-card .kl-nr-inline-model{border-radius:0;background:transparent!important}
+#collectionGrid .kl-nr-owned-card .kl-nr-inline-fallback{--w:min(61vw,230px)}
+#collectionGrid .kl-nr-owned-card>strong{font:700 19px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#collectionGrid .kl-owned-shelf{padding-bottom:20px;box-sizing:border-box}

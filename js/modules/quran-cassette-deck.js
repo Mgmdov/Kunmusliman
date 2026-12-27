@@ -15,7 +15,7 @@ function recIndex(id){return catalog.reciters.findIndex(function(x){return x.id=
 function skin(id){var i=recIndex(id);return COLORS[(i<0?0:i)%COLORS.length];}
 function smallName(id){return ABBR[recIndex(id)]||rec(id)?.name||'';}
 function svg(name){
- var paths={back:'<path d="M15 5l-7 7 7 7"/>',eject:'<path d="m5 14 7-9 7 9z"/><path d="M5 18h14"/>',play:'<path d="M8 5l12 7-12 7z" fill="currentColor" stroke="none"/>',pause:'<path d="M8 5v14M16 5v14" stroke-width="3.5"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor" stroke="none"/>',previous:'<path d="M6 5v14"/><path d="m18 5-11 7 11 7z" fill="currentColor" stroke="none"/>',next:'<path d="M18 5v14"/><path d="m6 5 11 7-11 7z" fill="currentColor" stroke="none"/>',book:'<path d="M12 6c-3-3-6-3-9-2v15c3-1 6-1 9 2 3-3 6-3 9-2V4c-3-1-6-1-9 2zm0 0v15"/>',disc:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 4v3M20 12h-3M12 20v-3M4 12h3"/>',chevron:'<path d="m9 6 6 6-6 6"/>'};
+ var paths={gear:'<path d="M10.4 3.4h3.2l.6 2.4 1.8 1 2.4-.7 1.6 2.8-1.8 1.8v2.1l1.8 1.7-1.6 2.8-2.4-.7-1.8 1-.6 2.4h-3.2l-.6-2.4-1.8-1-2.4.7L4 14.5l1.8-1.7v-2.1L4 8.9l1.6-2.8 2.4.7 1.8-1z"/><circle cx="12" cy="12" r="3.1"/>',check:'<path d="m5 12 4 4 10-10"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',back:'<path d="M15 5l-7 7 7 7"/>',eject:'<path d="m5 14 7-9 7 9z"/><path d="M5 18h14"/>',play:'<path d="M8 5l12 7-12 7z" fill="currentColor" stroke="none"/>',pause:'<path d="M8 5v14M16 5v14" stroke-width="3.5"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor" stroke="none"/>',previous:'<path d="M6 5v14"/><path d="m18 5-11 7 11 7z" fill="currentColor" stroke="none"/>',next:'<path d="M18 5v14"/><path d="m6 5 11 7-11 7z" fill="currentColor" stroke="none"/>',book:'<path d="M12 6c-3-3-6-3-9-2v15c3-1 6-1 9 2 3-3 6-3 9-2V4c-3-1-6-1-9 2zm0 0v15"/>',disc:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 4v3M20 12h-3M12 20v-3M4 12h3"/>',chevron:'<path d="m9 6 6 6-6 6"/>'};
  return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths[name]+'</svg>';
 }
 function tape(id,slot){var label=smallName(id);return '<div aria-hidden="true" class="qd-tape skin-'+skin(id)+(slot?' qd-tape-slot':'')+'"><div class="qd-tape-screw tl"></div><div class="qd-tape-screw tr"></div><div class="qd-tape-label"><span>KUN MUSLIMAN <em>·  القرآن</em></span><b>'+esc(label)+'</b></div><div class="qd-tape-window"><div class="qd-tape-reel"><i></i></div><div class="qd-tape-strip"></div><div class="qd-tape-reel"><i></i></div></div><div class="qd-tape-base"></div><div class="qd-tape-screw bl"></div><div class="qd-tape-screw br"></div></div>';}
@@ -34,13 +34,20 @@ function markup(){
  '<label class="qd-photo-dial" aria-label="Громкость"><i class="qd-dial-pointer" aria-hidden="true"></i><input id="qdVolume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Громкость"><span class="qd-volume-note qd-sr" aria-live="polite"></span></label>'+
  '<div class="qd-photo-keys" aria-label="Механические клавиши">'+photoKey('previous','Предыдущая сура',96,1126,112,139)+photoKey('play','Play',209,1126,116,139)+photoKey('pause','Пауза',326,1126,108,139)+photoKey('stop','Стоп',436,1126,110,139)+photoKey('next','Следующая сура',547,1126,110,139)+photoKey('eject','Извлечь',658,1126,112,139)+'</div>'+
  '<p class="qd-status-text qd-photo-status" role="status" aria-live="polite">Вставьте кассету, затем нажмите Play.</p>'+
- '</section><section class="qd-config" aria-label="Настройки магнитофона"><div class="qd-config-row"><label for="qdSurah">Сура</label><select id="qdSurah" aria-label="Выбрать суру">'+catalog.surahs.map(function(s){return '<option value="'+s.number+'">'+s.number+'. '+esc(s.name)+' · '+esc(s.arabic)+'</option>';}).join('')+'</select></div><div class="qd-config-row"><label for="qdClick">Щелчок клавиш</label><input id="qdClick" type="checkbox" role="switch"'+(clickEnabled?' checked':'')+'></div><button type="button" class="qd-reading" data-qd="read">'+svg('book')+' <span>Открыть чтение</span>'+svg('chevron')+'</button></section><section class="qd-ambience" aria-label="Звуки природы"></section><p class="qd-footer">Только чтение Корана. Прослушивание в магнитофоне не отмечает страницы хатма. Источники записей: AlFurqan Quran API, MP3Quran, QuranicAudio и EveryAyah.</p></div>'+
- '<section class="qd-rec-screen" hidden aria-label="Чтецы Корана"><header class="qd-rec-header"><button type="button" class="qd-back" data-qd="rec-back" aria-label="Назад к магнитофону">'+svg('back')+'</button><b>Чтецы</b><span></span></header><div class="qd-rec-scroll"><p>'+catalog.reciters.length+' кассеты · по 114 полных сур. Выберите чтеца, затем нажмите Play.</p><div class="qd-rec-list">'+catalog.reciters.map(function(r){return '<button type="button" data-qd="select" data-id="'+esc(r.id)+'" class="qd-rec-item" aria-label="Вставить кассету: '+esc(r.name)+'">'+tape(r.id,false)+'<span><b>'+esc(r.name)+'</b><small>Все 114 сур · целиком'+'</small></span>'+svg('chevron')+'</button>';}).join('')+'</div>'+
+ '</section></div><button type="button" class="qd-settings-open" data-qd="settings-open" aria-controls="qdSettings" aria-expanded="false" aria-label="Настройки магнитофона">'+svg('gear')+'</button><section class="qd-settings-sheet" id="qdSettings" hidden><button type="button" class="qd-settings-dimmer" data-qd="settings-close" tabindex="-1" aria-label="Закрыть настройки"></button><div class="qd-settings-panel" role="dialog" aria-modal="true" aria-label="Настройки магнитофона"><header class="qd-settings-header"><span class="qd-sheet-handle" aria-hidden="true"></span><b>Настройки магнитофона</b><button type="button" data-qd="settings-close" class="qd-settings-done" aria-label="Закрыть настройки">'+svg('close')+'</button></header><div class="qd-settings-scroll"><section class="qd-config" aria-label="Настройки магнитофона"><div class="qd-config-row"><label for="qdSurah">Сура</label><select id="qdSurah" aria-label="Выбрать суру">'+catalog.surahs.map(function(s){return '<option value="'+s.number+'">'+s.number+'. '+esc(s.name)+' · '+esc(s.arabic)+'</option>';}).join('')+'</select></div><div class="qd-config-row"><label for="qdClick">Щелчок клавиш</label><input id="qdClick" type="checkbox" role="switch"'+(clickEnabled?' checked':'')+'></div><button type="button" class="qd-reading" data-qd="read">'+svg('book')+' <span>Открыть чтение</span>'+svg('chevron')+'</button></section><section class="qd-ambience" aria-label="Звуки природы"></section><p class="qd-footer">Только чтение Корана. Прослушивание в магнитофоне не отмечает страницы хатма. Источники записей: AlFurqan Quran API, MP3Quran, QuranicAudio и EveryAyah.</p></div></div></section>'+
+ '<section class="qd-rec-screen" hidden aria-label="Чтецы Корана"><header class="qd-rec-header"><button type="button" class="qd-back" data-qd="rec-back" aria-label="Назад к магнитофону">'+svg('back')+'</button><b>Чтецы</b><span></span></header><div class="qd-rec-scroll"><p>'+catalog.reciters.length+' кассеты · по 114 полных сур. Выберите чтеца, затем нажмите Play.</p><div class="qd-rec-list">'+catalog.reciters.map(function(r){return '<button type="button" data-qd="select" data-id="'+esc(r.id)+'" class="qd-rec-item" aria-label="Вставить кассету: '+esc(r.name)+'">'+tape(r.id,false)+'<span><b>'+esc(r.name)+'</b><small>Все 114 сур · целиком</small><span class="qd-rec-chosen">Выбран</span></span><i class="qd-rec-sign" aria-hidden="true">'+svg('check')+'</i>'+svg('chevron')+'</button>';}).join('')+'</div>'+
  (window.KunChechenReciters?'<div class="qd-external"><h3>Чеченские чтецы</h3><p>Неполные записи доступны у источников; в магнитофоне не воспроизводятся.</p>'+window.KunChechenReciters.entries.map(function(r){return '<article><b>'+esc(r.name)+'</b><span class="qd-external-badge">Неполная запись</span>'+r.recordings.map(function(v){return '<a href="'+esc(v.url)+'" target="_blank" rel="noopener noreferrer"><strong>'+esc(v.title)+'</strong><small>'+esc(v.publisher)+'</small></a>';}).join('')+'</article>';}).join('')+'</div>':'')+'</div></section>';
 }
 function time(v){return Number.isFinite(v)?Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0'):'—:—';}
 function text(s,v){var e=q(s);if(e&&e.textContent!==v)e.textContent=v;}
 function disabled(act,val){var e=q('[data-qd="'+act+'"]');if(e)e.disabled=!!val;}
+function setSurface(view){
+ var main=view==='main',settings=view==='settings',reciters=view==='reciters';
+ q('.qd-settings-sheet').hidden=!settings;q('.qd-rec-screen').hidden=!reciters;
+ q('.qd-settings-open').setAttribute('aria-expanded',String(settings));
+ ['.qd-header','.qd-scroll','.qd-settings-open'].forEach(function(sel){q(sel).inert=!main;});
+}
+function rememberReciter(id){try{localStorage.setItem('kun_deck_reciter',id||'');}catch(e){}}
 function busy(){return ['opening','inserting','closing','ejecting'].includes(phase);}
 function updateShelf(){if(root)q('.qd-shelf').innerHTML=shelf();}
 function setPhase(value){phase=value;if(root){q('.qd-deck-mechanism').dataset.phase=value;root.dataset.phase=value;sync();}}
@@ -65,14 +72,14 @@ function selectCassette(id){
  if(!rec(id)||busy())return;
  // Stop the previous cassette before the lid opens; no audio or click here.
  engine.choose(id);cancelAnimation();var t=token;
- loaded=id;setSlot(id);setFlight(id);updateShelf();q('.qd-rec-screen').hidden=true;
+ loaded=id;rememberReciter(id);setSlot(id);setFlight(id);updateShelf();setSurface('main');
  setPhase('opening');
  later(function(){setPhase('inserting');later(function(){setPhase('closing');later(function(){setFlight(null);setPhase('ready');q('[data-qd="play"]').focus({preventScroll:true});},300,t);},590,t);},300,t);
 }
 function eject(){
  if(!loaded||busy())return;makeClick();engine.stop();cancelAnimation();setFlight(null);var t=token;
  setPhase('ejecting');
- later(function(){loaded=null;setSlot(null);updateShelf();setPhase('empty');},550,t);
+ later(function(){loaded=null;rememberReciter(null);setSlot(null);updateShelf();setPhase('empty');},550,t);
 }
 function makeClick(){
  if(!clickEnabled)return;
@@ -116,8 +123,10 @@ function click(e){
  var b=e.target.closest('[data-qd]');if(!b||b.disabled)return;
  var a=b.dataset.qd,st=engine.state();
  if(a==='back'){closeDeck();return;}
- if(a==='reciters'){q('.qd-rec-screen').hidden=false;q('.qd-rec-header button').focus({preventScroll:true});return;}
- if(a==='rec-back'){q('.qd-rec-screen').hidden=true;q('.qd-rec-open').focus({preventScroll:true});return;}
+ if(a==='settings-open'){setSurface('settings');q('.qd-settings-done').focus({preventScroll:true});return;}
+ if(a==='settings-close'){setSurface('main');q('.qd-settings-open').focus({preventScroll:true});return;}
+ if(a==='reciters'){setSurface('reciters');q('.qd-rec-header button').focus({preventScroll:true});q('.qd-rec-item[aria-pressed=true]')?.scrollIntoView({block:'center'});return;}
+ if(a==='rec-back'){setSurface('main');q('.qd-rec-open').focus({preventScroll:true});return;}
  if(a==='select'){selectCassette(b.dataset.id);return;}
  if(a==='read'){window.KunDeckAmbience?.clear();var s=selectedSurah;closeDeck(function(){engine.openReading(s);});return;}
  if(a==='eject'){eject();return;}
@@ -150,8 +159,8 @@ function openDeck(){
  catalog=engine.catalog();
  try{clickEnabled=localStorage.getItem('kun_deck_click')!=='0';}catch(e){}
  var st=engine.state();
- if(st.active){loaded=st.reciter;selectedSurah=st.surah||1;phase='ready';}
- else if(!initialized){loaded='ar.alafasy';selectedSurah=1;phase='ready';}
+ if(st.active&&rec(st.reciter)){loaded=st.reciter;selectedSurah=st.surah||1;phase='ready';}
+ else if(!initialized){var saved=null;try{saved=localStorage.getItem('kun_deck_reciter');}catch(e){}loaded=saved===''?null:rec(saved)?saved:'ar.alafasy';selectedSurah=1;phase=loaded?'ready':'empty';}
  else if(loaded){phase='ready';}
  initialized=true;
  returnFocus=document.activeElement;
@@ -165,10 +174,10 @@ window.addEventListener('kun-quran-deck-state',sync);
 window.addEventListener('popstate',function(){if(afterClose){var cb=afterClose;afterClose=null;cb();return;}if(root)closeDeck(null,true);});
 document.addEventListener('keydown',function(e){
  if(!root)return;
- if(e.key==='Escape'){e.preventDefault();if(!q('.qd-rec-screen').hidden){q('.qd-rec-screen').hidden=true;q('.qd-rec-open').focus();}else closeDeck();return;}
+ if(e.key==='Escape'){e.preventDefault();if(!q('.qd-settings-sheet').hidden){setSurface('main');q('.qd-settings-open').focus();}else if(!q('.qd-rec-screen').hidden){setSurface('main');q('.qd-rec-open').focus();}else closeDeck();return;}
  if(e.key==='Tab'){
-  var area=q('.qd-rec-screen').hidden?root:q('.qd-rec-screen');
-  var controls=Array.from(area.querySelectorAll('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled)')).filter(function(x){return x.getClientRects().length&&(!x.closest('.qd-rec-screen')||!q('.qd-rec-screen').hidden);});
+  var area=!q('.qd-settings-sheet').hidden?q('.qd-settings-panel'):!q('.qd-rec-screen').hidden?q('.qd-rec-screen'):root;
+  var controls=Array.from(area.querySelectorAll('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled)')).filter(function(x){return x.getClientRects().length&&!x.closest('[inert]')&&(!x.closest('.qd-rec-screen')||!q('.qd-rec-screen').hidden);});
   if(!controls.length)return;
   var first=controls[0],last=controls[controls.length-1],active=document.activeElement;
   if(e.shiftKey&&(active===first||!controls.includes(active))){e.preventDefault();last.focus();}

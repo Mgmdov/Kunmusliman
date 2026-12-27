@@ -312,3 +312,122 @@ html body #kunCassetteDeck .qd-photo-mechanism[data-phase=closing] .qd-bay .qd-b
 body.em-design .kun-deck-hub .hub-action-icon{background:none!important;mix-blend-mode:normal!important;display:grid!important;place-items:center}
 body.em-design .kun-deck-hub .hub-action-icon svg{display:none!important}
 body.em-design .kun-deck-icon{display:block!important;width:min(58px,100%);height:auto;object-fit:contain;filter:drop-shadow(0 3px 4px #0003)}
+
+/* Edge-to-edge walnut scene: a single, undistorted photograph with its exact
+ * interactive coordinates. The extra space on tall phones is wood, not UI
+ * chrome; all keys fit even on shorter displays. */
+#kunCassetteDeck{
+ --qd-glass-bg:rgba(251,241,219,.75);--qd-glass-ink:#25473a;--qd-glass-border:rgba(255,244,218,.65);
+ --qd-glass-shadow:0 7px 20px #0005,inset 0 1px 0 #fff8;
+ --qd-selected-bg:#e1f1e7;--qd-selected-line:#166047;
+ background: #332014!important;isolation:isolate;
+}
+body.theme-dark #kunCassetteDeck{
+ --qd-glass-bg:rgba(14,32,27,.82);--qd-glass-ink:#d8f6df;--qd-glass-border:rgba(214,237,211,.38);
+ --qd-glass-shadow:0 7px 20px #0007,inset 0 1px 0 #e7f2c833;
+ --qd-selected-bg:#15362b;--qd-selected-line:#a9debb;
+}
+#kunCassetteDeck .qd-scroll{
+ position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;padding:0;
+ background-color:#322014;
+ background-image:linear-gradient(180deg,#12090524 0%,transparent 35%,transparent 72%,#160d07aa 100%),url('../images/quran-cassette-reference.jpg');
+ background-size:100% 100%,1000% auto;background-position:center,100% 0;background-repeat:no-repeat;
+}
+#kunCassetteDeck .qd-photo-table{
+ width:100%!important;max-width:min(100%,calc((100vh - 34px)*.5625))!important;
+ max-width:min(100%,calc((100dvh - 34px)*.5625))!important;
+}
+#kunCassetteDeck .qd-header{
+ position:absolute;z-index:7;inset:0 0 auto;grid-template-columns:48px minmax(0,1fr) 68px;gap:6px;
+ min-height:0;padding:calc(7px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 12px max(12px,env(safe-area-inset-left,0px));
+ background:linear-gradient(to bottom,#110804b0 0%,#11080455 64%,transparent 100%)!important;border:0!important;
+ color:#fff6e2!important;pointer-events:none;
+}
+#kunCassetteDeck .qd-header>button{pointer-events:auto}
+#kunCassetteDeck .qd-header b,#kunCassetteDeck .qd-header small{
+ color:#fff6e2!important;-webkit-text-fill-color:currentColor!important;text-shadow:0 1px 5px #140b06,0 1px 2px #140b06;
+}
+#kunCassetteDeck .qd-header :is(.qd-back,.qd-rec-open),#kunCassetteDeck .qd-settings-open{
+ background:var(--qd-glass-bg)!important;color:var(--qd-glass-ink)!important;
+ border:1px solid var(--qd-glass-border)!important;box-shadow:var(--qd-glass-shadow)!important;
+ -webkit-backdrop-filter:blur(15px) saturate(1.35);backdrop-filter:blur(15px) saturate(1.35);
+ -webkit-text-fill-color:currentColor!important;
+}
+#kunCassetteDeck .qd-settings-open{
+ position:absolute;z-index:7;right:max(15px,calc(env(safe-area-inset-right,0px) + 10px));bottom:max(15px,calc(env(safe-area-inset-bottom,0px) + 10px));
+ width:54px;height:54px;min-width:54px;min-height:54px;display:grid;place-items:center;border-radius:26px;
+ padding:0;transition:transform .15s ease;
+}
+#kunCassetteDeck .qd-settings-open:active{transform:scale(.94)}
+#kunCassetteDeck .qd-settings-open svg{width:26px;height:26px;stroke:currentColor!important;color:inherit!important}
+#kunCassetteDeck .qd-photo-status{left:8%!important;right:8%!important;top:89.8%!important}
+/* Separate modal settings panel with scroll only inside the sheet. */
+#kunCassetteDeck .qd-settings-sheet[hidden]{display:none!important}
+#kunCassetteDeck .qd-settings-sheet{
+ position:absolute;z-index:9;inset:0;display:flex;align-items:flex-end;justify-content:center;
+}
+#kunCassetteDeck .qd-settings-dimmer{
+ position:absolute;inset:0;border:0!important;background:#08060391!important;
+ width:100%;height:100%;padding:0;margin:0;
+}
+#kunCassetteDeck .qd-settings-panel{
+ position:relative;display:flex;flex-direction:column;min-height:0;width:100%;max-width:530px;
+ max-height:calc(100% - max(24px,env(safe-area-inset-top,0px)));
+ border:1px solid var(--qd-line);border-bottom:0;border-radius:28px 28px 0 0;
+ background:var(--qd-page)!important;color:var(--qd-text)!important;
+ box-shadow:0 -15px 48px #0006;overflow:hidden;animation:qdSheetIn .23s ease-out;
+}
+@keyframes qdSheetIn{from{transform:translateY(100%);opacity:.5}to{transform:none;opacity:1}}
+#kunCassetteDeck .qd-settings-header{
+ position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;
+ flex:none;min-height:69px;padding:20px 15px 5px;background:var(--qd-page)!important;
+ border-bottom:1px solid var(--qd-line);
+}
+#kunCassetteDeck .qd-sheet-handle{
+ position:absolute;top:7px;left:50%;transform:translateX(-50%);width:38px;height:4px;
+ border-radius:8px;background:var(--qd-muted);opacity:.48!important;
+}
+#kunCassetteDeck .qd-settings-header b{font:650 17px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;color:var(--qd-text)!important;-webkit-text-fill-color:currentColor!important}
+#kunCassetteDeck .qd-settings-done{
+ flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;padding:0;
+ color:var(--qd-text)!important;background:var(--qd-chip)!important;border:1px solid var(--qd-line)!important;border-radius:22px;
+}
+#kunCassetteDeck .qd-settings-done svg{width:20px;height:20px;stroke:currentColor!important}
+#kunCassetteDeck .qd-settings-scroll{
+ min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+ padding:0 0 max(18px,env(safe-area-inset-bottom,0px));scrollbar-width:none;
+}
+#kunCassetteDeck .qd-settings-panel .qd-ambience{margin:12px auto 8px}
+#kunCassetteDeck .qd-settings-panel .qd-config{max-width:450px;margin-inline:auto;width:calc(100% - 26px)}
+/* Selected cassette, not "playing": label and tick survive reopening chooser. */
+#kunCassetteDeck .qd-rec-item .qd-rec-chosen{
+ display:none;color:var(--qd-accent)!important;-webkit-text-fill-color:currentColor!important;
+ font-size:11px;font-weight:700;line-height:1.2;margin-top:3px;
+}
+#kunCassetteDeck .qd-rec-item .qd-rec-sign{
+ display:none;flex:none;width:29px;height:29px;border-radius:50%;
+ background:var(--qd-selected-bg)!important;color:var(--qd-selected-line)!important;border:1px solid var(--qd-selected-line);
+ place-items:center;
+}
+#kunCassetteDeck .qd-rec-item .qd-rec-sign svg{width:17px;height:17px;stroke:currentColor!important}
+#kunCassetteDeck .qd-rec-item[aria-pressed=true]{
+ background:var(--qd-selected-bg)!important;border-radius:12px;box-shadow:inset 3px 0 0 var(--qd-selected-line);
+ padding-inline:8px;margin-block:3px;
+}
+#kunCassetteDeck .qd-rec-item[aria-pressed=true] .qd-rec-chosen{display:block}
+#kunCassetteDeck .qd-rec-item[aria-pressed=true] .qd-rec-sign{display:grid}
+#kunCassetteDeck .qd-rec-item[aria-pressed=true]>svg{display:none}
+@media (max-width:350px){#kunCassetteDeck .qd-header b{font-size:16px}#kunCassetteDeck .qd-header small{font-size:10px}#kunCassetteDeck .qd-settings-open{width:48px;height:48px;min-width:48px;min-height:48px;right:max(9px,env(safe-area-inset-right,0px))}}
+@media(prefers-reduced-motion:reduce){#kunCassetteDeck .qd-settings-panel{animation:none!important}}
+
+@media(max-height:680px){
+ #kunCassetteDeck .qd-scroll{padding-top:calc(35px + env(safe-area-inset-top,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
+ #kunCassetteDeck .qd-photo-table{max-width:min(100%,calc((100vh - 45px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))*.5625))!important;max-width:min(100%,calc((100dvh - 45px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))*.5625))!important}
+}
+/* Feather only the inert wood margin into the continuous photo backdrop;
+   none of the keys, tapes, label or display falls inside the transition. */
+#kunCassetteDeck .qd-photo-table{background:transparent!important}
+#kunCassetteDeck .qd-photo-base{
+ -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 5%,#000 95%,transparent 100%);
+ mask-image:linear-gradient(to bottom,transparent 0,#000 5%,#000 95%,transparent 100%);
+}
