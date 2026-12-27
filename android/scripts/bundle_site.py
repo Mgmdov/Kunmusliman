@@ -59,13 +59,13 @@ for f in story_files:
     code=code.replace('try{renderer=new THREE.WebGLRenderer', 'try{if(true)throw new Error("Android Canvas profile");renderer=new THREE.WebGLRenderer', 1)
     if f.parent.name!='nuh':
         assert 'N=20000,ART=19650' in code,f
-        code=code.replace('N=20000,ART=19650','N=12000,ART=11750',1)
-    code=re.sub(r'Math.min\(devicePixelRatio\|\|1,(1\.6|1\.4)\)', 'Math.min(devicePixelRatio||1,1.25)',code)
+        code=code.replace('N=20000,ART=19650','N=6000,ART=5750',1)
+    code=re.sub(r'Math.min\(devicePixelRatio\|\|1,(1\.6|1\.4)\)', 'Math.min(devicePixelRatio||1,1.0)',code)
     f.write_text(code)
 nuh_art=DEST/'stories/v127/nuh/art.mjs'
 code=nuh_art.read_text()
 assert 'POINTS=20000,ART_POINTS=19700' in code
-nuh_art.write_text(code.replace('POINTS=20000,ART_POINTS=19700','POINTS=12000,ART_POINTS=11750',1))
+nuh_art.write_text(code.replace('POINTS=20000,ART_POINTS=19700','POINTS=6000,ART_POINTS=5700',1))
 
 assert 'module-live-stories' in html and 'tab-item' in html and 'kunEntryGuest' in html
 assert re.search(r'kunmusliman-v130', (ROOT/'sw.js').read_text())
