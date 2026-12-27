@@ -5,7 +5,7 @@ test('approved silent gold launch uses local bounded video, skip and accessibili
  const html=read('index.html'),js=read('js/modules/ui-splash.js'),settings=read('js/modules/iphone-shell.js');
  a.match(html,/<video id="kunSplashVideo" muted playsinline/);a.match(html,/id="kunSplashSkip"/);
  a.ok(fs.statSync(path.join(root,'images/iphone/kun-splash.mp4')).size<3_000_000);
- a.match(js,/km_shell_splash/);a.match(js,/prefers-reduced-motion/);a.match(js,/setTimeout\(function\(\)\{stop\(id\)\},6300\)/);
+ a.match(js,/km_shell_splash/);a.match(js,/prefers-reduced-motion/);a.match(js,/video.onended=function\(\)\{if\(id===run\)staticFrame\(id,850\)\}/);a.match(js,/setTimeout\(function\(\)\{staticFrame\(id,1000\)\},16000\)/);a.doesNotMatch(js,/splash.addEventListener\('click'/);
  a.match(js,/pending\?\.catch/);a.match(settings,/Заставка при запуске/);
 });
 test('offline cache contains local splash and returns partial byte ranges',()=>{

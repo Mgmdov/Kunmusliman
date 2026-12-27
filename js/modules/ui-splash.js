@@ -18,15 +18,15 @@
    if(!video.getAttribute('src'))video.src='images/iphone/kun-splash.mp4';
    try{video.currentTime=0}catch(_){}
    video.onplaying=function(){if(id!==run||!active)return;clearTimeout(watchdog);splash.classList.add('kun-splash-playing')};
-   video.onended=function(){if(id===run)stop(id)};
+   video.onended=function(){if(id===run)staticFrame(id,850)};
    video.onerror=function(){staticFrame(id,650)};
-   video.onwaiting=function(){if(id===run&&active&&splash.classList.contains('kun-splash-playing')){clearTimeout(watchdog);watchdog=setTimeout(function(){staticFrame(id,650)},1200)}};
-   watchdog=setTimeout(function(){staticFrame(id,700)},1800);
-   timer=setTimeout(function(){stop(id)},6300);
+   video.onwaiting=function(){if(id===run&&active&&splash.classList.contains('kun-splash-playing')){clearTimeout(watchdog);watchdog=setTimeout(function(){staticFrame(id,1000)},3500)}};
+   watchdog=setTimeout(function(){staticFrame(id,1000)},5000);
+   timer=setTimeout(function(){staticFrame(id,1000)},16000);
    try{var pending=video.play();pending?.catch(function(){staticFrame(id,650)})}catch(_){staticFrame(id,650)}
  }
  skip.addEventListener('click',function(e){e.stopPropagation();stop(run)});
- splash.addEventListener('click',function(){stop(run)});
+ // Only the explicit Skip button (or Escape) dismisses playback, not incidental taps.
  document.addEventListener('keydown',function(e){if(active&&e.key==='Escape')stop(run)});
  document.addEventListener('visibilitychange',function(){
    if(document.hidden){hiddenAt=Date.now();if(active)stop(run);return}
