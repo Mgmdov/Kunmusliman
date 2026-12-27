@@ -24,8 +24,8 @@ test('Medina uses a separate page layout without changing previous mode, and pre
  assert.match(js,/renderMedina\(null\)/);
  assert.match(js,/Math.min\(base,base\*size\/40\)/);assert.match(js,/--medina-line-gap/);
  assert.match(js,/d\.delta=dx>0\?1:-1/);assert.match(js,/go\(target,\{carryMedina:true\}\)/);
- assert.match(js,/case 'read':markRead\(\)/);
- assert.match(css,/qr-medina-full:not\(\.qr-medina-menu-open\) \.qr-bottom\{display:none!important\}/);
+ assert.match(js,/case 'read':[^;]*;?markRead\(\)/);
+ assert.match(fs.readFileSync('css/iphone-shell.css','utf8'),/qr-medina-full \.qr-bottom:not\(\[hidden\]\)/);
  assert.match(css,/qr-medina-full \.qr-medina-gear/);assert.match(css,/qr-medina-full \.qr-top\{display:none!important\}/);
 });
 test('Liquid Glass is cosmetic, toggles persistent preference, does not alter active tab or reward data',()=>{

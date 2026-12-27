@@ -261,7 +261,7 @@
   document.addEventListener('kunmusliman:new-day', function () { shown = {}; setTimeout(tick, 800); });
 
   // ---------- Экран «Рамадан» ----------
-  function stateOf(r, key) { var l = r.log[key]; return l && l.state; }
+  function stateOf(r, key) { var l = r.log?.[key]; return l && l.state; }
   window.renderRamadanCalendar = function () {
     var box = $('ramadanCalendar'); if (!box) return;
     var inf = info(), r = R(); if (!inf || !r) { box.innerHTML = ''; return; }
@@ -276,7 +276,7 @@
     var chk = $('ramPromptsChk'); if (chk) chk.onchange = function () { try { localStorage.setItem('kun_ramadan_prompts', chk.checked ? 'on' : 'off'); } catch (e) {} };
     var tb = $('ramTodayBox');
     if (tb) {
-      var tk = dkey(inf.today), l = r.log[tk] || {};
+      var tk = dkey(inf.today), l = r.log?.[tk] || {};
       tb.innerHTML = 'Сегодня: утро — <b>' + (l.m === 'yes' ? 'буду держать' : l.m === 'no' ? 'нет' : '—') + '</b> · вечер — <b>' + (l.e === 'yes' ? 'держал(а)' : l.e === 'no' ? 'не держал(а)' : '—') + '</b>' +
         '<div class="ram-today-btns"><button id="ramAskM">Утренний вопрос</button><button id="ramAskE">Вечерний вопрос</button></div>';
       $('ramAskM').onclick = function () { askMorning(inf, r, tk); };
@@ -285,8 +285,8 @@
     var html = '';
     for (var i = 1; i <= inf.len; i++) {
       var dt = addDays(inf.start, i - 1), key = dkey(dt), st = stateOf(r, key), fut = dt > inf.today, isT = key === dkey(inf.today);
-      var cls = 'ramadan-day' + (r.days[i] ? ' fasted' : '') + (st === 'broken' ? ' broken' : '') + (st === 'skipped' ? ' skipped' : '') + (isT && inf.inRamadan ? ' today' : '') + (fut ? ' future' : '');
-      var mark = r.days[i] ? '✓' : st === 'broken' ? '✕' : st === 'skipped' ? '–' : '';
+      var cls = 'ramadan-day' + (r.days?.[i] ? ' fasted' : '') + (st === 'broken' ? ' broken' : '') + (st === 'skipped' ? ' skipped' : '') + (isT && inf.inRamadan ? ' today' : '') + (fut ? ' future' : '');
+      var mark = r.days?.[i] ? '✓' : st === 'broken' ? '✕' : st === 'skipped' ? '–' : '';
       html += '<div class="' + cls + '" data-day="' + i + '" data-key="' + key + '"><b>' + i + '</b><i>' + dt.getDate() + '.' + pad(dt.getMonth() + 1) + '</i><em>' + mark + '</em></div>';
     }
     box.innerHTML = html;

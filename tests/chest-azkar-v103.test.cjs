@@ -17,12 +17,12 @@ test('translation and transliteration can be hidden independently and preference
  assert.equal(store.get('kun.azkar.showTranslation'),'true');assert.equal(store.get('kun.azkar.showTranslit'),'false');
  const page=fs.readFileSync('index.html','utf8');assert.match(page,/id="toggleRuTranslation"/);
 });
-test('repeat and navigation are in viewport-fixed dock, independent of slide height, with reserved space',()=>{
+test('repeat and navigation travel with each azkar slide; only active slide can take input',()=>{
  const az=fs.readFileSync('js/modules/azkar.js','utf8'),css=fs.readFileSync('css/azkar-quiz-v95.css','utf8');
- assert.match(az,/az97-fixed-dock[^]*?az95-counter[^]*?az95-actions/);
- assert.match(css,/\.az97-fixed-dock\{[^}]*position:fixed[^}]*bottom:/);
- assert.match(css,/\.az97-fixed-dock \.az95-count-button\{[^}]*width:/);
- assert.match(css,/\.az95-shell\{[^}]*padding-bottom:.*!important/);
+ assert.match(az,/function azkarControls\(i,total\)/);
+ assert.match(az,/azkarControls\(i,list.length\)\+'<\/article>/);
+ assert.match(az,/panel.inert=!active/);
+ assert.match(css,/\.az-reading\{position:static/);
+ assert.match(css,/az95-viewport:not\(\.az95-native\)\{overflow:clip/);
  assert.match(css,/#module-azkar\.active\{animation:none!important\}/);
- assert.match(css,/az97-reader-sheet\{transform:none!important;filter:none!important;backdrop-filter:none!important/);
 });

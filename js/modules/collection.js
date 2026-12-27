@@ -69,7 +69,7 @@ function renderCollectionInner() {
     cards = cards.slice(0, LIMIT);
     grid.innerHTML = cards.map(card => {
       const owned = unlocked.has(card.id), rarity = rarityNames[card.rarity] || 'Карточка';
-      if (!owned) return `<button type="button" class="chest-card-mini chest-card-hidden collection-chest-card-locked" aria-label="Закрытая карточка" onclick="window.showChestCardLocked()"><span class="collection-locked-symbol">✦</span><span class="chest-card-bottom"><span class="chest-card-card-name">???</span><span class="chest-card-card-title">${escapeCardText(rarity)}</span></span></button>`;
+      if (!owned) return `<button type="button" class="chest-card-mini chest-card-hidden collection-chest-card-locked" aria-label="Закрытая карточка, ${escapeCardText(rarity)}" onclick="window.showChestCardLocked()"><span class="collection-locked-symbol">✦</span><span class="chest-card-bottom"><span class="chest-card-card-name">Закрыта</span><span class="chest-card-card-title">${escapeCardText(rarity)}</span></span></button>`;
       const visual = { ...card, arabic: typeof window.collectionCardArabic === 'function' ? window.collectionCardArabic(card) : (card.arabic || card.arabicTitle || card.emoji || '۞'), title: card.title || card.titleMeaning || rarity };
       if (typeof window.renderChestCardSmall === 'function') return window.renderChestCardSmall(visual, true, {carousel:true});
       return `<button type="button" class="collection-flip-card rarity-${escapeCardText(card.rarity||'common')}" onclick="window.showChestCardDetail('${escapeCardText(card.id)}')"><strong>${escapeCardText(card.name||'Карточка')}</strong><small>${escapeCardText(card.title||'')}</small></button>`;
@@ -114,10 +114,10 @@ document.getElementById('collectionGrid')?.addEventListener('click', e => {
     e.preventDefault();window.showChestCardDetail?.(id,{source,collectionCarousel:true});
 });
 document.getElementById('premiumCollectionSort')?.addEventListener('change', renderCollection);
-window.kunCollectionLayout = 'gallery';
+window.kunCollectionLayout = 'coverflow';
 document.getElementById('collectionLayout')?.addEventListener('click', e => {
     const b=e.target.closest('button'); if (!b) return;
-    window.kunCollectionLayout = b.id==='collectionLayoutAlbum'?'album':'gallery';
+    window.kunCollectionLayout = b.id==='collectionLayoutAlbum'?'album':b.id==='collectionLayoutCoverflow'?'coverflow':'gallery';
     document.querySelectorAll('#collectionLayout button').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));
     window._collectionLimit=48; renderCollection();
 });

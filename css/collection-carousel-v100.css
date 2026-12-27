@@ -88,3 +88,23 @@
 .kc100-view-btn:focus-visible,.kc100-view-stage:focus-visible{outline:2px solid #f3d899;outline-offset:3px}
 @media(max-width:350px){.kc100-view-stage{--kc100-w:min(79vw,282px)}.kc100-controls{gap:7px}}
 @media(prefers-reduced-motion:reduce){.kc100-piece,.kc100-slide,.kc100-slide .chest-card-mini{transition:none!important;animation:none!important}}
+
+/* DNA-style Cover Flow variant: neutral static surfaces, bounded Swiper virtual slides. */
+.kc100-dots{display:none}
+#module-collection #collectionGrid.kc100-coverflow .kc100-gallery{padding:24px 0 18px!important;margin:0 -10px!important;}
+#module-collection #collectionGrid.kc100-coverflow .kc100-swiper{max-width:510px;perspective:850px}
+#module-collection #collectionGrid.kc100-coverflow .kc100-slide{opacity:.83;transition-property:transform,opacity;will-change:transform}
+#module-collection #collectionGrid.kc100-coverflow .kc100-slide.swiper-slide-active{opacity:1}
+#module-collection #collectionGrid.kc100-coverflow .kc100-slide>.chest-card-mini{border-radius:14px!important;padding:7px 4px!important;box-shadow:0 6px 15px #0003!important}
+#module-collection #collectionGrid.kc100-coverflow .kc100-slide .chest-card-topline{top:7px;gap:2px}
+#module-collection #collectionGrid.kc100-coverflow .kc100-slide .chest-card-rarity-badge,#module-collection #collectionGrid.kc100-coverflow .kc100-slide .chest-card-series{font-size:clamp(7px,2vw,10px)!important;letter-spacing:0}
+#module-collection #collectionGrid.kc100-coverflow .kc100-slide .chest-card-card-name{font-size:clamp(10px,2.7vw,15px)!important}
+#module-collection #collectionGrid.kc100-coverflow .kc100-slide .chest-card-card-title{font-size:clamp(8px,2.15vw,11px)!important}
+#module-collection #collectionGrid.kc100-coverflow .kc100-slide .chest-card-bottom{min-height:32px;padding:4px 3px}
+#module-collection #collectionGrid.kc100-coverflow .kc100-dots{display:flex;justify-content:center;align-items:center;gap:7px;height:17px;margin:0 0 5px}
+#module-collection #collectionGrid.kc100-coverflow .kc100-dots i{width:7px;height:7px;border-radius:20px;background:var(--kc100-muted);opacity:.38;transition:width .18s,opacity .18s}
+#module-collection #collectionGrid.kc100-coverflow .kc100-dots i.current{width:21px;opacity:1;background:var(--kc100-text)}
+#module-collection #collectionGrid.kc100-coverflow .kc100-caption h3{font-size:clamp(18px,5vw,25px)!important}
+#collectionLayout button{width:34px!important}
+@media(min-width:420px){#collectionLayout button{width:39px!important}}
+@media(prefers-reduced-motion:reduce){.kc100-dots i{transition:none!important}}

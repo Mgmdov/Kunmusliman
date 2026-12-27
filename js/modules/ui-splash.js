@@ -1,53 +1,38 @@
-(function() {
-    var splash = document.getElementById('splashScreen');
-    var progressBar = document.getElementById('splashProgressFill');
-    var loadingText = document.getElementById('splashLoadingText');
-    
-    // Частицы вокруг луны
-    var emojis = ['✨', '💫', '⭐', '🌟', '🕌', '📖', '📿'];
-    
-    setInterval(function() {
-        var particle = document.createElement('span');
-        particle.className = 'splash-particle';
-        particle.textContent = emojis[Math.floor(Math.random() * emojis.length)];
-        particle.style.left = Math.random() * 80 + 10 + '%';
-        particle.style.top = '50%';
-        particle.style.fontSize = (1 + Math.random()) + 'rem';
-        particle.style.animationDuration = (1.5 + Math.random() * 2) + 's';
-        splash.appendChild(particle);
-        
-        setTimeout(function() {
-            particle.remove();
-        }, 2000);
-    }, 300);
-    
-    // Прогресс-бар
-    var progress = 0;
-    var progressInterval = setInterval(function() {
-        progress += Math.random() * 15;
-        if (progress >= 90) {
-            progress = 90;
-            clearInterval(progressInterval);
-        }
-        
-        progressBar.style.width = progress + '%';
-        
-        if (progress < 30) loadingText.textContent = 'Загрузка Корана...';
-        else if (progress < 60) loadingText.textContent = 'Загрузка азкаров...';
-        else if (progress < 80) loadingText.textContent = 'Загрузка достижений...';
-        else loadingText.textContent = 'Почти готово...';
-        
-    }, 200);
-    
-    // Скрываем экран загрузки через 2.5 секунды
-    setTimeout(function() {
-        progressBar.style.width = '100%';
-        loadingText.textContent = 'Готово! БисмиЛлях!';
-        
-        setTimeout(function() {
-            splash.classList.add('hidden');
-        }, 400);
-        
-    }, 2500);
-    
+/* Gold particle launch: no audio, no account writes; bounded wait or immediate skip. */
+(function(){
+ 'use strict';
+ var splash=document.getElementById('splashScreen'),video=document.getElementById('kunSplashVideo'),skip=document.getElementById('kunSplashSkip');
+ if(!splash||!video||!skip){splash?.classList.add('hidden');return}
+ var reduced=window.matchMedia('(prefers-reduced-motion: reduce)'),run=0,timer=0,watchdog=0,active=false,hiddenAt=0;
+ function enabled(){try{return localStorage.getItem('km_shell_splash')!=='off'}catch(_){return true}}
+ function stop(id){if(id!==run)return;active=false;clearTimeout(timer);clearTimeout(watchdog);video.pause();splash.classList.add('hidden');splash.setAttribute('aria-hidden','true');}
+ function staticFrame(id,ms){if(id!==run||!active)return;clearTimeout(timer);clearTimeout(watchdog);video.pause();splash.classList.remove('kun-splash-playing');splash.classList.add('kun-splash-static');timer=setTimeout(function(){stop(id)},ms)}
+ function start(){
+   var id=++run;clearTimeout(timer);clearTimeout(watchdog);video.pause();
+   if(!enabled()){stop(id);return}
+   active=true;splash.classList.remove('hidden','kun-splash-static','kun-splash-playing');splash.removeAttribute('aria-hidden');
+   if(reduced.matches){staticFrame(id,800);return}
+   video.muted=true;video.defaultMuted=true;video.playsInline=true;
+   // Attach on demand; data saver and the disabled preference never fetch the film.
+   if(navigator.connection?.saveData){staticFrame(id,800);return}
+   if(!video.getAttribute('src'))video.src='images/iphone/kun-splash.mp4';
+   try{video.currentTime=0}catch(_){}
+   video.onplaying=function(){if(id!==run||!active)return;clearTimeout(watchdog);splash.classList.add('kun-splash-playing')};
+   video.onended=function(){if(id===run)stop(id)};
+   video.onerror=function(){staticFrame(id,650)};
+   video.onwaiting=function(){if(id===run&&active&&splash.classList.contains('kun-splash-playing')){clearTimeout(watchdog);watchdog=setTimeout(function(){staticFrame(id,650)},1200)}};
+   watchdog=setTimeout(function(){staticFrame(id,700)},1800);
+   timer=setTimeout(function(){stop(id)},6300);
+   try{var pending=video.play();pending?.catch(function(){staticFrame(id,650)})}catch(_){staticFrame(id,650)}
+ }
+ skip.addEventListener('click',function(e){e.stopPropagation();stop(run)});
+ splash.addEventListener('click',function(){stop(run)});
+ document.addEventListener('keydown',function(e){if(active&&e.key==='Escape')stop(run)});
+ document.addEventListener('visibilitychange',function(){
+   if(document.hidden){hiddenAt=Date.now();if(active)stop(run);return}
+   // A genuine return to the home screen may replay the intro. Never interrupt a reader, account flow, or audio.
+   if(hiddenAt&&Date.now()-hiddenAt>=15000&&enabled()&&document.getElementById('homeScreen')&&!document.getElementById('homeScreen').classList.contains('hidden')&&window.__kunEntryReady===true&&!document.querySelector('dialog[open],#qrOverlay,#kunCassetteDeck:not([hidden])')&&![...document.querySelectorAll('audio')].some(a=>!a.paused))start();
+   hiddenAt=0;
+ });
+ start();
 })();

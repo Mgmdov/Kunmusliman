@@ -81,7 +81,7 @@
     }
     if (c.coll) {
       var own = ownedCards(), pick = selectedCards(own,c);
-      collectionHtml = '<div class="widget v47-w v47-coll"><div class="v47-coll-h" onclick="openModule(\'collection\')"><small>МОЯ КОЛЛЕКЦИЯ</small><span>' + own.length + ' карт ›</span></div><div class="v47-coll-row">' +
+      collectionHtml = '<div class="widget v47-w v47-coll"><div class="v47-coll-h" onclick="openModule(\'collection\')"><small>МОЯ КОЛЛЕКЦИЯ</small><span>' + own.length + ' ' + ({one:'карта',few:'карты',many:'карт'}[new Intl.PluralRules('ru').select(own.length)]||'карт') + ' ›</span></div><div class="v47-coll-row">' +
         (pick.length ? pick.map(function(card){return '<button type="button" class="v47-cabinet-open" data-widget-card="'+esc(card.id)+'" aria-label="Рассмотреть: '+esc(card.name || 'Карточка')+'">'+cardMini(card)+'</button>';}).join('') : '<p class="v47-empty">' + (own.length ? 'Выберите карточки для витрины' : 'Откройте первую карточку в сундуке') + '</p>') +
         '</div><button type="button" class="v47-pick" onclick="openCardWidgetPicker()">Выбрать карточки</button></div>';
     }
