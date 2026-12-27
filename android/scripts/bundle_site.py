@@ -46,6 +46,27 @@ local_fonts='<style>@font-face{font-family:Amiri;src:url(./fonts/amiri.ttf) form
 html=html.replace('</head>',local_fonts+'</head>',1)
 (DEST/'index.html').write_text(html)
 
+# Android WebView software/GPU drivers can run out of memory while starting
+# the desktop 20,000-glyph WebGL shader. Use the existing Canvas renderer
+# with the same authored scenes and persistent particle IDs at mobile density.
+# This is an APK-only adaptation; the live website is untouched.
+story_files=[DEST/'stories'/v/name/'story.mjs' for v,name in (
+ ('v125','ibrahim'),('v125','yunus'),('v127','cave'),('v127','musa-khidr'),
+ ('v127','nuh'),('v127','sulayman'),('v127','yusuf'))]
+for f in story_files:
+    code=f.read_text()
+    assert code.count('try{renderer=new THREE.WebGLRenderer')==1, f
+    code=code.replace('try{renderer=new THREE.WebGLRenderer', 'try{if(true)throw new Error("Android Canvas profile");renderer=new THREE.WebGLRenderer', 1)
+    if f.parent.name!='nuh':
+        assert 'N=20000,ART=19650' in code,f
+        code=code.replace('N=20000,ART=19650','N=12000,ART=11750',1)
+    code=re.sub(r'Math.min\(devicePixelRatio\|\|1,(1\.6|1\.4)\)', 'Math.min(devicePixelRatio||1,1.25)',code)
+    f.write_text(code)
+nuh_art=DEST/'stories/v127/nuh/art.mjs'
+code=nuh_art.read_text()
+assert 'POINTS=20000,ART_POINTS=19700' in code
+nuh_art.write_text(code.replace('POINTS=20000,ART_POINTS=19700','POINTS=12000,ART_POINTS=11750',1))
+
 assert 'module-live-stories' in html and 'tab-item' in html and 'kunEntryGuest' in html
 assert re.search(r'kunmusliman-v128', (ROOT/'sw.js').read_text())
 manifest={(f.relative_to(DEST).as_posix().removesuffix('.bin') if f.name.endswith('.gz.bin') else f.relative_to(DEST).as_posix()):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(DEST.rglob('*')) if f.is_file()}

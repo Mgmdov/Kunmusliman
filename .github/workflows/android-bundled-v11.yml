@@ -195,8 +195,8 @@ jobs:
             await until("document.getElementById('module-live-stories')?.getBoundingClientRect().height>0 && document.querySelectorAll('[data-live-story]').length===10");
             await sleep(1500);capture('12-stories-offline');
             await ev("document.getElementById('kunIbrahimStoryCard').click();true");
-            console.log('Story clicked; waiting for iframe renderer');
-            await until("(()=>{const f=document.querySelector('.kun-live-story-dialog iframe');return !!f?.contentWindow?.KunIbrahimStoryTimeline && !!f.contentDocument?.querySelector('#canvas') && f.contentWindow.storyMotion?.length===4})()",90);
+            console.log('Story clicked; waiting for Android Canvas renderer');
+            await until("(()=>{const f=document.querySelector('.kun-live-story-dialog iframe');return !!f?.contentWindow?.KunIbrahimStoryTimeline && !!f.contentDocument?.querySelector('#canvas') && f.contentWindow.storyMotion?.length===4 && f.contentWindow.storyInfo?.backend==='canvas'})()",90);
             await sleep(1700);capture('13-story-renderer-offline');
             console.log('Story renderer initialized; verifying close responsiveness');
             await ev("document.querySelector('.kun-live-story-close').click();true");
