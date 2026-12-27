@@ -87,3 +87,27 @@ export function showNurView({dialog,db,claim,alive,onUnpack,onEngrave,validateNa
  if(claim.unpacked)render();else pack();
  return cleanup;
 }
+
+// Inline view follows P24: one model-viewer directly in the collection, no
+// competing CSS rotation or separate preview button. The single rigid GLB
+// contains the genuine owner's two protected faces and the serial baked in.
+export function mountNurInline({host,db,claim,alive}){
+ if(!isNrClaim(claim)||!claim.unpacked||!alive()||!host?.isConnected)return ()=>{};
+ let dead=false,model=null,url=null,timer=null,mode='loading',manifest=null;const ctrl=new AbortController();const active=()=>!dead&&host.isConnected&&alive();
+ const stage=make('div','kp-inline-stage swiper-no-swiping kl-nr-inline-stage'),status=make('p','kp-inline-status','Готовим твою 3D-карточку…');stage.setAttribute('aria-label','Свет веры · '+nrSerial(claim.serial)+' · вращение');status.setAttribute('role','status');stage.append(status);host.replaceChildren(stage);
+ const disposeModel=()=>{clearTimeout(timer);if(model){model.removeAttribute('src');model.remove();model=null}if(url){URL.revokeObjectURL(url);url=null}};
+ const stop=()=>{if(dead)return;dead=true;ctrl.abort();disposeModel();stage.remove()};
+ const readManifest=()=>manifest??=loadManifest(db,active);
+ const imageFrom=async blob=>{const u=URL.createObjectURL(blob);try{return await loadImage(u)}finally{URL.revokeObjectURL(u)}};
+ const crop=(source,side)=>{const painted=make('canvas');drawNrFace(painted,side,claim.serial,source);const c=make('canvas');sizeCanvas(c,768,1216);const ctx=c.getContext('2d');ctx.fillStyle='#c89174';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(painted,side==='front'?86:87,35,879,1391,0,0,c.width,c.height);return c};
+ const jpeg=c=>new Promise((resolve,reject)=>c.toBlob(async b=>{try{if(!b)throw Error('texture');resolve(new Uint8Array(await b.arrayBuffer()))}catch(e){reject(e)}},'image/jpeg',.95));
+ function cssFallback(front,back){if(!active()||mode==='css')return;disposeModel();mode='css';stage.classList.remove('kp-inline-ready');stage.classList.add('kl-nr-inline-css');const shell=make('div','kl-nr-inline-fallback kl-stage kl-nur-css'),slab=make('div','kl-slab');front.className='kl-front';back.className='kl-back';slab.append(front,back);for(const n of ['left','right','top','bottom']){const edge=make('div','kl-'+n+(['left','right'].includes(n)?' kl-edge':''));if(['left','right'].includes(n))edge.textContent=(claim.engraving||'KUNMUSLIMAN')+' · '+nrSerial(claim.serial);slab.append(edge)}shell.append(slab);stage.prepend(shell);const rotate=rotateWithDrag(slab,(x,y)=>{slab.style.transform='rotateX('+x+'deg) rotateY('+y+'deg)'});rotate(0,0);status.textContent='Вращай карточку пальцем';}
+ (async()=>{let front,back;try{
+  const [f,b]=await Promise.all([asset(db,'front',active,readManifest).then(imageFrom),asset(db,'back',active,readManifest).then(imageFrom)]);if(!active())return;front=crop(f,'front');back=crop(b,'back');
+  let gl;try{gl=d.createElement('canvas').getContext('webgl2');gl?.getExtension('WEBGL_lose_context')?.loseContext()}catch(_){}if(!gl){cssFallback(front,back);return}
+  const edge=make('canvas');edgePrint(edge,claim.serial,claim.engraving||'KUNMUSLIMAN');const [frontBytes,backBytes,edgeBytes,mesh]=await Promise.all([jpeg(front),jpeg(back),jpeg(edge),import('./nr-inline-rigid-model-v113.mjs?rev=113'),import('../vendor/chest-model-viewer-v98/model-viewer.min.js')]);if(!active())return;await customElements.whenDefined('model-viewer');if(!active())return;
+  const blob=mesh.buildNrRigidModel({front:frontBytes,back:backBytes,edge:edgeBytes});url=URL.createObjectURL(blob);const m=make('model-viewer','kp-inline-model kl-nr-inline-model');model=m;mode='model-loading';for(const [k,v] of [['camera-controls',''],['disable-pan',''],['interaction-prompt','none'],['environment-image','neutral'],['exposure','1.1'],['loading','eager'],['camera-orbit','0deg 90deg auto'],['alt','Свет веры — '+nrSerial(claim.serial)]])m.setAttribute(k,v);stage.prepend(m);
+  m.addEventListener('load',()=>{if(!active()||model!==m||mode!=='model-loading')return;clearTimeout(timer);mode='model';stage.classList.add('kp-inline-ready');status.textContent='Вращай и приближай пальцами';},{once:true,signal:ctrl.signal});m.addEventListener('error',()=>{if(active()&&model===m)cssFallback(front,back)},{once:true,signal:ctrl.signal});m.src=url;timer=setTimeout(()=>{if(active()&&model===m&&mode==='model-loading')cssFallback(front,back)},20000);
+ }catch(_){if(!active())return;if(front&&back)cssFallback(front,back);else status.textContent='Карточка сохранена. Не удалось загрузить вид.'}})();
+ stage.addEventListener('click',e=>e.stopPropagation(),{signal:ctrl.signal});return stop;
+}
