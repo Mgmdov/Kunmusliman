@@ -375,9 +375,11 @@ body.theme-dark #kunCassetteDeck{
  max-height:calc(100% - max(24px,env(safe-area-inset-top,0px)));
  border:1px solid var(--qd-line);border-bottom:0;border-radius:28px 28px 0 0;
  background:var(--qd-page)!important;color:var(--qd-text)!important;
- box-shadow:0 -15px 48px #0006;overflow:hidden;animation:qdSheetIn .23s ease-out;
+ box-shadow:0 -15px 48px #0006;overflow:hidden;animation:qdSheetIn .34s cubic-bezier(.2,.8,.2,1);
 }
-@keyframes qdSheetIn{from{transform:translateY(100%);opacity:.5}to{transform:none;opacity:1}}
+@keyframes qdSheetIn{from{transform:translate3d(0,100%,0)}to{transform:none}}
+@keyframes qdDimIn{from{opacity:0}to{opacity:1}}
+#kunCassetteDeck .qd-settings-dimmer{animation:qdDimIn .34s cubic-bezier(.2,.8,.2,1)}
 #kunCassetteDeck .qd-settings-header{
  position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;
  flex:none;min-height:69px;padding:20px 15px 5px;background:var(--qd-page)!important;
@@ -437,13 +439,20 @@ body.theme-dark #kunCassetteDeck{
 #kunCassetteDeck .qd-settings-header{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 #kunCassetteDeck .qd-settings-header button{cursor:pointer;touch-action:manipulation}
 #kunCassetteDeck .qd-settings-scroll{touch-action:pan-y}
-#kunCassetteDeck .qd-sheet-gestured .qd-settings-panel{animation:none!important}
+#kunCassetteDeck .qd-sheet-gestured :is(.qd-settings-panel,.qd-settings-dimmer){animation:none!important}
 #kunCassetteDeck .qd-sheet-dragging .qd-settings-header{cursor:grabbing}
 #kunCassetteDeck :is(.qd-sheet-dragging,.qd-sheet-settling) .qd-settings-panel{
  transform:translate3d(0,var(--qd-sheet-offset,0px),0);will-change:transform;
 }
 #kunCassetteDeck :is(.qd-sheet-dragging,.qd-sheet-settling) .qd-settings-dimmer{opacity:var(--qd-sheet-dim,1)}
 #kunCassetteDeck .qd-sheet-dragging :is(.qd-settings-panel,.qd-settings-dimmer){transition:none!important}
-#kunCassetteDeck .qd-sheet-settling .qd-settings-panel{transition:transform .26s cubic-bezier(.16,.84,.30,1.05)}
-#kunCassetteDeck .qd-sheet-settling .qd-settings-dimmer{transition:opacity .22s ease-out}
-@media(prefers-reduced-motion:reduce){#kunCassetteDeck .qd-sheet-settling :is(.qd-settings-panel,.qd-settings-dimmer){transition:none!important}}
+#kunCassetteDeck .qd-sheet-settling .qd-settings-panel{transition:transform var(--qd-sheet-duration,320ms) cubic-bezier(.2,.78,.2,1)}
+#kunCassetteDeck .qd-sheet-settling .qd-settings-dimmer{transition:opacity var(--qd-sheet-duration,320ms) cubic-bezier(.2,.78,.2,1)}
+@media(prefers-reduced-motion:reduce){#kunCassetteDeck .qd-settings-dimmer{animation:none!important}#kunCassetteDeck .qd-sheet-settling :is(.qd-settings-panel,.qd-settings-dimmer){transition:none!important}}
+
+
+/* v123: two individually labelled cassette mixer controls. */
+#kunCassetteDeck .qd-quran-level{margin:8px 0 2px;display:grid;grid-template-columns:1fr auto;gap:8px;font-size:13px;color:var(--qd-text)}
+#kunCassetteDeck .qd-quran-level input{grid-column:1/-1;width:100%;accent-color:#c49c50;min-height:30px}
+#kunCassetteDeck .qd-quran-volume-status{margin:0 0 8px;font-size:12px;color:var(--qd-muted,var(--qd-text))}
+#kunCassetteDeck .qd-quran-volume-status:empty{display:none}

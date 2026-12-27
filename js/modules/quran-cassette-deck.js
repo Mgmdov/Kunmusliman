@@ -1,5 +1,5 @@
 /* Private iPhone review: an original cassette interface around the shared Quran
- * Audio engine. Selection and insertion are silent; only explicit Play starts
+ * Audio engine. Selection and insertion have mechanical clicks; only explicit Play starts
  * recitation. No synthetic recitation, extra player, or progress awards. */
 (function(){
 'use strict';
@@ -48,34 +48,57 @@ function resetSheetMotion(){
  var old=sheetDrag;sheetDrag=null;
  var sheet=q('.qd-settings-sheet'),header=q('.qd-settings-header');
  if(header&&old&&header.hasPointerCapture?.(old.id))try{header.releasePointerCapture(old.id)}catch(_){}
- if(sheet){sheet.classList.remove('qd-sheet-dragging','qd-sheet-settling','qd-sheet-gestured');sheet.style.removeProperty('--qd-sheet-offset');sheet.style.removeProperty('--qd-sheet-dim');}
+ if(sheet){sheet.classList.remove('qd-sheet-dragging','qd-sheet-settling','qd-sheet-gestured');sheet.style.removeProperty('--qd-sheet-offset');sheet.style.removeProperty('--qd-sheet-dim');sheet.style.removeProperty('--qd-sheet-duration');}
+}
+function paintSheetMotion(sheet,height,offset){
+ offset=Math.min(height+18,Math.max(0,offset));
+ sheet.style.setProperty('--qd-sheet-offset',offset+'px');
+ sheet.style.setProperty('--qd-sheet-dim',String(Math.max(0,1-offset/Math.max(1,height))));
+}
+function currentSheetOffset(sheet,panel){
+ return Math.max(0,panel.getBoundingClientRect().bottom-sheet.getBoundingClientRect().bottom);
+}
+function settleSheetMotion(sheet,panel,dismiss,offset,velocity){
+ var height=panel.getBoundingClientRect().height||1;
+ var duration=dismiss?Math.max(190,Math.min(340,Math.round((height+18-offset)/Math.max(1.25,velocity||0)))):320;
+ var complete=function(){
+  sheetMotionTimer=null;
+  if(!root||sheet.hidden||!sheet.isConnected)return;
+  if(dismiss){setSurface('main');q('.qd-settings-open').focus({preventScroll:true});}
+  else{sheet.classList.remove('qd-sheet-settling','qd-sheet-dragging');sheet.style.removeProperty('--qd-sheet-offset');sheet.style.removeProperty('--qd-sheet-dim');sheet.style.removeProperty('--qd-sheet-duration');}
+ };
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){complete();return;}
+ // Flush the actual finger position before animating, even for an immediate tap.
+ sheet.classList.add('qd-sheet-gestured','qd-sheet-dragging');
+ paintSheetMotion(sheet,height,offset);void panel.offsetHeight;
+ sheet.style.setProperty('--qd-sheet-duration',duration+'ms');
+ sheet.classList.remove('qd-sheet-dragging');sheet.classList.add('qd-sheet-settling');
+ paintSheetMotion(sheet,height,dismiss?height+18:0);
+ sheetMotionTimer=setTimeout(complete,duration+24);
+}
+function closeSettingsSheet(){
+ var sheet=q('.qd-settings-sheet'),panel=q('.qd-settings-panel');
+ if(!sheet||sheet.hidden||sheetMotionTimer)return;
+ var offset=currentSheetOffset(sheet,panel);
+ // Cancel capture without allowing a lost-capture rebound to override dismissal.
+ var old=sheetDrag,header=q('.qd-settings-header');sheetDrag=null;
+ if(old&&header.hasPointerCapture?.(old.id))try{header.releasePointerCapture(old.id)}catch(_){}
+ settleSheetMotion(sheet,panel,true,offset,0);
 }
 function bindSheetDrag(){
  var header=q('.qd-settings-header'),sheet=q('.qd-settings-sheet'),panel=q('.qd-settings-panel');
- function paint(offset){
-  sheet.style.setProperty('--qd-sheet-offset',offset+'px');
-  sheet.style.setProperty('--qd-sheet-dim',String(Math.max(0,1-offset/Math.max(1,sheetDrag.height))));
- }
  function finish(e,cancelled){
   if(!sheetDrag||e.pointerId!==sheetDrag.id)return;
-  var drag=sheetDrag,dy=Math.max(0,e.clientY-drag.y),recent=e.timeStamp-drag.lastTime<120;
-  var dismiss=!cancelled&&drag.active&&(dy>=Math.min(132,Math.max(80,drag.height*.25))||(dy>=55&&recent&&drag.velocity>.65));
+  var drag=sheetDrag,dy=Math.max(0,drag.offset),recent=e.timeStamp-drag.lastTime<115;
+  var dismiss=!cancelled&&drag.active&&(dy>=Math.min(138,Math.max(88,drag.height*.26))||(dy>=48&&recent&&drag.velocity>.65));
   sheetDrag=null;
   if(header.hasPointerCapture?.(drag.id))try{header.releasePointerCapture(drag.id)}catch(_){}
   if(!drag.active)return;
-  sheet.classList.remove('qd-sheet-dragging');sheet.classList.add('qd-sheet-settling');
-  sheet.style.setProperty('--qd-sheet-offset',dismiss?drag.height+18+'px':'0px');
-  sheet.style.setProperty('--qd-sheet-dim',dismiss?'0':'1');
-  sheetMotionTimer=setTimeout(function(){
-   sheetMotionTimer=null;
-   if(!root||sheet.hidden||!sheet.isConnected)return;
-   if(dismiss){setSurface('main');q('.qd-settings-open').focus({preventScroll:true});}
-   else{sheet.classList.remove('qd-sheet-settling');sheet.style.removeProperty('--qd-sheet-offset');sheet.style.removeProperty('--qd-sheet-dim');}
-  },matchMedia('(prefers-reduced-motion: reduce)').matches?0:280);
+  settleSheetMotion(sheet,panel,dismiss,dy,recent?drag.velocity:0);
  }
  header.addEventListener('pointerdown',function(e){
   if(sheet.hidden||sheetDrag||sheetMotionTimer||!e.isPrimary||e.button!==0||e.target.closest('button,input,select,a,textarea'))return;
-  sheetDrag={id:e.pointerId,x:e.clientX,y:e.clientY,lastY:e.clientY,lastTime:e.timeStamp,velocity:0,height:panel.getBoundingClientRect().height,active:false};
+  sheetDrag={id:e.pointerId,x:e.clientX,y:e.clientY,lastY:e.clientY,lastTime:e.timeStamp,velocity:0,height:panel.getBoundingClientRect().height,active:false,base:0,offset:0};
   try{header.setPointerCapture(e.pointerId)}catch(_){}
  });
  header.addEventListener('pointermove',function(e){
@@ -84,11 +107,13 @@ function bindSheetDrag(){
   if(!sheetDrag.active){
    if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)){finish(e,true);return;}
    if(dy<7||Math.abs(dx)>dy)return;
-   sheetDrag.active=true;sheet.classList.add('qd-sheet-gestured','qd-sheet-dragging');
+   sheetDrag.active=true;sheetDrag.base=currentSheetOffset(sheet,panel);
+   sheet.classList.add('qd-sheet-gestured','qd-sheet-dragging');
   }
   var elapsed=e.timeStamp-sheetDrag.lastTime;
-  if(elapsed>0){sheetDrag.velocity=(e.clientY-sheetDrag.lastY)/elapsed;sheetDrag.lastY=e.clientY;sheetDrag.lastTime=e.timeStamp;}
-  paint(Math.min(sheetDrag.height+18,Math.max(0,dy)));if(e.cancelable)e.preventDefault();
+  if(elapsed>0){var instant=(e.clientY-sheetDrag.lastY)/elapsed;sheetDrag.velocity=elapsed>100?instant:sheetDrag.velocity*.25+instant*.75;sheetDrag.lastY=e.clientY;sheetDrag.lastTime=e.timeStamp;}
+  sheetDrag.offset=Math.min(sheetDrag.height+18,Math.max(0,sheetDrag.base+dy));
+  paintSheetMotion(sheet,sheetDrag.height,sheetDrag.offset);if(e.cancelable)e.preventDefault();
  });
  header.addEventListener('pointerup',function(e){finish(e,false)});
  header.addEventListener('pointercancel',function(e){finish(e,true)});
@@ -124,25 +149,27 @@ function setFlight(id){
 
 function selectCassette(id){
  if(!rec(id)||busy())return;
- // Stop the previous cassette before the lid opens; no audio or click here.
+ // Stop the previous recitation. Mechanical clicks do not start Quran playback.
  engine.choose(id);cancelAnimation();var t=token;
  loaded=id;rememberReciter(id);setSlot(id);setFlight(id);updateShelf();setSurface('main');
- setPhase('opening');
- later(function(){setPhase('inserting');later(function(){setPhase('closing');later(function(){setFlight(null);setPhase('ready');q('[data-qd="play"]').focus({preventScroll:true});},300,t);},590,t);},300,t);
+ setPhase('opening');makeClick('open');
+ later(function(){setPhase('inserting');later(function(){makeClick('insert');setPhase('closing');later(function(){makeClick('close');setFlight(null);setPhase('ready');q('[data-qd="play"]').focus({preventScroll:true});},300,t);},590,t);},300,t);
 }
 function eject(){
- if(!loaded||busy())return;makeClick();engine.stop();cancelAnimation();setFlight(null);var t=token;
+ if(!loaded||busy())return;makeClick('eject');engine.stop();cancelAnimation();setFlight(null);var t=token;
  setPhase('ejecting');
  later(function(){loaded=null;rememberReciter(null);setSlot(null);updateShelf();setPhase('empty');},550,t);
 }
-function makeClick(){
+function makeClick(kind){
  if(!clickEnabled)return;
  try{
   var A=window.AudioContext||window.webkitAudioContext;if(!A)return;
-  context=context||new A();if(context.state==='suspended')context.resume().catch(function(){});
-  var len=Math.max(1,Math.floor(context.sampleRate*.032)),buffer=context.createBuffer(1,len,context.sampleRate),samples=buffer.getChannelData(0);
+  context=window.KunDeckAmbience?.context()||context||new A();if(context.state!=='running')context.resume().catch(function(){});
+  // Three tactile, short mechanical sounds. Gains do not touch either mixer channel.
+  var profile=({open:[.036,800,.13],insert:[.052,430,.22],close:[.064,300,.24],eject:[.040,520,.19]})[kind]||[.032,650,.19];
+  var len=Math.max(1,Math.floor(context.sampleRate*profile[0])),buffer=context.createBuffer(1,len,context.sampleRate),samples=buffer.getChannelData(0);
   for(var i=0;i<len;i++){var u=i/len;samples[i]=(Math.random()*2-1)*Math.exp(-u*12);}
-  var noise=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain();noise.buffer=buffer;filter.type='highpass';filter.frequency.value=650;gain.gain.value=.095;noise.connect(filter).connect(gain).connect(context.destination);noise.start();
+  var noise=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain();noise.buffer=buffer;filter.type='highpass';filter.frequency.value=profile[1];gain.gain.value=profile[2];noise.connect(filter).connect(gain).connect(context.destination);noise.start();
   noise.onended=function(){try{noise.disconnect();filter.disconnect();gain.disconnect();}catch(e){}};
  }catch(e){}
 }
@@ -178,7 +205,7 @@ function click(e){
  var a=b.dataset.qd,st=engine.state();
  if(a==='back'){closeDeck();return;}
  if(a==='settings-open'){setSurface('settings');q('.qd-settings-done').focus({preventScroll:true});return;}
- if(a==='settings-close'){setSurface('main');q('.qd-settings-open').focus({preventScroll:true});return;}
+ if(a==='settings-close'){closeSettingsSheet();return;}
  if(a==='reciters'){setSurface('reciters');q('.qd-rec-header button').focus({preventScroll:true});q('.qd-rec-item[aria-pressed=true]')?.scrollIntoView({block:'center'});return;}
  if(a==='rec-back'){setSurface('main');q('.qd-rec-open').focus({preventScroll:true});return;}
  if(a==='select'){selectCassette(b.dataset.id);return;}
@@ -228,7 +255,7 @@ window.addEventListener('kun-quran-deck-state',sync);
 window.addEventListener('popstate',function(){if(afterClose){var cb=afterClose;afterClose=null;cb();return;}if(root)closeDeck(null,true);});
 document.addEventListener('keydown',function(e){
  if(!root)return;
- if(e.key==='Escape'){e.preventDefault();if(!q('.qd-settings-sheet').hidden){setSurface('main');q('.qd-settings-open').focus();}else if(!q('.qd-rec-screen').hidden){setSurface('main');q('.qd-rec-open').focus();}else closeDeck();return;}
+ if(e.key==='Escape'){e.preventDefault();if(!q('.qd-settings-sheet').hidden){closeSettingsSheet();}else if(!q('.qd-rec-screen').hidden){setSurface('main');q('.qd-rec-open').focus();}else closeDeck();return;}
  if(e.key==='Tab'){
   var area=!q('.qd-settings-sheet').hidden?q('.qd-settings-panel'):!q('.qd-rec-screen').hidden?q('.qd-rec-screen'):root;
   var controls=Array.from(area.querySelectorAll('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled)')).filter(function(x){return x.getClientRects().length&&!x.closest('[inert]')&&(!x.closest('.qd-rec-screen')||!q('.qd-rec-screen').hidden);});
