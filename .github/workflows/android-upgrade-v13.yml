@@ -1,10 +1,10 @@
-name: KunMusliman Android 1.3 upgrade QA
+name: KunMusliman official Android 1.4 upgrade QA
 on:
   push:
-    branches: [android/telegram-v1.3]
+    branches: [release/android-v1.4-upgrade-qa]
     paths: ['.github/workflows/android-upgrade-v13.yml','android/scripts/upgrade_v13.py']
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
   qa:
@@ -16,28 +16,28 @@ jobs:
         api: [35, 36]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: KunMusliman-Android-v13-build
-          run-id: 52198025225
-          github-token: ${{ github.token }}
-          path: build
       - uses: android-actions/setup-android@v4
         with:
           packages: platform-tools
-      - name: Verify published prior APK and candidate; sign both with disposable test key
+      - name: Download exact signed private draft and prior official APK
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -euxo pipefail
-          curl -fsSL --retry 2 https://github.com/Mgmdov/Kunmusliman/releases/download/android-v1.2/KunMusliman-1.2.apk -o v12.apk
-          cp "$(find build -name app-release-unsigned.apk -print -quit)" v13.apk
-          cp "$(find build -name apksigner.jar -print -quit)" apksigner.jar
-          echo '355ba5d5a26a2da267faab5becd98f6946d18548c6e00ff9ab360b6fe6425d92  v12.apk' | sha256sum -c
-          echo '58d31c0d367a8a48328b172ce7fdf7a74e1c09f81ad4248672173aac622ec52f  v13.apk' | sha256sum -c
-          keytool -genkeypair -keystore "$RUNNER_TEMP/qa-signing.p12" -storetype PKCS12 -storepass only-rehearsal -keypass only-rehearsal -alias qa -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=Disposable upgrade QA'
-          for v in v12 v13; do
-            java -jar apksigner.jar sign --ks "$RUNNER_TEMP/qa-signing.p12" --ks-key-alias qa --ks-pass pass:only-rehearsal --out "$v-qa.apk" "$v.apk"
-            java -jar apksigner.jar verify "$v-qa.apk"
+          set -euo pipefail
+          sdkmanager 'build-tools;36.0.0'
+          curl -fsSL --retry 2 https://github.com/Mgmdov/Kunmusliman/releases/download/android-v1.3/KunMusliman-1.3.apk -o v13-official.apk
+          aid=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft and .tag_name=="android-v1.4") | .assets[] | select(.name=="KunMusliman-1.4.apk") | .id')
+          test "$(printf '%s' "$aid" | grep -Ec '^[0-9]+$')" = 1
+          gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$aid" > v14-signed.apk
+          echo '79e6334d2e3c680df9291eeabfce7666379ead5f741c3c03f631aba3247e8e00  v13-official.apk' | sha256sum -c
+          echo '232ea7d9cd2fa9e9ab8620a367c7a6649096f59301d3b1c365ca377b0d403abf  v14-signed.apk' | sha256sum -c
+          for v in v13-official.apk v14-signed.apk; do
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$v" | tee "$v.cert.txt"
+            grep -q c50447790255b3533823392fc7c7d5d5da4d099ebf125a483b2e2d7598222cf1 "$v.cert.txt"
           done
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging v14-signed.apk > new-badging.txt
+          grep -q "versionCode='5' versionName='1.4'" new-badging.txt
+          ! grep -q application-debuggable new-badging.txt
       - name: Boot disposable Android
         run: |
           set -euxo pipefail
@@ -62,7 +62,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: KunMusliman-v13-QA-API-${{ matrix.api }}
+          name: KunMusliman-v14-real-signed-upgrade-API-${{ matrix.api }}
           path: |
             ${{ runner.temp }}/proof/
             ${{ runner.temp }}/emulator.log
