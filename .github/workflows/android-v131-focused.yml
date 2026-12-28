@@ -1,12 +1,12 @@
-name: KunMusliman Android 1.4 unsigned release candidate
+name: KunMusliman Android 1.5 unsigned release candidate
 on:
   push:
-    branches: ['release/android-v1.4-candidate']
+    branches: ['release/android-v1.5-candidate']
 permissions:
   contents: read
 jobs:
   build:
-    if: github.ref == 'refs/heads/release/android-v1.4-candidate'
+    if: github.ref == 'refs/heads/release/android-v1.5-candidate'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -16,7 +16,7 @@ jobs:
       - name: Checkout exact audited integrated web source
         uses: actions/checkout@v4
         with:
-          ref: 1447ec167a622d21a85956bb9f6a5ac69dd81253
+          ref: dd49eda300a88cd5db31845872cdc6cdb2416418
           path: web-v131
           persist-credentials: false
       - uses: actions/setup-java@v4
@@ -46,17 +46,19 @@ jobs:
           s=s.replace("r'kunmusliman-v130'","r'kunmusliman-v131'").replace("'source':'v130'","'source':'v131'")
           p.write_text(s)
           PY
-          test "$(git -C web-v131 rev-parse HEAD)" = 1447ec167a622d21a85956bb9f6a5ac69dd81253
+          test "$(git -C web-v131 rev-parse HEAD)" = dd49eda300a88cd5db31845872cdc6cdb2416418
           python3 android/scripts/prepare.py web-v131
           python3 android/scripts/bundle_site.py web-v131
           cp -r android/v13-overrides/. android/app/src/main/assets/site/
           cp -r android/v131-qa-overrides/. android/app/src/main/assets/site/
+          for f in js/modules/prayer.js js/modules/prayer-regional-snapshots.js data/prayer-geo/regional-official.json; do cmp "web-v131/$f" "android/app/src/main/assets/site/$f"; done
+          (cd web-v131 && node --test tests/regional-snapshots.test.cjs tests/prayer-times.test.cjs | tee ../audit-results/prayer-sync.log)
           for f in js/app.js js/modules/azan.js js/modules/prayer-settings-v120.js js/modules/v47-features.js; do node --check "android/app/src/main/assets/site/$f"; done
           mkdir -p android/app/src/main/res/raw
           for i in 1 2 3 4 5; do cp "android/app/src/main/assets/site/azan/azan-$i.m4a" "android/app/src/main/res/raw/azan_$i.m4a"; done
           python3 - <<'PY'
           import json,hashlib,pathlib
-          r=pathlib.Path('android/app/src/main/assets/site');p=r/'bundled-content.json';d=json.loads(p.read_text());d['version']='1.4';d['webCommit']='1447ec167a622d21a85956bb9f6a5ac69dd81253';d['files']={f.relative_to(r).as_posix().removesuffix('.bin') if f.name.endswith('.gz.bin') else f.relative_to(r).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(r.rglob('*')) if f.is_file() and f!=p}
+          r=pathlib.Path('android/app/src/main/assets/site');p=r/'bundled-content.json';d=json.loads(p.read_text());d['version']='1.5';d['webCommit']='dd49eda300a88cd5db31845872cdc6cdb2416418';d['files']={f.relative_to(r).as_posix().removesuffix('.bin') if f.name.endswith('.gz.bin') else f.relative_to(r).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(r.rglob('*')) if f.is_file() and f!=p}
           assert 'data/prayer-geo/regional-official.json' in d['files'] and 'js/modules/prayer-regional-snapshots.js' in d['files']
           assert '<meta name="kun-release" content="131">' in (r/'index.html').read_text()
           p.write_text(json.dumps(d,sort_keys=True,separators=(',',':')))
@@ -68,22 +70,22 @@ jobs:
           set -euxo pipefail
           mkdir -p build-audit
           gradle -p android --no-daemon :app:testReleaseUnitTest :app:assembleRelease | tee audit-results/build.log
-          cp android/app/build/outputs/apk/release/app-release-unsigned.apk build-audit/KunMusliman-1.4-unsigned.apk
-          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -P 16 -c -v 4 build-audit/KunMusliman-1.4-unsigned.apk > audit-results/zipalign.txt
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging build-audit/KunMusliman-1.4-unsigned.apk > audit-results/badging.txt
-          grep -q "versionCode='5' versionName='1.4'" audit-results/badging.txt
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk build-audit/KunMusliman-1.5-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -P 16 -c -v 4 build-audit/KunMusliman-1.5-unsigned.apk > audit-results/zipalign.txt
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging build-audit/KunMusliman-1.5-unsigned.apk > audit-results/badging.txt
+          grep -q "versionCode='6' versionName='1.5'" audit-results/badging.txt
           ! grep -q application-debuggable audit-results/badging.txt
-          python3 android/scripts/audit-v131-static.py build-audit/KunMusliman-1.4-unsigned.apk | tee audit-results/static-report.txt
-          sha256sum build-audit/KunMusliman-1.4-unsigned.apk | tee audit-results/unsigned-sha256.txt
+          python3 android/scripts/audit-v131-static.py build-audit/KunMusliman-1.5-unsigned.apk | tee audit-results/static-report.txt
+          sha256sum build-audit/KunMusliman-1.5-unsigned.apk | tee audit-results/unsigned-sha256.txt
           cp "$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar" build-audit/apksigner.jar
       - uses: actions/upload-artifact@v4
         with:
-          name: android-v1.4-unsigned-release
+          name: android-v1.5-unsigned-release
           path: build-audit/
           retention-days: 3
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-v1.4-build-evidence
+          name: android-v1.5-build-evidence
           path: audit-results/
           retention-days: 3
