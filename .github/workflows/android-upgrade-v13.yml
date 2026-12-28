@@ -1,0 +1,69 @@
+name: KunMusliman Android 1.3 upgrade QA
+on:
+  push:
+    branches: [android/telegram-v1.3]
+    paths: ['.github/workflows/android-upgrade-v13.yml','android/scripts/upgrade_v13.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [35, 36]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: KunMusliman-Android-v13-build
+          run-id: 52198025225
+          github-token: ${{ github.token }}
+          path: build
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - name: Verify published prior APK and candidate; sign both with disposable test key
+        run: |
+          set -euxo pipefail
+          curl -fsSL --retry 2 https://github.com/Mgmdov/Kunmusliman/releases/download/android-v1.2/KunMusliman-1.2.apk -o v12.apk
+          cp "$(find build -name app-release-unsigned.apk -print -quit)" v13.apk
+          cp "$(find build -name apksigner.jar -print -quit)" apksigner.jar
+          echo '355ba5d5a26a2da267faab5becd98f6946d18548c6e00ff9ab360b6fe6425d92  v12.apk' | sha256sum -c
+          echo '58d31c0d367a8a48328b172ce7fdf7a74e1c09f81ad4248672173aac622ec52f  v13.apk' | sha256sum -c
+          keytool -genkeypair -keystore "$RUNNER_TEMP/qa-signing.p12" -storetype PKCS12 -storepass only-rehearsal -keypass only-rehearsal -alias qa -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=Disposable upgrade QA'
+          for v in v12 v13; do
+            java -jar apksigner.jar sign --ks "$RUNNER_TEMP/qa-signing.p12" --ks-key-alias qa --ks-pass pass:only-rehearsal --out "$v-qa.apk" "$v.apk"
+            java -jar apksigner.jar verify "$v-qa.apk"
+          done
+      - name: Boot disposable Android
+        run: |
+          set -euxo pipefail
+          sdkmanager --install 'emulator' 'platform-tools' 'system-images;android-${{ matrix.api }};google_apis;x86_64'
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          echo no | avdmanager create avd --force -n kun_upgrade -k 'system-images;android-${{ matrix.api }};google_apis;x86_64' -d pixel_6
+          nohup "$ANDROID_HOME/emulator/emulator" -avd kun_upgrade -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -no-boot-anim -no-metrics -memory 2048 > "$RUNNER_TEMP/emulator.log" 2>&1 < /dev/null &
+          timeout 300 adb wait-for-device
+          timeout 300 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
+          adb shell input keyevent 82
+          adb shell wm size 720x1280
+          adb shell wm density 280
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb root
+          timeout 90 adb wait-for-device
+          adb shell id | grep -q 'uid=0'
+      - name: Upgrade app and exercise native Google entry and widget registration
+        run: python android/scripts/upgrade_v13.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: KunMusliman-v13-QA-API-${{ matrix.api }}
+          path: |
+            ${{ runner.temp }}/proof/
+            ${{ runner.temp }}/emulator.log
+          retention-days: 7
