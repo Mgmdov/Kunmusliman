@@ -36,19 +36,20 @@ jobs:
           test -c /dev/kvm
           sudo chmod a+rw /dev/kvm
           echo no | avdmanager create avd --force -n kun_locked -k 'system-images;android-${{ matrix.api }};google_apis;x86_64' -d pixel_6
-          export QEMU_AUDIO_DRV=pa PULSE_SINK=kun_test
+          export QEMU_AUDIO_DRV=wav QEMU_WAV_PATH="$RUNNER_TEMP/emulator-audio.wav" QEMU_WAV_FREQUENCY=48000 QEMU_WAV_CHANNELS=2
           nohup "$ANDROID_HOME/emulator/emulator" -avd kun_locked -no-window -no-snapshot -gpu swiftshader -feature -Vulkan -no-boot-anim -no-metrics -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 < /dev/null &
           timeout 300 adb wait-for-device
           timeout 300 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
-          adb root
+          for i in {1..8}; do adb root && break || sleep 5; done
           timeout 90 adb wait-for-device
+          test "$(adb shell id -u | tr -d '\r')" = 0
           adb shell input keyevent 82
           adb shell wm dismiss-keyguard || true
           adb shell settings put global zen_mode 0
       - name: Scheduled prayer alarm with secure lock and exact APK
         run: |
           python3 - <<'PY'
-          import os,subprocess as sp,time,pathlib,datetime,json,xml.etree.ElementTree as ET,re,array,math
+          import os,subprocess as sp,time,pathlib,datetime,json,xml.etree.ElementTree as ET,re,array,math,wave
           from zoneinfo import ZoneInfo
           out=pathlib.Path(os.environ['RUNNER_TEMP'])/'locked-proof';out.mkdir(exist_ok=True)
           pkg='com.kunmusliman.app'
@@ -102,32 +103,39 @@ jobs:
           print('Device sleeping/secure keyguard confirmed; ordinary app alarm scheduled',flush=True)
           wait(target-12)
           start=now()
-          pcm=pathlib.Path(os.environ['RUNNER_TEMP'])/'locked-azan.pcm'
-          with pcm.open('wb') as audio:
-              rec=sp.Popen(['parec','--device=kun_test.monitor','--format=s16le','--rate=48000','--channels=2','--raw'],stdout=audio,stderr=sp.DEVNULL)
-              try:
-                  wait(target+4)
-                  for delta in [4,12,30,65,125,185,195]:
-                      wait(target+delta)
-                      dump('power-'+str(delta),'power')
-                      dump('audio-'+str(delta),'audio')
-                      dump('notification-'+str(delta),'notification')
-                  (out/'pulse-inputs.txt').write_text(sp.check_output(['pactl','list','short','sink-inputs'],text=True))
-              finally:rec.terminate();rec.wait(timeout=10)
+          wav=pathlib.Path(os.environ['RUNNER_TEMP'])/'emulator-audio.wav'
+          if not wav.exists(): wav=pathlib.Path('qemu.wav')
+          base_bytes=wav.stat().st_size if wav.exists() else 0
+          for delta in [4,12,30,65,125,185,195]:
+              wait(target+delta)
+              dump('power-'+str(delta),'power')
+              dump('audio-'+str(delta),'audio')
+              dump('notification-'+str(delta),'notification')
+          api=shell('getprop','ro.build.version.sdk').strip()
+          adb('emu','kill',check=False);time.sleep(5)
+          print('wav exists:',wav.exists(),'bytes:',wav.stat().st_size if wav.exists() else 0,'baseline bytes:',base_bytes,flush=True)
           n=(out/'notification-4.txt').read_text()+(out/'notification-12.txt').read_text()
           posted=bool('prayer_v1_azan-3' in n and re.search(r'NotificationRecord[^\n]*com\.kunmusliman\.app[^\n]*id=5301',n))
           stayed=all('mWakefulness=Asleep' in (out/f'power-{d}.txt').read_text() or 'mInteractive=false' in (out/f'power-{d}.txt').read_text() for d in [4,12,30,65,125,185])
           # Compute output energy only; no recording is published.
-          x=array.array('h');x.frombytes(pcm.read_bytes())
-          chunk=96000
+          x=array.array('h');chunk=96000
+          if wav.exists():
+              try:
+                  with wave.open(str(wav),'rb') as w:
+                      chunk=w.getframerate()*w.getnchannels()
+                      assert w.getsampwidth()==2
+                      offset=max(0,(base_bytes-44)//(w.getsampwidth()*w.getnchannels()))
+                      w.setpos(min(offset,w.getnframes()));x.frombytes(w.readframes(w.getnframes()-w.tell()))
+              except Exception as exc: print('WAV read failed:',type(exc).__name__)
+          snapshots={str(d): bool(re.search(r'type:android.media.MediaPlayer.*state:started.*USAGE_NOTIFICATION.*mutedState:none',(out/f'audio-{d}.txt').read_text())) for d in [4,12,30,65,125,185,195]}
           rms=[round(math.sqrt(sum(v*v for v in x[i:i+chunk:8])/max(1,len(x[i:i+chunk:8]))),2) for i in range(0,len(x),chunk)]
           base=rms[:max(1,target-start-2)];threshold=max(20,max(base,default=0)*4)
           after=[i for i,v in enumerate(rms) if i>=max(0,target-start-2) and v>threshold]
-          report={'api':shell('getprop','ro.build.version.sdk').strip(),'apk_sha':'79e6334d2e3c680df9291eeabfce7666379ead5f741c3c03f631aba3247e8e00','synthetic_schedule':True,'notification_posted':posted,'screen_stayed_asleep':stayed,'secure_keyguard':True,'capture_start_offset_seconds':start-target,'peak_rms':max(rms,default=0),'baseline_peak':max(base,default=0),'audio_active_seconds':len(after),'first_audio_offset':after[0]+start-target if after else None,'last_audio_offset':after[-1]+start-target if after else None,'rms_per_second':rms}
+          report={'api':api,'system_player':snapshots,'apk_sha':'79e6334d2e3c680df9291eeabfce7666379ead5f741c3c03f631aba3247e8e00','synthetic_schedule':True,'notification_posted':posted,'screen_stayed_asleep':stayed,'secure_keyguard':True,'capture_start_offset_seconds':start-target,'peak_rms':max(rms,default=0),'baseline_peak':max(base,default=0),'audio_active_seconds':len(after),'first_audio_offset':after[0]+start-target if after else None,'last_audio_offset':after[-1]+start-target if after else None,'rms_per_second':rms}
           (out/'report.json').write_text(json.dumps(report,indent=2));print(json.dumps(report),flush=True)
           assert posted,'No scheduled selected-azan notification'
           assert stayed,'Device woke during observation'
-          assert len(after)>=3,'No audible signal proven on virtual sink'
+          assert len(after)>=3,'No audible signal proven by emulator waveform'
           PY
       - uses: actions/upload-artifact@v4
         if: always()
