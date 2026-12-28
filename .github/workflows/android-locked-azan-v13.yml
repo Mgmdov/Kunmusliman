@@ -1,0 +1,139 @@
+name: KunMusliman locked-screen azan QA
+on:
+  push:
+    branches: [android/qa-locked-azan-v13]
+    paths: ['.github/workflows/android-locked-azan-v13.yml']
+permissions:
+  contents: read
+jobs:
+  locked-azan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [35, 36]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: android-actions/setup-android@v4
+      - name: Fetch exact published APK and prepare audio monitor
+        run: |
+          set -euxo pipefail
+          curl -fsSL --retry 2 https://github.com/Mgmdov/Kunmusliman/releases/download/android-v1.3/KunMusliman-1.3.apk -o KunMusliman-1.3.apk
+          echo '79e6334d2e3c680df9291eeabfce7666379ead5f741c3c03f631aba3247e8e00  KunMusliman-1.3.apk' | sha256sum -c
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq pulseaudio pulseaudio-utils ffmpeg
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=kun_test rate=48000 channels=2
+          pactl set-default-sink kun_test
+          pactl set-sink-mute kun_test 0
+          pactl set-sink-volume kun_test 100%
+          pactl list short sinks
+      - name: Boot audio-capable disposable emulator
+        run: |
+          set -euxo pipefail
+          sdkmanager --install 'emulator' 'platform-tools' 'system-images;android-${{ matrix.api }};google_apis;x86_64'
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          echo no | avdmanager create avd --force -n kun_locked -k 'system-images;android-${{ matrix.api }};google_apis;x86_64' -d pixel_6
+          export QEMU_AUDIO_DRV=pa PULSE_SINK=kun_test
+          nohup "$ANDROID_HOME/emulator/emulator" -avd kun_locked -no-window -no-snapshot -gpu swiftshader -feature -Vulkan -no-boot-anim -no-metrics -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 < /dev/null &
+          timeout 300 adb wait-for-device
+          timeout 300 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
+          adb root
+          timeout 90 adb wait-for-device
+          adb shell input keyevent 82
+          adb shell wm dismiss-keyguard || true
+          adb shell settings put global zen_mode 0
+      - name: Scheduled prayer alarm with secure lock and exact APK
+        run: |
+          python3 - <<'PY'
+          import os,subprocess as sp,time,pathlib,datetime,json,xml.etree.ElementTree as ET,re,array,math
+          from zoneinfo import ZoneInfo
+          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'locked-proof';out.mkdir(exist_ok=True)
+          pkg='com.kunmusliman.app'
+          def adb(*args,timeout=60,check=True):return sp.run(['adb',*args],capture_output=True,timeout=timeout,check=check).stdout
+          def shell(*args,**kw):return adb('shell',*args,**kw).decode('utf-8','replace')
+          def dump(name,*args):
+              s=shell('dumpsys',*args);(out/(name+'.txt')).write_text(s);return s
+          def now():return int(shell('date','+%s').strip())
+          def wait(t):
+              while now()<t:time.sleep(min(2,max(0.25,t-now())))
+          adb('install','-r','KunMusliman-1.3.apk',timeout=120)
+          shell('am','start','-W','-n',pkg+'/.MainActivity','--ez','offline_test','true')
+          shell('pm','grant',pkg,'android.permission.POST_NOTIFICATIONS')
+          shell('appops','set',pkg,'SCHEDULE_EXACT_ALARM','allow')
+          shell('cmd','media_session','volume','--stream','5','--set','6',check=False)
+          shell('input','keyevent','KEYCODE_HOME');shell('am','force-stop',pkg)
+          target=((now()+180)//60)*60
+          zone='UTC' if datetime.datetime.fromtimestamp(target,datetime.timezone.utc).hour<19 else 'America/Los_Angeles'
+          events=[]
+          for i,key in enumerate(['Fajr','Dhuhr','Asr','Maghrib','Isha']):
+              d=datetime.datetime.fromtimestamp(target+3600*i,ZoneInfo(zone))
+              events.append({'key':key,'at':(target+3600*i)*1000,'time':d.strftime('%H:%M'),'local':True})
+          sched={'city':'QA fixture','district':'','source':'Synthetic test only','timezone':zone,'events':events}
+          p='/data/user/0/'+pkg+'/shared_prefs/kun.xml'
+          raw=adb('shell','cat',p,check=False);root=ET.fromstring(raw) if raw else ET.Element('map')
+          for n in list(root):
+              if n.get('name') in ['schedule','reminders','pre','sound','planned','lastPre','lastAt']:root.remove(n)
+          ET.SubElement(root,'string',name='schedule').text=json.dumps(sched)
+          ET.SubElement(root,'boolean',name='reminders',value='true')
+          ET.SubElement(root,'boolean',name='pre',value='false')
+          ET.SubElement(root,'string',name='sound').text='azan-3'
+          uid=re.search(r'uid:(\d+)',shell('cmd','package','list','packages','-U',pkg)).group(1)
+          f=out/'fixture.xml';f.write_bytes(ET.tostring(root,encoding='utf-8',xml_declaration=True))
+          adb('push',str(f),'/data/local/tmp/kun-fixture.xml')
+          shell('cp','/data/local/tmp/kun-fixture.xml',p);shell('chown',uid+':'+uid,p);shell('chmod','660',p);shell('restorecon',p)
+          shell('am','start','-W','-n',pkg+'/.MainActivity','--ez','offline_test','true')
+          for _ in range(12):
+              a=dump('scheduled','alarm')
+              if str(target*1000) in a and pkg in a:break
+              time.sleep(3)
+          assert str(target*1000) in a and pkg in a,'No actual alarm scheduled'
+          shell('input','keyevent','KEYCODE_HOME')
+          shell('am','kill',pkg,check=False)
+          shell('locksettings','set-pin','2580')
+          shell('settings','put','secure','lock_screen_lock_after_timeout','0')
+          shell('input','keyevent','KEYCODE_SLEEP');time.sleep(3)
+          power=dump('before-power','power')
+          keyguard=dump('before-keyguard','window','policy')
+          assert 'mWakefulness=Asleep' in power or 'mInteractive=false' in power, 'Screen not sleeping'
+          assert re.search(r'(?:showing|mShowing|isShowing)=true',keyguard,re.I), 'Keyguard not confirmed'
+          print('Device sleeping/secure keyguard confirmed; ordinary app alarm scheduled',flush=True)
+          wait(target-12)
+          start=now()
+          pcm=pathlib.Path(os.environ['RUNNER_TEMP'])/'locked-azan.pcm'
+          with pcm.open('wb') as audio:
+              rec=sp.Popen(['parec','--device=kun_test.monitor','--format=s16le','--rate=48000','--channels=2','--raw'],stdout=audio,stderr=sp.DEVNULL)
+              try:
+                  wait(target+4)
+                  for delta in [4,12,30,65,125,185,195]:
+                      wait(target+delta)
+                      dump('power-'+str(delta),'power')
+                      dump('audio-'+str(delta),'audio')
+                      dump('notification-'+str(delta),'notification')
+                  (out/'pulse-inputs.txt').write_text(sp.check_output(['pactl','list','short','sink-inputs'],text=True))
+              finally:rec.terminate();rec.wait(timeout=10)
+          n=(out/'notification-4.txt').read_text()+(out/'notification-12.txt').read_text()
+          posted=bool('prayer_v1_azan-3' in n and re.search(r'NotificationRecord[^\n]*com\.kunmusliman\.app[^\n]*id=5301',n))
+          stayed=all('mWakefulness=Asleep' in (out/f'power-{d}.txt').read_text() or 'mInteractive=false' in (out/f'power-{d}.txt').read_text() for d in [4,12,30,65,125,185])
+          # Compute output energy only; no recording is published.
+          x=array.array('h');x.frombytes(pcm.read_bytes())
+          chunk=96000
+          rms=[round(math.sqrt(sum(v*v for v in x[i:i+chunk:8])/max(1,len(x[i:i+chunk:8]))),2) for i in range(0,len(x),chunk)]
+          base=rms[:max(1,target-start-2)];threshold=max(20,max(base,default=0)*4)
+          after=[i for i,v in enumerate(rms) if i>=max(0,target-start-2) and v>threshold]
+          report={'api':shell('getprop','ro.build.version.sdk').strip(),'apk_sha':'79e6334d2e3c680df9291eeabfce7666379ead5f741c3c03f631aba3247e8e00','synthetic_schedule':True,'notification_posted':posted,'screen_stayed_asleep':stayed,'secure_keyguard':True,'capture_start_offset_seconds':start-target,'peak_rms':max(rms,default=0),'baseline_peak':max(base,default=0),'audio_active_seconds':len(after),'first_audio_offset':after[0]+start-target if after else None,'last_audio_offset':after[-1]+start-target if after else None,'rms_per_second':rms}
+          (out/'report.json').write_text(json.dumps(report,indent=2));print(json.dumps(report),flush=True)
+          assert posted,'No scheduled selected-azan notification'
+          assert stayed,'Device woke during observation'
+          assert len(after)>=3,'No audible signal proven on virtual sink'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Locked-azan-API-${{ matrix.api }}
+          path: |
+            ${{ runner.temp }}/locked-proof/
+            ${{ runner.temp }}/emulator.log
+          retention-days: 7
