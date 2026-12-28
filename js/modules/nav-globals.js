@@ -200,10 +200,10 @@ function moduleTitle(moduleId) {
 }
 
 function showModuleScreen(moduleId, direction) {
-    // Reset the existing viewport before exposing the long achievement list.
+    // Reset the existing viewport before exposing large lists.
     // Resetting after the class change forces its complete layout synchronously.
     const pane = document.getElementById('kmViewport');
-    const resetBeforeLayout = moduleId === 'achievements' && !!pane;
+    const resetBeforeLayout = ['achievements', 'azkar', 'names'].includes(moduleId) && !!pane;
     if (resetBeforeLayout) { pane.scrollTop = 0; pane.scrollLeft = 0; }
     const screens = document.querySelectorAll('.module-screen');
     screens.forEach(screen => screen.classList.remove('active', 'screen-enter-left', 'screen-enter-right'));
