@@ -46,7 +46,7 @@ def browser_setup():
  time.sleep(5)
  for i in range(4):
   if contains('browser-ready',['Выберите версию','Скачать Android APK'],timeout=3):return True
-  if not tap('chrome-first-run',['Use without an account','Continue without an account','Продолжить без аккаунта','Accept & continue','Accept and continue','Принять и продолжить','No thanks','Нет, спасибо','Got it','Понятно','Continue'],timeout=5,optional=True):break
+  if not tap('chrome-first-run',['Use without an account','Continue without an account','Продолжить без аккаунта','Продолжить без входа','Без аккаунта','Без входа','Accept & continue','Accept and continue','Принять и продолжить','No thanks','Нет, спасибо','Нет спасибо','Не сейчас','Got it','Понятно','Continue'],timeout=5,optional=True):break
  time.sleep(3)
  return contains('mini-app',['Выберите версию','Скачать Android APK'],timeout=30)
 def open_downloads():
@@ -68,7 +68,7 @@ try:
    time.sleep(3)
    tap('download-button',['Скачать Android APK','Download Android APK'],timeout=15)
    time.sleep(2)
-   tap('browser-download-confirm',['Download anyway','Скачать все равно','Скачать всё равно','Download','Скачать'],timeout=10,optional=True,exact=True)
+   tap('browser-download-confirm',['Download anyway','Скачать все равно','Скачать всё равно','Все равно скачать','Всё равно скачать','Download','Скачать'],timeout=10,optional=True,exact=True)
    if contains('download-complete',['Open','Открыть','Download complete','Загрузка завершена','KunMusliman-1.3.apk'],timeout=40):
     files=sh('ls','-l','/sdcard/Download/',check=False);report['browser_download']='KunMusliman-1.3.apk' in files
    time.sleep(2)
@@ -89,9 +89,9 @@ try:
    time.sleep(1)
    if contains('unknown-source',['Settings','Настройки','unknown apps','неизвестных приложений','not allowed'],timeout=5):
     tap('source-settings',['Settings','Настройки'],timeout=8,optional=True,exact=True)
-    time.sleep(2);tap('source-allow',['Allow from this source','Разрешить установку из этого источника','Allow apps from this source'],timeout=10,optional=True)
-    tap('permission-back',['Navigate up'],timeout=5,optional=True,exact=True);time.sleep(2)
-    if not contains('install-after-permission',['Do you want to install','Install this app','Установить это приложение'],timeout=5):
+    time.sleep(2);tap('source-allow',['Allow from this source','Разрешить установку из этого источника','Разрешить из этого источника','Разрешить установку','Allow apps from this source'],timeout=10,optional=True)
+    tap('permission-back',['Navigate up','Перейти вверх','Назад'],timeout=5,optional=True,exact=True);time.sleep(2)
+    if not contains('install-after-permission',['Do you want to install','Install this app','Установить это приложение','Хотите установить это приложение','Установить приложение'],timeout=5):
      # Reopen downloaded APK from actual Downloads after source approval.
      if open_downloads():tap('apk-after-permission',['KunMusliman-1.3.apk'],timeout=12);time.sleep(2)
    if tap('install-button',['Install','Установить'],timeout=20,optional=True,exact=True):
