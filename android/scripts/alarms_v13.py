@@ -5,7 +5,7 @@ def adb(*args,timeout=60,check=True,input=None):return sp.run(['adb',*args],capt
 def shell(*args,**kwargs):return adb('shell',*args,**kwargs).decode('utf-8','replace')
 def save(name,cmd):s=shell('dumpsys',cmd);(out/(name+'.txt')).write_text(s);return s
 def alarms(name):return save(name,'alarm')
-def count(a):return sum(pkg in l and 'PrayerReceiver' in l for l in a.splitlines())
+def count(a):return len(re.findall(r'RTC_WAKEUP[^\n]*Alarm\{[^\n]*com\.kunmusliman\.app\}[^\n]*\n\s+tag=\*walarm\*:kun\.prayer\.time',a))
 def cap(name): (out/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
 def now():return int(shell('date','+%s').strip())
 def wait_until(target): 
