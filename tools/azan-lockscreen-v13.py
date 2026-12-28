@@ -11,20 +11,48 @@ OUT.mkdir(exist_ok=True)
 PKG='com.kunmusliman.app'
 ACT=PKG+'/.MainActivity'
 def adb(*args,check=True):
-    return subprocess.run(['adb',*args],check=check,stdout=subprocess.PIPE,stderr=subprocess.STDOUT).stdout.decode(errors='replace')
+    return subprocess.run(['adb',*args],check=check,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=30).stdout.decode(errors='replace')
 def shell(*args,check=True): return adb('shell',*args,check=check)
 def save(name,text): (OUT/name).write_text(text)
 def shot(name): (OUT/name).write_bytes(subprocess.check_output(['adb','exec-out','screencap','-p']))
 def ui():
-    shell('uiautomator','dump','/sdcard/azan-audit.xml',check=False)
-    raw=shell('cat','/sdcard/azan-audit.xml')
+    # The first WebView accessibility tree can be unavailable until the
+    # Activity window and renderer are both ready. Never reuse a stale XML.
+    target='/data/local/tmp/azan-audit.xml'
+    shell('rm','-f',target,check=False)
+    dump=shell('uiautomator','dump',target,check=False)
+    raw=adb('exec-out','cat',target,check=False)
+    with (OUT/'ui-dump-attempts.log').open('a') as f:
+        f.write(str(time.time())+' dump='+repr(dump)+' raw-length='+str(len(raw))+'\n')
+    if '<?xml' not in raw:
+        raise ValueError('UI tree not ready: '+dump.strip()+'; '+raw[:200].strip())
     root=ET.fromstring(raw[raw.index('<?xml'):])
-    return raw,list(root.iter('node'))
+    nodes=list(root.iter('node'))
+    if not nodes:
+        raise ValueError('UI dump has no accessibility nodes')
+    return raw,nodes
+def wait_initial_ui(seconds=90):
+    end=time.monotonic()+seconds
+    shot('after-launch.png')
+    while time.monotonic()<end:
+        try:
+            raw,nodes=ui()
+            vals=[n.get('text','')+' '+n.get('content-desc','') for n in nodes]
+            if any(any(k in v for k in ('Продолжить как гость','Пропустить','Азан','Время намаза','Функции Android','Выберите язык')) for v in vals):
+                save('initial-ui.xml',raw)
+                return vals
+        except (ValueError,ET.ParseError,subprocess.CalledProcessError,subprocess.TimeoutExpired) as e:
+            print('waiting for WebView and accessibility',str(e),flush=True)
+        time.sleep(2)
+    shot('initial-ui-timeout.png')
+    raise RuntimeError('No usable KunMusliman WebView/accessibility tree after 90 seconds')
+
 def click(*wanted,exact=False,timeout=18,scroll=False,required=True):
     end=time.monotonic()+timeout
     while time.monotonic()<end:
         try: raw,nodes=ui()
-        except (ValueError,ET.ParseError): time.sleep(.5);continue
+        except (ValueError,ET.ParseError,subprocess.CalledProcessError,subprocess.TimeoutExpired) as e:
+            print('retry UI dump:',str(e),flush=True);time.sleep(1);continue
         for n in nodes:
             values=[n.get('text','').strip(),n.get('content-desc','').strip(),n.get('resource-id','').strip()]
             hit=any((v==w if exact else w.lower() in v.lower()) for w in wanted for v in values if v)
@@ -39,11 +67,13 @@ def click(*wanted,exact=False,timeout=18,scroll=False,required=True):
         save('last-ui.xml',raw)
         if scroll:shell('input','swipe','550','1450','550','650','320',check=False)
         time.sleep(.5)
-    if required: raise RuntimeError('UI target not found: '+str(wanted))
+    if required:
+        shot('ui-target-timeout.png')
+        raise RuntimeError('UI target not found: '+str(wanted))
     return False
 def route():
-    shell('am','start','-n',ACT,'--es','widgetRoute','alerts')
-    time.sleep(3)
+    shell('am','start','-W','-n',ACT,'--es','widgetRoute','alerts')
+    time.sleep(5)
 def active(text):
     return {m.group(0) for m in re.finditer(r'(?im)^.*(?:state\s*[:=]\s*started|state\s*[:=]\s*2).*(?:USAGE_NOTIFICATION|usage\s*[:=]\s*5).*$',text)}
 def is_off(power):
@@ -59,11 +89,16 @@ try:
     shell('media','volume','--stream','5','--set','7',check=False)
     shell('cmd','connectivity','airplane-mode','enable',check=False)
     route()
+    initial=wait_initial_ui()
+    if any('Выберите язык' in v for v in initial):
+        click('Русский',timeout=18)
+        wait_initial_ui()
     # Guest entry and onboarding may or may not appear in offline bundle.
     if click('Продолжить как гость',timeout=12,required=False):
         click('Продолжить как гость',timeout=8,required=False)
-        click('Пропустить',timeout=8,required=False)
+        click('Пропустить',timeout=12,required=False)
         route()
+        wait_initial_ui()
     # Route opens the native-integrated Azan settings without changing package.
     if not click('Азан: без звука','Азан',exact=True,timeout=12,required=False):
         click('Функции Android',timeout=8,required=False)
