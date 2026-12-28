@@ -1,1 +1,1 @@
-<resources><string name="app_name">KunMusliman</string><style name="AppTheme" parent="android:style/Theme.Material.NoActionBar"><item name="android:fontFamily">sans</item><item name="android:windowBackground">#090E0A</item><item name="android:colorAccent">#D3B66F</item><item name="android:windowLightStatusBar">false</item><item name="android:windowLightNavigationBar">false</item></style></resources>
+<resources/>
