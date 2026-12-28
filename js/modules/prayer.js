@@ -81,7 +81,7 @@ function prayerRegionCode(address) {
 
 function usesChechnyaDhuhr(state) {
   const { lat, lng, city, method, regionCode } = state.place;
-  if (state.tz !== 'Europe/Moscow' || method !== '14') return false;
+  if (state.tz !== 'Europe/Moscow' || method !== '14' || state.place.sourceMode==='calculated' || state.place.school!=='0') return false;
   if (regionCode) return regionCode === 'RU-CE';
   // Пока уточняем регион старого сохранённого адреса, узнаём только сам Грозный.
   return /^(грозный|grozny|groznyy|groznyj)$/i.test(city.trim())
@@ -107,7 +107,7 @@ function regionalPrayerCity(place) {
   return null;
 }
 
-window.kunPrayerPushCity = () => prayerState?.place && prayerState.place.sourceMode!=='calculated' && !Object.values(prayerState.appliedCorrections||{}).some(v=>v!==0) ? regionalPrayerCity(prayerState.place) : null;
+window.kunPrayerPushCity = () => prayerState?.place && prayerState.place.sourceMode!=='calculated' && !Object.values(prayerState.appliedCorrections||{}).some(v=>v!==0) ? (prayerState.days[prayerDate(prayerState.tz)]?.meta.regionalSnapshot ? null : regionalPrayerCity(prayerState.place)) : null;
 // Separate fasting source: public village centroid from the regional
 // territorial scheme, not a user's private GPS position. Keep the existing
 // five-city official push mapping unchanged.
@@ -193,17 +193,18 @@ function prayerSource(state, data, day) {
   const date = day?.split('-').reverse().join('-') || null;
   if (!data) return {kind:'unavailable', name:'Нет расписания', url:null, date, timezone:state.tz || null};
   const timezone=state.tz || data.meta.timezone;
-  if (data.meta.regionalCity) return {kind:'official',name:'Расписание ДУМ ЧР · Assolat',url:'https://namaz.islam95.ru/',date,timezone};
+  if (data.meta.regionalCity) return {kind:'official',name:'Расписание ДУМ ЧР · Assolat · региональный календарь',url:'https://namaz.islam95.ru/',date,timezone};
+  if (data.meta.regionalSnapshot) {const labels=globalThis.KunRegionalPrayerSnapshots?.labels[data.meta.regionalSnapshot];if(labels)return {kind:'official',name:labels[0]+' · снимок от '+data.meta.verifiedOn,url:labels[1],date,timezone,backgroundUnavailable:true};}
   if (data.meta.officialSource === 'moscow-cathedral') return {kind:'official',name:'Московская соборная мечеть · снимок',url:'https://www.mihrab.ru/',date,timezone};
   if (usesChechnyaDhuhr(state)) return {kind:'mixed',name:'Зухр по ДУМ ЧР, остальные по '+(data.meta.calculationSource==='adhan-local'?'локальному расчёту Adhan':'расчёту ДУМ РФ'),url:'https://namaz.islam95.ru/',date,timezone};
-  return {kind:'calculated',name:data.meta.calculationSource==='adhan-local'?'Локальный расчёт Adhan · ДУМ РФ, не официальное расписание':'Расчётное расписание (AlAdhan), не официальное местное',url:data.meta.calculationSource==='adhan-local'?'https://github.com/batoulapps/adhan-js':isMoscow(state.place)?'https://www.mihrab.ru/':'https://aladhan.com/prayer-times-api',date,timezone};
+  return {kind:'calculated',name:data.meta.calculationSource==='adhan-local'?'Локальный расчёт Adhan · ДУМ РФ, не официальное расписание':'Расчётное расписание (AlAdhan), не официальное местное',url:data.meta.calculationSource==='adhan-local'?'https://github.com/batoulapps/adhan-js':'https://aladhan.com/prayer-times-api',date,timezone};
 }
 function prayerStoredOffsets(state) {
   const a=globalThis.KunPrayerAdjustments;
   return a&&state?.tz?a.loadCorrections(localStorage,state.place,state.tz):null;
 }
 function prayerBaseTimes(state,record){
-  const mix=usesChechnyaDhuhr(state);
+  const mix=usesChechnyaDhuhr(state)&&!record.meta.regionalSnapshot;
   return Object.fromEntries(PRAYER_ROWS.map(k=>[k,mix&&!record.meta.regionalCity&&k==='Dhuhr'?record.timings[k].slice(0,11)+'12:30:00+03:00':record.timings[k]]));
 }
 function prayerLocalNight(state){
@@ -215,7 +216,7 @@ function prayerLocalNight(state){
 }
 function backgroundPrayerActive(){
   if(window.kunPrayerPush?.enabled?.())return true;
-  try{const p=JSON.parse(localStorage.getItem('__kun_prayer_push_v2')||'null');return p?.active===true&&p.until>Date.now();}catch(_){return false;}
+  try{const p=JSON.parse(localStorage.getItem('__kun_prayer_push_v2')||'null');return p?.until>Date.now()&&(p.active===true||p.deliveryMayContinue===true||(p.active===false&&p.deliveryMayContinue===undefined&&p.installation&&Number.isSafeInteger(p.revision)));}catch(_){return false;}
 }
 function prayerScheduleSnapshot() {
   const state=prayerState;
@@ -251,6 +252,7 @@ function displayPrayerSchedule(state) {
   const a=globalThis.KunPrayerAdjustments;
   let offsets=prayerStoredOffsets(state),records=[data,tomorrow].filter(Boolean);
   let calculated=null;state.appliedCorrections=null;state.correctionWarning='';
+  if(globalThis.KunRegionalPrayerSnapshots?.id(state.place)&&backgroundPrayerActive()&&!regionalPrayerCity(state.place))state.correctionWarning='Местный снимок недоступен при активных фоновых напоминаниях. Выключите их для местного расписания.';
   if(a&&offsets&&data){
     const zero=a.emptyOffsets();
     if(Object.values(offsets).some(v=>v!==0)&&backgroundPrayerActive()){offsets=zero;state.correctionWarning='Ручные поправки не применены, пока включены фоновые напоминания.';}
@@ -290,9 +292,7 @@ function savePrayerLocation(state) {
 
 async function requestPrayerDay(state, day) {
   const slug = state.place.sourceMode==='calculated'?null:regionalPrayerCity(state.place);
-  if (state.days[day]?.meta.regionalCity || state.days[day]?.meta.officialSource === 'moscow-cathedral') return;
-  const moscow = state.place.sourceMode!=='calculated'&&isMoscow(state.place) ? await moscowPrayerDay(day, state.place) : null;
-  if (moscow && validPrayerDay(moscow,day,state.tz)) {state.tz=moscow.meta.timezone;state.days[day]=moscow;return;}
+  if (state.days[day]?.meta.regionalCity) return;
   if (slug) {
     const regional = await regionalPrayerDay(slug, day);
     if (regional && validPrayerDay(regional, day, state.tz)) {
@@ -301,6 +301,13 @@ async function requestPrayerDay(state, day) {
       return;
     }
   }
+  // These snapshots are frontend/local-only. Never enable them while a previously
+  // active server push grant can still deliver a different schedule.
+  const snapshot = !backgroundPrayerActive() && globalThis.KunRegionalPrayerSnapshots?.id(state.place) ? await globalThis.KunRegionalPrayerSnapshots.day(state.place,day) : null;
+  if (snapshot && !backgroundPrayerActive() && validPrayerDay(snapshot,day,state.tz)) {state.tz=snapshot.meta.timezone;state.days[day]=snapshot;return;}
+  const moscow = !backgroundPrayerActive()&&state.place.sourceMode!=='calculated'&&isMoscow(state.place) ? await moscowPrayerDay(day, state.place) : null;
+  if (moscow && !backgroundPrayerActive() && validPrayerDay(moscow,day,state.tz)) {state.tz=moscow.meta.timezone;state.days[day]=moscow;return;}
+  if((state.days[day]?.meta.regionalSnapshot||state.days[day]?.meta.officialSource==='moscow-cathedral')&&backgroundPrayerActive())delete state.days[day];
   if (state.days[day] && state.days[day].meta.calculationSource!=='adhan-local') return;
   const { lat, lng, method, school } = state.place;
   const beno=fastingCalendarCity(state.place)==='beno_yurt',point=beno?BENO_FASTING_POINT:{lat,lng};
@@ -332,11 +339,13 @@ async function refreshPrayerSchedule(state, force = false) {
   const tryRegional = slug && (!state.days[today]?.meta.regionalCity || !state.days[followingDay(today)]?.meta.regionalCity)
     && Date.now() >= (state.regionalRetry || 0);
   const tryMoscow = state.place.sourceMode!=='calculated'&&isMoscow(state.place) && state.days[today]?.meta.officialSource!=='moscow-cathedral' && Date.now()>=(state.moscowRetry||0);
+  const trySnapshot=globalThis.KunRegionalPrayerSnapshots?.id(state.place)&&!backgroundPrayerActive()&&(force||Date.now()>=(state.snapshotRetry||0));
+  if(trySnapshot)state.snapshotRetry=Date.now()+5*60000;
   const tryOnline=[state.days[today],state.days[followingDay(today)]].some(r=>r?.meta.calculationSource==='adhan-local')&&(force||Date.now()>=(state.localRetry||0));
   if(tryOnline)state.localRetry=Date.now()+5*60000;
   if(tryMoscow)state.moscowRetry=Date.now()+5*60000;
   if (tryRegional) state.regionalRetry = Date.now() + 5 * 60000;
-  if (state.current === today && !force && !tryRegional && !tryMoscow && !tryOnline && (!state.failed || Date.now() < state.retryAt)) {
+  if (state.current === today && !force && !tryRegional && !tryMoscow && !trySnapshot && !tryOnline && (!state.failed || Date.now() < state.retryAt)) {
     updateNextPrayer();
     return;
   }
@@ -355,12 +364,12 @@ async function refreshPrayerSchedule(state, force = false) {
     for (const day of Object.keys(state.days)) {
       if (day !== today && day !== tomorrow) delete state.days[day];
     }
-    if (!state.days[today] || (tryRegional && !state.days[today]?.meta.regionalCity) || tryMoscow || (tryOnline&&state.days[today]?.meta.calculationSource==='adhan-local')) {
+    if (!state.days[today] || (tryRegional && !state.days[today]?.meta.regionalCity) || tryMoscow || trySnapshot || (tryOnline&&state.days[today]?.meta.calculationSource==='adhan-local')) {
       displayPrayerSchedule(state);
       await requestPrayerDay(state, today);
       if (state !== prayerState) return;
     }
-    if (!state.days[tomorrow] || (tryRegional && !state.days[tomorrow]?.meta.regionalCity) || (tryOnline&&state.days[tomorrow]?.meta.calculationSource==='adhan-local')) {
+    if (!state.days[tomorrow] || (tryRegional && !state.days[tomorrow]?.meta.regionalCity) || trySnapshot || (tryOnline&&state.days[tomorrow]?.meta.calculationSource==='adhan-local')) {
       displayPrayerSchedule(state);
       await requestPrayerDay(state, tomorrow);
     }
@@ -397,7 +406,7 @@ async function fetchPrayerByCoords(lat, lng, name, country, auto = false, region
     const cached = JSON.parse(localStorage.getItem('prayer_last_response'));
     if (cached?.key === key) {
       for (const [day, data] of Object.entries(cached.days)) {
-        if (!validPrayerDay(data, day, state.tz) || (data.meta.regionalCity && data.meta.regionalCity !== regionalPrayerCity(place)) || (data.meta.officialSource && (data.meta.officialSource!=='moscow-cathedral' || !isMoscow(place)))) continue;
+        if (((data.meta?.regionalSnapshot||data.meta?.officialSource==='moscow-cathedral')&&backgroundPrayerActive()) || (data.meta?.regionalSnapshot && !globalThis.KunRegionalPrayerSnapshots?.cacheAllowed(place,day,data)) || !validPrayerDay(data, day, state.tz) || (data.meta.regionalCity && data.meta.regionalCity !== regionalPrayerCity(place)) || (data.meta.officialSource && (data.meta.officialSource!=='moscow-cathedral' || !isMoscow(place)))) continue;
         prayerDate(data.meta.timezone);
         state.tz = data.meta.timezone;
         state.days[day] = data;
@@ -598,7 +607,7 @@ PL.$('mazhabSelect')?.addEventListener('change', reloadPrayerSettings);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refreshPrayerSchedule(prayerState);
 });
-document.addEventListener('kunmusliman:prayer-push-state',()=>{if(prayerState)displayPrayerSchedule(prayerState)});
+document.addEventListener('kunmusliman:prayer-push-state',()=>{if(!prayerState)return;const state=prayerState;if(backgroundPrayerActive()){for(const day of Object.keys(state.days))if(state.days[day]?.meta.regionalSnapshot||state.days[day]?.meta.officialSource==='moscow-cathedral')delete state.days[day];}displayPrayerSchedule(state);state.snapshotRetry=0;void refreshPrayerSchedule(state,true);});
 window.addEventListener('online', () => {
   refreshPrayerSchedule(prayerState, true);
   resolvePrayerRegion(prayerState);

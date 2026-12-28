@@ -345,15 +345,24 @@ document.getElementById('removePageBtn')?.addEventListener('click', () => {
     writeKhatmJSON('qr_readpages', readKhatmJSON('qr_readpages', []).filter(pg => pg !== k.currentPage));
     updateKhatmUI(); saveUserData(); syncKhatmSurahFromPage(k.currentPage);
 });
+// A legacy round has no reliable per-page credit ledger. Never restart an
+// already credited round locally: that could duplicate rewards.
+function restartUncreditedLegacyKhatm() {
+    if(window.kunWalletLegacyMutationAllowed?.()===false || checkKhatmCooldown())return false;
+    const k=userData.khatm;
+    if(!k || Number(k.readPages)!==0 || (k.confirmedSurahs||[]).length ||
+       k.resetAt || Number(k.totalPagesRead||0)>(Number(k.completedKhatms)||0)*604)return false;
+    ++khatmSyncRequest;
+    Object.assign(k,{readPages:0,currentPage:1,currentSura:1,currentAyah:1,confirmedSurahs:[]});
+    writeKhatmJSON('qr_last',{p:1,s:1,a:1,t:Date.now()});
+    updateKhatmUI();saveUserData();return true;
+}
 document.getElementById('resetKhatmBtn')?.addEventListener('click', () => {
     if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     if (checkKhatmCooldown()) { showNotification('⏳ Сейчас перерыв после хатма!'); return; }
-    if (confirm('Сбросить прогресс чтения и вернуть позицию на первую страницу?')) {
-        const k = userData.khatm || (userData.khatm = {});
-        resetKhatmPosition(k);
-        k.resetAt = Date.now();
-        updateKhatmUI(); saveUserData(); syncKhatmSurahFromPage(1);
-    }
+    if (!confirm('Начать личный хатм заново? Текущий прогресс будет сброшен, чтение начнётся с Аль-Фатихи (стр. 1, аят 1). Закладки, завершённые хатмы, карточки, звёзды и групповой хатм сохранятся.'))return;
+    if (!restartUncreditedLegacyKhatm())showNotification('Для безопасного сброса зачтённого прогресса нужна синхронизация с единым кошельком.');
+    else showNotification('Чтение начинается с Аль-Фатихи.');
 });
 document.getElementById('khatmPeriod')?.addEventListener('change', e => { if(window.kunWalletLegacyMutationAllowed?.()===false)return; userData.khatm.period = parseInt(e.target.value); updateKhatmUI(); saveUserData(); });
 document.getElementById('setPageBtn')?.addEventListener('click', () => {

@@ -121,7 +121,7 @@ function decorateJuma(){
 }
 function decorateKhatm(){
  const position=d.getElementById('currentPositionDisplay');if(!position)return;
- const next=make('button','em-khatm-continue');next.type='button';next.textContent='Продолжить чтение →';
+ const next=make('button','em-khatm-continue');next.type='button';next.id='khatmContinueBtn';next.textContent='Продолжить чтение →';
  next.addEventListener('click',()=>{const p=Math.trunc(Number(root.userData?.khatm?.currentPage)||1);if(typeof root.openQuranPage==='function')root.openQuranPage(Math.max(1,Math.min(604,p)));});
  position.insertAdjacentElement('afterend',next);
  const intro=q('#module-hub-quran .hub-intro');if(!intro)return;

@@ -429,6 +429,8 @@ function showHome(){
 function renderHome(){
   var b=body();if(!b)return;
   var last=lsGet('qr_last'),h='';
+  var k=window.userData?.khatm,managed=window.kunWalletManagedReader;
+  if(st.context==='main'&&managed?.group!==true&&window.kunWalletLegacyMutationAllowed?.()===false&&k?.currentPage&&window.userData?.walletKhatmState)last={p:k.currentPage,s:k.currentSura,a:k.currentAyah};
   if(last&&last.p){
     h+='<button class="qr-continue" data-act="open-page" data-p="'+last.p+'"><span>Продолжить чтение</span><b>'+esc(surahName(last.s))+' · аят '+last.a+'</b><small>страница '+last.p+'</small></button>';
   }
@@ -885,7 +887,7 @@ function updateMiniStatus(){
 function sleepSheet(){
   openSheet('<div class="qr-sheet-h"><b>Таймер сна</b>'+(sleepUntil?'<span>Осталось '+sleepRemaining()+'</span>':'')+'</div><p class="qr-audio-scope">Остановить воспроизведение через</p><div class="qr-sleep-options">'+SLEEP_MINUTES.map(function(n){return '<button class="qr-btn ghost" data-act="pl-sleep" data-minutes="'+n+'">'+(n===60?'1 час':n===120?'2 часа':n+' мин')+'</button>';}).join('')+'</div><button class="qr-btn ghost qr-sleep-off" data-act="pl-sleep" data-minutes="0">Выключить таймер</button>');
 }
-document.addEventListener('visibilitychange',function(){if(!sleepDue())updateMiniStatus();});
+document.addEventListener('visibilitychange',function(){if(document.hidden)deckResumeSave(true);if(!sleepDue())updateMiniStatus();});
 window.addEventListener('pageshow',function(){if(!sleepDue())updateMiniStatus();});
 window.addEventListener('focus',function(){if(!sleepDue())updateMiniStatus();});
 
@@ -942,6 +944,22 @@ function prefetchClip(){
 // Probe another full-surah source after 3s, but keep the first stream alive
 // until a reserve is ready. Never play two recitations or switch mid-surah.
 var deckWatch=null,deckAttempt=0;
+var deckResumePending=null, deckResumeLastWrite=0;
+function deckResumeRead(id,s){try{var map=JSON.parse(localStorage.getItem('qr_deck_resume_v1')||'{}'),v=map[id+':'+s];return v&&Number.isFinite(v.elapsed)&&v.elapsed>0&&Number.isFinite(v.duration)&&v.duration>=v.elapsed&&Number.isInteger(v.source)?v:null;}catch(e){return null;}}
+function deckResumeSave(force,finished){
+  if(!P.deck||P.i<0||!P.q[P.i]||!au)return;
+  var key=rec().id+':'+P.q[P.i].s,t=Number(au.currentTime),d=Number(au.duration);
+  if(!finished&&(au.ended||deckResumePending||!Number.isFinite(t)||!Number.isFinite(d)||d<=0||t<0||t>d||(!force&&Date.now()-deckResumeLastWrite<750)))return;
+  try{var map=JSON.parse(localStorage.getItem('qr_deck_resume_v1')||'{}');if(finished||t===0)delete map[key];else map[key]={elapsed:t,duration:d,source:P.urlIdx,at:Date.now()};var keys=Object.keys(map).sort(function(a,b){return (map[b].at||0)-(map[a].at||0)});keys.slice(120).forEach(function(k){delete map[k]});localStorage.setItem('qr_deck_resume_v1',JSON.stringify(map));deckResumeLastWrite=Date.now();}catch(e){}
+}
+function deckResumeApply(a){var pending=deckResumePending;if(!pending||pending.a!==a||pending.attempt!==deckAttempt||!P.deck||au!==a)return;
+  if(!Number.isFinite(a.duration)||a.duration<=0)return;
+  var t=Math.max(0,Math.min(pending.elapsed,Math.max(0,a.duration-.25)));
+  try{a.currentTime=t;deckResumePending=null;if(deckWatch)deckWatch.baseline=t;}catch(e){}
+}
+function deckResumeLast(id,s){try{localStorage.setItem('kun_deck_last_track_v1',JSON.stringify({id:id,surah:s}));}catch(e){}}
+window.addEventListener('pagehide',function(){deckResumeSave(true);});
+
 function clearDeckWatch(){
   var w=deckWatch;deckWatch=null;if(!w)return;
   clearTimeout(w.probeTimer);clearTimeout(w.deadline);
@@ -1000,48 +1018,50 @@ function ensureAudio(forceDirect){
   }
   au=a;
   try{a.volume=deck&&audioDirect?deckVolume:1;}catch(e){}
-  a.addEventListener('ended',function(){if(au===a){clearDeckWatch();nextAyah(false);}});
+  a.addEventListener('ended',function(){if(au===a){clearDeckWatch();deckResumeSave(true,true);nextAyah(false);}});
   a.addEventListener('error',function(){
     if(au!==a||P.i<0)return;
-    if(P.deck&&!audioDirect){playIndex(P.i,P.urlIdx,false,P.deckHold,true);return;}
+    if(P.deck&&!audioDirect){playIndex(P.i,P.urlIdx,false,P.deckHold,true,false,deckResumeRead(rec().id,P.q[P.i].s));return;}
     if(!P.deck&&rec().clip){retryClip();return;}
     var urls=audioUrls(P.q[P.i]);
     if(P.urlIdx+1<urls.length)playIndex(P.i,P.urlIdx+1,false,P.deck&&P.deckHold);
     else{toast('Не удалось загрузить аудио');audioUnavailable();}
   });
   a.addEventListener('play',function(){if(au===a&&!sleepDue()){renderPlayer();syncMediaState();markPlaying(!P.deck);}});
-  a.addEventListener('pause',function(){if(au!==a)return;miniAudible=false;renderPlayer();syncMediaState();markPlaying(false);});
+  a.addEventListener('pause',function(){if(au!==a)return;deckResumeSave(true);miniAudible=false;renderPlayer();syncMediaState();markPlaying(false);});
   a.addEventListener('playing',function(){if(au!==a)return;if(P.deck){deckProgress(a);return;}miniAudible=true;miniAudioFailed=false;if(!P.deck&&rec().clip){clipWaiting=false;clipAttempts=0;updateMiniStatus();prefetchClip();}renderMini();markPlaying(true);updateMiniStatus();});
   ['waiting','stalled'].forEach(function(ev){a.addEventListener(ev,function(){if(au!==a)return;miniAudible=false;if(P.deck&&!P.deckHold&&!deckWatch)watchDeck(a,true);renderMini();markPlaying(false);updateMiniStatus();});});
   a.addEventListener('seeking',function(){if(au===a){clearWordFollow();if(P.deck&&!P.deckHold){miniAudible=false;clearDeckWatch();watchDeck(a,true);}}});
   ['timeupdate','durationchange','loadedmetadata','seeked'].forEach(function(ev){
-    a.addEventListener(ev,function(){if(au===a&&!sleepDue()){if(P.deck){if(ev==='seeked'&&deckWatch)deckWatch.baseline=Number(a.currentTime)||0;else if(ev==='timeupdate')deckProgress(a);}updateMiniStatus();if(overlay()&&st.view==='page')updateWordFollow();}});
+    a.addEventListener(ev,function(){if(au===a&&!sleepDue()){if(P.deck){if(ev==='loadedmetadata'||ev==='durationchange')deckResumeApply(a);if(ev==='timeupdate'||ev==='seeked')deckResumeSave(ev==='seeked');if(ev==='seeked'&&deckWatch)deckWatch.baseline=Number(a.currentTime)||0;else if(ev==='timeupdate')deckProgress(a);}updateMiniStatus();if(overlay()&&st.view==='page')updateWordFollow();}});
   });
   return a;
 }
 function startSurah(s){
-  P.deck=false;
+  deckResumeSave(true);deckResumePending=null;P.deck=false;
   if(sleepDue()||!rec().full||s<1||s>114)return;
   playEpoch++;P.context=st.context;P.q=[{s:s,a:0,n:0,full:true}];P.page=SP[s-1]||1;playIndex(0,0);
 }
 function startPlayback(from){
-  P.deck=false;
+  deckResumeSave(true);deckResumePending=null;P.deck=false;
   if(!st.data||st.data.localReadOnly||sleepDue())return;
   if(rec().full){var item=st.data.ayahs[Math.max(0,Math.min(from||0,st.data.ayahs.length-1))];if(item)startSurah(item.s);return;}
   playEpoch++;
   P.context=st.context;P.q=st.data.ayahs.slice();P.page=st.page;playIndex(Math.max(0,Math.min(from||0,P.q.length-1)),0);
 }
-function playIndex(i,urlIdx,retry,hold,forceDirect,recovered){
+function playIndex(i,urlIdx,retry,hold,forceDirect,recovered,restore){
   if(sleepDue()||i<0||i>=P.q.length)return;
   clearDeckWatch();deckAttempt++;clearClipRetry();if(!retry)clipAttempts=0;miniAudioFailed=false;miniAudible=false;P.deckHold=!!(P.deck&&hold);
   if(P.deck&&!hold)window.KunDeckAmbience?.prime();
   var a=ensureAudio(forceDirect);
   P.i=i;P.urlIdx=urlIdx||0;
+  deckResumePending=P.deck&&restore&&restore.source===P.urlIdx?{a:a,attempt:deckAttempt,elapsed:restore.elapsed}:null;
   a.src=audioUrls(P.q[i])[P.urlIdx];
+  if(deckResumePending)deckResumeApply(a);
   if(!P.q[i].full)loadWordTiming(rec().ea);
   a.playbackRate=setting('sp',1);
   var epoch=playEpoch,src=a.src,attempt=deckAttempt;
-  if(P.deck&&!hold)watchDeck(a,recovered,0);
+  if(P.deck&&!hold)watchDeck(a,recovered,restore&&restore.source===P.urlIdx?restore.elapsed:0);
   if(hold){a.pause();a.load();}else{var pr=a.play();if(pr&&pr.catch)pr.catch(function(){if(P.deck&&au===a&&epoch===playEpoch&&attempt===deckAttempt&&P.i===i&&a.src===src&&!P.deckHold){audioUnavailable();}});}
   markPlaying(false);renderPlayer();mediaMeta();
 }
@@ -1049,7 +1069,7 @@ function nextAyah(manual){
   if(sleepDue()||P.i<0)return;
   clearClipRetry();
   var current=P.q[P.i];
-  if(P.deck&&current&&current.full){if((manual||setting('auto',true))&&current.s<114)moveDeckSurah(1,!!(manual&&au&&au.paused));else stopAudio();return;}
+  if(P.deck&&current&&current.full){if((manual||setting('auto',true))&&current.s<114)moveDeckSurah(1,!!(manual&&au&&au.paused),!manual);else stopAudio(!manual);return;}
   if(current&&current.full){
     // Полная сура не соответствует одной странице: никаких auto markRead, хатма или наград.
     if(P.context!=='juma'&&(manual||setting('auto',true))&&current.s<114)startSurah(current.s+1);else stopAudio();
@@ -1076,8 +1096,8 @@ function nextAyah(manual){
   }else stopAudio();
 }
 function prevAyah(){if(sleepDue()||P.i<0)return;var a=P.q[P.i];if(P.deck&&a&&a.full){moveDeckSurah(-1,!!(au&&au.paused));return;}if(a&&a.full){startSurah(Math.max(1,a.s-1));return;}if(P.i>0)playIndex(P.i-1,0);else if(P.i===0)playIndex(0,0);}
-function stopAudio(){
-  playEpoch++;clearDeckWatch();clearClipRetry();clipAttempts=0;lastPrefetch='';miniAudioFailed=false;miniAudible=false;clearSleep();P.q=[];P.i=-1;P.context='main';P.deck=false;P.deckHold=false;
+function stopAudio(finished){
+  if(finished!==true)deckResumeSave(true);deckResumePending=null;playEpoch++;clearDeckWatch();clearClipRetry();clipAttempts=0;lastPrefetch='';miniAudioFailed=false;miniAudible=false;clearSleep();P.q=[];P.i=-1;P.context='main';P.deck=false;P.deckHold=false;
   if(au){au.pause();au.removeAttribute('src');try{au.load();}catch(e){}}
   try{if('mediaSession' in navigator){navigator.mediaSession.metadata=null;navigator.mediaSession.playbackState='none';}}catch(e){}
   markPlaying();renderPlayer();
@@ -1191,7 +1211,7 @@ function syncMediaState(){
   try{if('mediaSession' in navigator)navigator.mediaSession.playbackState=P.i<0?'none':(au&&!au.paused&&!clipWaiting&&(!P.deck||miniAudible)?'playing':'paused');}catch(e){}
 }
 function pauseAudio(){
-  if(P.deck){P.deckHold=true;clearDeckWatch();}
+  deckResumeSave(true);if(P.deck){P.deckHold=true;clearDeckWatch();}
   if(clipWaiting)clearClipRetry();
   if(au)au.pause();
   renderPlayer();syncMediaState();
@@ -1200,7 +1220,7 @@ function resumeAudio(){
   if(sleepDue()||!au||P.i<0)return;
   P.deckHold=false;
   if(P.deck)window.KunDeckAmbience?.prime();
-  if(miniAudioFailed){playIndex(P.i,0);return;}
+  if(miniAudioFailed){var saved=P.deck&&deckResumeRead(rec().id,P.q[P.i].s);playIndex(P.i,saved?saved.source:0,false,false,false,false,saved);return;}
   if(!P.deck&&rec().clip&&(clipWaiting||au.error)){playIndex(P.i,0);return;}
   var a=au,epoch=playEpoch;if(P.deck)watchDeck(a,false);var pr=a.play();if(pr&&pr.catch)pr.catch(function(){if(P.deck&&au===a&&playEpoch===epoch&&!P.deckHold)audioUnavailable();});
 }
@@ -1403,7 +1423,7 @@ function deckState(){
     count:P.q.length,playing:!!(a&&au&&!au.paused&&!clipWaiting&&miniAudible&&!miniAudioFailed),
     pending:!!(a&&au&&!miniAudioFailed&&(clipWaiting||(P.deck&&!P.deckHold&&!!deckWatch)||(!au.paused&&!miniAudible))),
     paused:!!(a&&au&&au.paused&&!miniAudioFailed&&!clipWaiting&&!(P.deck&&!P.deckHold&&deckWatch)),
-    failed:!!(a&&miniAudioFailed),elapsed:a&&au&&Number.isFinite(au.currentTime)?au.currentTime:0,duration:a?duration:0,volume:audioDeck&&audioDirect&&au&&Number.isFinite(au.volume)?au.volume:deckVolume,volumeOnDevice:!!(audioDeck&&audioDirect&&au&&Math.abs(au.volume-deckVolume)>.04)};
+    failed:!!(a&&miniAudioFailed),elapsed:deckResumePending?deckResumePending.elapsed:a&&au&&Number.isFinite(au.currentTime)?au.currentTime:0,duration:a?duration:0,volume:audioDeck&&audioDirect&&au&&Number.isFinite(au.volume)?au.volume:deckVolume,volumeOnDevice:!!(audioDeck&&audioDirect&&au&&Math.abs(au.volume-deckVolume)>.04)};
 }
 function deckChooseReciter(id){
   if(!RECS.some(function(r){return r.id===id;}))return false;
@@ -1414,13 +1434,13 @@ function startDeckSurah(id,s){
   if(!Number.isInteger(s)||s<1||s>114||!RECS.some(function(r){return r.id===id;}))return false;
   stopAudio();putSetting('rec',id);playEpoch++;P.deck=true;P.context='main';P.page=SP[s-1]||1;
   P.q=[{s:s,a:0,n:0,full:true}];
-  playIndex(0,0);return true;
+  var resume=deckResumeRead(id,s),urls=audioUrls(P.q[0]);if(resume&&(!urls[resume.source]))resume=null;deckResumeLast(id,s);playIndex(0,resume?resume.source:0,false,false,false,false,resume);return true;
 }
-function moveDeckSurah(delta,hold){
+function moveDeckSurah(delta,hold,finished){
   if(!P.deck||P.i<0||sleepDue())return false;
   var current=P.q[P.i],s=current.s+delta;
   if(s<1){if(au)au.currentTime=0;return false;}if(s>114){stopAudio();return false;}
-  playEpoch++;P.page=SP[s-1]||1;P.q=[{s:s,a:0,n:0,full:true}];playIndex(0,0,false,hold);return true;
+  if(!finished&&!au?.ended)deckResumeSave(true);deckResumePending=null;deckResumeLast(rec().id,s);playEpoch++;P.page=SP[s-1]||1;P.q=[{s:s,a:0,n:0,full:true}];playIndex(0,0,false,hold);return true;
 }
 function openDeckPlaybackReader(){
   if(window.kunWalletLegacyMutationAllowed?.()===false&&!window.kunWalletManagedReader?.active()){window.kunWalletManagedNavigation?.entry('reader');return;}
@@ -1434,7 +1454,7 @@ function openDeckPlaybackReader(){
 }
 window.KunQuranDeckAudio=Object.freeze({
   catalog:function(){return {reciters:RECS.map(function(r){return {id:r.id,name:r.n,clip:!!r.clip,fullSurah:!!DECK_FULL_SOURCES[r.id]};}),surahs:S.map(function(x){return {number:x.n,name:x.r,arabic:x.a,ayahs:x.c};})};},
-  state:deckState,choose:deckChooseReciter,start:startDeckSurah,
+  state:deckState,bookmark:deckResumeRead,choose:deckChooseReciter,start:startDeckSurah,
   pause:pauseAudio,resume:resumeAudio,stop:stopAudio,
   previous:function(){if(P.deck&&P.i>=0&&P.q[P.i].full){moveDeckSurah(-1,!!(au&&au.paused));return;}if(P.i>0){if(P.deck&&au&&au.paused)playIndex(P.i-1,0,false,true);else prevAyah();}},
   next:function(){if(P.deck&&P.i>=0&&P.q[P.i].full){moveDeckSurah(1,!!(au&&au.paused));return;}if(P.i>=0&&P.i+1<P.q.length){if(P.deck&&au&&au.paused)playIndex(P.i+1,0,false,true);else nextAyah(true);}},
@@ -1445,7 +1465,7 @@ window.KunQuranDeckAudio=Object.freeze({
     }
     return audioDeck&&audioDirect&&au&&Number.isFinite(au.volume)?au.volume:deckVolume;
   },
-  seek:function(seconds){if(P.i>=0&&au&&Number.isFinite(au.duration)&&au.duration>0&&Number.isFinite(seconds))au.currentTime=Math.max(0,Math.min(au.duration,seconds));},
+  seek:function(seconds){if(P.i>=0&&au&&Number.isFinite(au.duration)&&au.duration>0&&Number.isFinite(seconds)){deckResumePending=null;au.currentTime=Math.max(0,Math.min(au.duration,seconds));deckResumeSave(true);}},
   openReading:function(s){if(P.i>=0)openFromMini();else window.openQuranReader(Number(s)||1);}
 });
 

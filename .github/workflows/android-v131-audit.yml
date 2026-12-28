@@ -1,0 +1,158 @@
+name: KunMusliman v131 disposable Android QA
+on:
+  push:
+    branches: ['audit/android-v131-smoke']
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/audit/android-v131-smoke'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - name: Bundle public selected v131 with official native 1.3 shell
+        run: |
+          set -euxo pipefail
+          mkdir -p audit-results
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+          # Only adjust bundler's explicit source-version guard for this disposable QA build.
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('android/scripts/bundle_site.py')
+          s=p.read_text()
+          assert "r'kunmusliman-v130'" in s
+          s=s.replace("r'kunmusliman-v130'","r'kunmusliman-v131'").replace("'source':'v130'","'source':'v131'")
+          p.write_text(s)
+          PY
+          python3 android/scripts/prepare.py .
+          python3 android/scripts/bundle_site.py .
+          cp -r android/v13-overrides/. android/app/src/main/assets/site/
+          mkdir -p android/app/src/main/res/raw
+          for i in 1 2 3 4 5; do cp "android/app/src/main/assets/site/azan/azan-$i.m4a" "android/app/src/main/res/raw/azan_$i.m4a"; done
+          python3 - <<'PY'
+          import json,hashlib,pathlib
+          r=pathlib.Path('android/app/src/main/assets/site');p=r/'bundled-content.json';d=json.loads(p.read_text());d['version']='1.3-v131-disposable-qa';d['files']={f.relative_to(r).as_posix().removesuffix('.bin') if f.name.endswith('.gz.bin') else f.relative_to(r).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(r.rglob('*')) if f.is_file() and f!=p}
+          assert 'data/prayer-geo/regional-official.json' in d['files'] and 'js/modules/prayer-regional-snapshots.js' in d['files']
+          assert '<meta name="kun-release" content="131">' in (r/'index.html').read_text()
+          p.write_text(json.dumps(d,sort_keys=True,separators=(',',':')))
+          print('Public runtime integrity manifest:',len(d['files']))
+          # DevTools is enabled only in the explicitly debuggable disposable build.
+          p=pathlib.Path('android/app/src/main/java/com/kunmusliman/app/MainActivity.java');s=p.read_text();needle='new WebView(this)'
+          assert s.count(needle)==1
+          # Enable after WebView creation, without modifying release source or behavior.
+          pos=s.index(';',s.index(needle))+1
+          s=s[:pos]+'\n        if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) android.webkit.WebView.setWebContentsDebuggingEnabled(true);\n'+s[pos:]
+          p.write_text(s)
+          PY
+          (cd android && node --test tests/native-google.cjs | tee ../audit-results/native-google.log)
+      - name: Native unit tests and debug APK only (no release)
+        run: |
+          set -euxo pipefail
+          gradle -p android --no-daemon :app:testDebugUnitTest :app:assembleDebug | tee audit-results/build.log
+          cp -r android/app/build/test-results/testDebugUnitTest audit-results/native-junit
+          cp android/app/build/outputs/apk/debug/app-debug.apk audit-results/candidate-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs audit-results/candidate-debug.apk > audit-results/debug-signature.txt
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging audit-results/candidate-debug.apk > audit-results/badging.txt
+          sha256sum audit-results/candidate-debug.apk | tee audit-results/candidate-sha256.txt
+          curl -fsSL --retry 3 'https://github.com/Mgmdov/Kunmusliman/releases/download/android-v1.3/KunMusliman-1.3.apk' -o published.apk
+          echo '79e6334d2e3c680df9291eeabfce7666379ead5f741c3c03f631aba3247e8e00  published.apk' | sha256sum -c
+          # Re-sign ONLY a test copy of old 1.3 with the disposable runner key
+          # for a UID/data-preservation rehearsal; never publish it as update.
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --out audit-results/old-test.apk published.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs audit-results/old-test.apk > audit-results/old-test-signature.txt
+          python3 android/scripts/audit-v131-static.py audit-results/candidate-debug.apk | tee audit-results/static-report.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v131-debug-build-audit
+          path: audit-results/
+          retention-days: 3
+  emulator:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 35, 36]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: v131-debug-build-audit
+          path: build-audit
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - name: Boot lightweight actual Android emulator (not browser UA)
+        run: |
+          set -euxo pipefail
+          mkdir -p audit-results
+          sdkmanager --install 'emulator' 'platform-tools' 'system-images;android-${{ matrix.api }};default;x86_64'
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_USER_HOME=$ANDROID_USER_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo no | avdmanager create avd --force -n KunV131 -k 'system-images;android-${{ matrix.api }};default;x86_64' --path "$ANDROID_AVD_HOME/KunV131.avd" -d pixel_6
+          test -f "$ANDROID_AVD_HOME/KunV131.avd/config.ini"
+          if [ ! -f "$ANDROID_AVD_HOME/KunV131.ini" ]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\npath.rel=avd/KunV131.avd\ntarget=android-%s\n' "$ANDROID_AVD_HOME/KunV131.avd" '${{ matrix.api }}' > "$ANDROID_AVD_HOME/KunV131.ini"
+          fi
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx KunV131
+          # Virtual audio sink if supported; otherwise CPU-only UI and notification audit.
+          AUDIO='-no-audio'
+          if command -v pulseaudio && pulseaudio --start --exit-idle-time=-1 && pactl load-module module-null-sink sink_name=kun_v131_audit >/dev/null && pactl set-default-sink kun_v131_audit; then
+            AUDIO=''
+            echo 1 > audit-results/virtual-audio-available.txt
+          else echo 0 > audit-results/virtual-audio-available.txt; fi
+          export QEMU_AUDIO_DRV=pa
+          nohup "$ANDROID_HOME/emulator/emulator" -avd KunV131 -no-window -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -no-boot-anim -no-metrics -memory 2048 -cores 2 $AUDIO >audit-results/emulator.log 2>&1 < /dev/null &
+          pid=$!
+          sleep 3
+          kill -0 "$pid"
+          timeout 300 adb wait-for-device
+          timeout 300 bash -c 'until adb shell getprop sys.boot_completed | tr -d "\r" | grep -q "^1$"; do sleep 3; done'
+          adb shell input keyevent 82
+          adb shell wm size 720x1280
+          adb shell wm density 280
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb devices -l | tee audit-results/devices.txt
+          adb shell getprop ro.build.version.sdk | tee audit-results/api.txt
+          # One step holds emulator process through the full test.
+          node android/scripts/audit-v131-device.mjs
+      - name: Collect native evidence
+        if: always()
+        run: |
+          adb logcat -d > audit-results/final-logcat.txt 2>&1 || true
+          adb shell dumpsys appwidget > audit-results/final-widget.txt 2>&1 || true
+          adb shell dumpsys alarm > audit-results/final-alarm.txt 2>&1 || true
+          adb shell dumpsys package com.kunmusliman.app > audit-results/final-package.txt 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v131-android-api-${{ matrix.api }}-audit
+          path: audit-results/
+          retention-days: 3

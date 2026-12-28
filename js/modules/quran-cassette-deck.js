@@ -189,7 +189,7 @@ function sync(){
  text('.qd-display-reciter',loaded?rec(loaded).name:'Выберите одну из кассет');
  var label=q('.qd-photo-surah-label');if(label){label.textContent=surah.arabic;label.classList.toggle('original',surah.number===1);}
  text('.qd-display-ayah',loaded?'СУРА '+surah.number+' · ЦЕЛИКОМ':'—');
- var elapsed=working?st.elapsed:0,duration=working?st.duration:0;
+ var saved=loaded&&engine.bookmark?.(loaded,selectedSurah),elapsed=working?st.elapsed:saved?.elapsed||0,duration=working?st.duration:saved?.duration||0;
  text('.qd-clock',time(elapsed)+' / '+(duration?time(duration):'—:—'));text('.qd-track-current',time(elapsed));text('.qd-track-total',duration?time(duration):'—:—');
  var seek=q('.qd-seek');seek.disabled=!working||!duration||busyNow||st.failed;if(!seek.matches(':active')){seek.max=duration||1;seek.value=elapsed;}seek.style.setProperty('--qd-seek-pct',duration?100*elapsed/duration+'%':'0%');
  var vol=q('#qdVolume');if(vol&&!vol.matches(':active')){vol.value=st.volume;var dial=q('.qd-photo-dial');dial.style.setProperty('--qd-volume-angle',((st.volume-1)*240)+'deg');}
@@ -221,7 +221,7 @@ function click(e){
  sync();
 }
 function changed(e){
- if(e.target.id==='qdSurah'){var s=Number(e.target.value);if(!Number.isInteger(s)||s<1||s>114)return;engine.stop();selectedSurah=s;sync();}
+ if(e.target.id==='qdSurah'){var s=Number(e.target.value);if(!Number.isInteger(s)||s<1||s>114)return;engine.stop();selectedSurah=s;try{localStorage.setItem('kun_deck_last_track_v1',JSON.stringify({id:loaded,surah:s}));}catch(e){}sync();}
  else if(e.target.id==='qdClick'){clickEnabled=e.target.checked;try{localStorage.setItem('kun_deck_click',clickEnabled?'1':'0');}catch(x){}}
  else if(e.target.classList.contains('qd-seek')){engine.seek(Number(e.target.value));sync();}
  else if(e.target.id==='qdVolume'){var desired=Number(e.target.value),actual=engine.volume(desired);e.target.value=actual;text('.qd-volume-note',Math.abs(actual-desired)>.04?'Громкость регулируется на устройстве':'Громкость '+Math.round(actual*100)+'%');sync();}
@@ -241,7 +241,7 @@ function openDeck(){
  try{clickEnabled=localStorage.getItem('kun_deck_click')!=='0';}catch(e){}
  var st=engine.state();
  if(st.active&&rec(st.reciter)){loaded=st.reciter;selectedSurah=st.surah||1;phase='ready';}
- else if(!initialized){var saved=null;try{saved=localStorage.getItem('kun_deck_reciter');}catch(e){}loaded=saved===''?null:rec(saved)?saved:'ar.alafasy';selectedSurah=1;phase=loaded?'ready':'empty';}
+ else if(!initialized){var saved=null;try{saved=localStorage.getItem('kun_deck_reciter');}catch(e){}loaded=saved===''?null:rec(saved)?saved:'ar.alafasy';selectedSurah=1;try{var last=JSON.parse(localStorage.getItem('kun_deck_last_track_v1')||'null');if(last&&last.id===loaded&&Number.isInteger(last.surah)&&last.surah>=1&&last.surah<=114)selectedSurah=last.surah;}catch(e){}phase=loaded?'ready':'empty';}
  else if(loaded){phase='ready';}
  initialized=true;
  returnFocus=document.activeElement;
