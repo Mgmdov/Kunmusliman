@@ -44,16 +44,35 @@ jobs:
           yes | sdkmanager --licenses >/dev/null
           set -o pipefail
           sdkmanager --install 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
-          echo no | avdmanager create avd --force --name AzanAudit --package 'system-images;android-35;google_apis;x86_64'
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_USER_HOME=$ANDROID_USER_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo no | avdmanager create avd --force --name AzanAudit --path "$ANDROID_AVD_HOME/AzanAudit.avd" --package 'system-images;android-35;google_apis;x86_64'
+          # Explicitly verify that emulator sees the same AVD home as avdmanager.
+          ls -la "$ANDROID_AVD_HOME"
+          test -f "$ANDROID_AVD_HOME/AzanAudit.avd/config.ini"
+          # Some command-tools releases write the .ini in another user directory.
+          if [ ! -f "$ANDROID_AVD_HOME/AzanAudit.ini" ]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\npath.rel=avd/AzanAudit.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME/AzanAudit.avd" > "$ANDROID_AVD_HOME/AzanAudit.ini"
+          fi
+          emulator -list-avds | tee audit-results/avd-list.txt
+          grep -Fx AzanAudit audit-results/avd-list.txt
           curl -fsSL --retry 3 'https://github.com/Mgmdov/Kunmusliman/releases/download/android-v1.3/KunMusliman-1.3.apk' -o release.apk
           echo '79e6334d2e3c680df9291eeabfce7666379ead5f741c3c03f631aba3247e8e00  release.apk' | tee audit-results/sha256.txt | sha256sum --check
           # Never use -no-audio; investigate the actual notification player.
-          emulator -avd AzanAudit -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none >audit-results/emulator.log 2>&1 &
-      - name: Wait for virtual Android to boot
-        run: |
-          set -euxo pipefail
+          trap 'tail -100 audit-results/emulator.log || true' ERR
+          nohup emulator -avd AzanAudit -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none >audit-results/emulator.log 2>&1 < /dev/null &
+          EMUPID=$!
+          sleep 3
+          kill -0 "$EMUPID"
           timeout 300 adb wait-for-device
           timeout 300 bash -c 'until adb shell getprop sys.boot_completed | tr -d "\r" | grep -q "^1$"; do sleep 3; done'
+          adb devices -l | tee audit-results/devices.txt
+      - name: Prepare booted virtual Android
+        run: |
+          set -euxo pipefail
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
           adb shell settings put global window_animation_scale 0
