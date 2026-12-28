@@ -1,5 +1,5 @@
 (()=>{'use strict';
- if(window.top!==window||location.protocol!=='https:'||location.host!=='mgmdov.github.io'||!location.pathname.startsWith('/Kunmusliman/'))return;
+ if(window.top!==window||location.protocol!=='http:'||location.host!=='127.0.0.1:38143'||!location.pathname.startsWith('/Kunmusliman/'))return;
  const bridge=window.webkit?.messageHandlers?.kunNative;if(!bridge)return;
  let last='';const send=(kind,data={})=>bridge.postMessage({kind,...data});
  function publish(){const x=window.KunPrayerScheduleUI?.snapshot?.();if(!x)return;
