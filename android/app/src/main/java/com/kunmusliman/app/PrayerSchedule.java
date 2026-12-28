@@ -1,36 +1,56 @@
 package com.kunmusliman.app;
-import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import java.time.*;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import org.json.*;
+import android.content.*;
+
 final class PrayerSchedule {
-    static final Set<String> KEYS = new HashSet<>(java.util.Arrays.asList("Fajr","Dhuhr","Asr","Maghrib","Isha"));
-    static final long RANGE = 3L * 86400000;
+    static final String[] KEYS={"Fajr","Dhuhr","Asr","Maghrib","Isha"};
+    static final String[] NAMES={"Фаджр","Зухр","Аср","Магриб","Иша"};
+    static final DateTimeFormatter CLOCK=DateTimeFormatter.ofPattern("HH:mm",Locale.ROOT);
     static final class Event {
-        final String key,name,time; final long at;
-        Event(String key,String name,String time,long at){this.key=key;this.name=name;this.time=time;this.at=at;}
+        final String key,name,time; final long at; final LocalDate day;final boolean fallback;
+        Event(int idx,long ms,ZonedDateTime date,boolean local){
+            key=KEYS[idx];name=NAMES[idx];at=ms;time=CLOCK.format(date);day=date.toLocalDate();fallback=local;
+        }
         String id(){return key+"-"+at;}
     }
-    final String city,district,source,timezone; final List<Event> events; final JSONObject raw;
-    PrayerSchedule(String city,String district,String source,String timezone,List<Event> events,JSONObject raw){this.city=city;this.district=district;this.source=source;this.timezone=timezone;this.events=events;this.raw=raw;}
+    final String city,district,source,timezone;
+    final List<Event> events;
+    final JSONObject raw;
+    private PrayerSchedule(String city,String district,String source,String timezone,List<Event> events,JSONObject raw){
+        this.city=city;this.district=district;this.source=source;this.timezone=timezone;this.events=events;this.raw=raw;
+    }
     String location(){return district.isEmpty()?city:city+" · "+district;}
+    LocalDate localDate(long ms){return Instant.ofEpochMilli(ms).atZone(ZoneId.of(timezone)).toLocalDate();}
+    static String clean(JSONObject o,String k,int max)throws Exception{
+        String v=o.getString(k).trim();if(v.length()>max||v.matches("(?s).*[\\p{Cntrl}\\u202A-\\u202E\\u2066-\\u2069].*"))throw new Exception();return v;
+    }
     static PrayerSchedule parse(JSONObject obj,long now){
-        try {
-            String city=obj.getString("city"), district=obj.getString("district"), source=obj.getString("source"), timezone=obj.getString("timezone");
-            if(city.isEmpty()||city.length()>120||district.length()>120||source.isEmpty()||source.length()>250)return null;
-            ZoneId.of(timezone);JSONArray array=obj.getJSONArray("events");if(array.length()<1||array.length()>10)return null;
-            ArrayList<Event> events=new ArrayList<>();HashSet<String> ids=new HashSet<>();long prev=0;
+        try{
+            String city=clean(obj,"city",120),district=clean(obj,"district",120),source=clean(obj,"source",250),timezone=obj.getString("timezone");
+            if(city.isEmpty()||source.isEmpty())return null;
+            ZoneId zone=ZoneId.of(timezone);JSONArray array=obj.getJSONArray("events");
+            if(array.length()==0||array.length()>155||array.length()%5!=0)return null;
+            List<Event> events=new ArrayList<>();Event prev=null;
             for(int i=0;i<array.length();i++){
-                JSONObject row=array.getJSONObject(i);String key=row.getString("key"),name=row.getString("name"),time=row.getString("time");long at=row.getLong("at");
-                if(!KEYS.contains(key)||name.isEmpty()||name.length()>30||at<=prev||at<now-RANGE||at>now+RANGE||!time.matches("(?:[01][0-9]|2[0-3]):[0-5][0-9]"))return null;
-                Event e=new Event(key,name,time,at);if(!ids.add(e.id()))return null;events.add(e);prev=at;
+                JSONObject row=array.getJSONObject(i);long at=row.getLong("at");
+                if(!KEYS[i%5].equals(row.getString("key"))||at<now-33L*86400000||at>now+33L*86400000)return null;
+                Event e=new Event(i%5,at,Instant.ofEpochMilli(at).atZone(zone),row.optBoolean("local",false));
+                if(!e.time.equals(row.getString("time"))||prev!=null&&(e.at<=prev.at||!e.day.equals(i%5==0?prev.day.plusDays(1):prev.day)))return null;
+                events.add(e); prev=e;
             }
             return new PrayerSchedule(city,district,source,timezone,events,obj);
         }catch(Exception e){return null;}
     }
+    static PrayerSchedule read(Context c){
+        try{return parse(new JSONObject(c.getSharedPreferences("kun",0).getString("schedule","")),System.currentTimeMillis());}
+        catch(Exception e){return null;}
+    }
     Event next(long now){for(Event e:events)if(e.at>now)return e;return null;}
-    List<Event> upcoming(long now,int lead){List<Event> list=new ArrayList<>();for(Event e:events)if(e.at-lead*60000L>now)list.add(e);return list;}
+    Event find(long at){for(Event e:events)if(e.at==at)return e;return null;}
+    List<Event> onDay(Event e){
+        List<Event> out=new ArrayList<>();for(Event x:events)if(x.day.equals(e.day))out.add(x);return out;
+    }
 }

@@ -1,0 +1,13 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:id="@+id/kw_root">
+  <ImageView android:id="@+id/kw_art" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+  <Chronometer android:id="@+id/kw_timer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:countDown="true" android:visibility="gone" android:maxLines="1"/>
+  <FrameLayout android:id="@+id/kw_gear_box" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone">
+    <TextView android:id="@+id/kw_gear" android:layout_width="32dp" android:layout_height="32dp" android:contentDescription="@string/kw_edit" android:background="?android:attr/selectableItemBackgroundBorderless"/>
+  </FrameLayout>
+  <FrameLayout android:id="@+id/kw_z_box" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone">
+    <TextView android:id="@+id/kw_z" android:layout_width="42dp" android:layout_height="42dp" android:contentDescription="@string/kw_za" android:background="?android:attr/selectableItemBackgroundBorderless"/>
+  </FrameLayout>
+  <FrameLayout android:id="@+id/kw_s_box" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone">
+    <TextView android:id="@+id/kw_s" android:layout_width="42dp" android:layout_height="42dp" android:contentDescription="@string/kw_sa" android:background="?android:attr/selectableItemBackgroundBorderless"/>
+  </FrameLayout>
+</FrameLayout>

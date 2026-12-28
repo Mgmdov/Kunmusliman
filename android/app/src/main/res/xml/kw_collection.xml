@@ -1,0 +1,7 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+ android:initialLayout="@layout/kw_widget" android:initialKeyguardLayout="@layout/kw_widget"
+ android:minWidth="245dp" android:minHeight="110dp"
+ android:targetCellWidth="4" android:targetCellHeight="2" android:minResizeWidth="98dp" android:minResizeHeight="44dp"
+ android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen|keyguard"
+ android:widgetFeatures="reconfigurable|configuration_optional" android:configure="com.kunmusliman.app.WidgetConfigActivity"
+ android:previewImage="@drawable/kw_preview_collection" android:updatePeriodMillis="1800000"/>

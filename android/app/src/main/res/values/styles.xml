@@ -1,0 +1,17 @@
+<resources>
+<style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+ <item name="android:windowBackground">#09090B</item>
+ <item name="android:fontFamily">sans</item>
+ <item name="android:colorAccent">#E3E4EA</item>
+ <item name="android:windowLightStatusBar">false</item>
+</style>
+<string name="app_name">KunMusliman</string>
+<string name="kw_prayer">Время намазов</string>
+<string name="kw_collection">Моя коллекция</string>
+<string name="kw_zikr">Зикр</string>
+<string name="kw_salawat">Салават</string>
+<string name="kw_pair">Зикр и салават</string>
+<string name="kw_edit">Тема и форма виджета</string>
+<string name="kw_za">Зикр, добавить один</string>
+<string name="kw_sa">Салават, добавить один</string>
+</resources>
