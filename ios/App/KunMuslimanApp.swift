@@ -87,8 +87,8 @@ struct RootView: View {
             if model.failed {
                 VStack(spacing: 22) {
                     Image(systemName: "wifi.slash").font(.system(size: 42))
-                    Text("Нет подключения").font(.title2.bold())
-                    Text("Коран доступен без интернета.").foregroundStyle(.secondary)
+                    Text("Не удалось открыть приложение").font(.title2.bold())
+                    Text("Коран доступен без интернета. Можно повторить запуск.").foregroundStyle(.secondary)
                     Button("Открыть Коран офлайн") { model.showOffline = true }.buttonStyle(.borderedProminent)
                     Button("Повторить") { model.failed = false; model.reload?() }.buttonStyle(.bordered)
                     Button("Функции iPhone") { model.showTools = true }.buttonStyle(.bordered)
@@ -172,7 +172,7 @@ struct OfflineQuranView: View {
 
 struct AppWebView: UIViewRepresentable {
     let model: AppModel
-    static let home = URL(string: "https://mgmdov.github.io/Kunmusliman/")!
+    static let home = URL(string: "http://127.0.0.1:38143/Kunmusliman/")!
     func makeCoordinator() -> Coordinator { Coordinator(model) }
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration(); config.websiteDataStore = .default(); config.allowsInlineMediaPlayback = true
@@ -182,9 +182,17 @@ struct AppWebView: UIViewRepresentable {
         controller.add(context.coordinator, name: "kunNative")
         let web = WKWebView(frame: .zero, configuration: config); web.navigationDelegate = context.coordinator; web.uiDelegate = context.coordinator; web.scrollView.contentInsetAdjustmentBehavior = .never
         web.allowsBackForwardNavigationGestures = true
+        let start: () -> Void = { [weak web, weak model] in
+            LocalSiteServer.shared.start { ok in
+                DispatchQueue.main.async {
+                    if ok { web?.load(URLRequest(url: Self.home)) }
+                    else { model?.failed = true }
+                }
+            }
+        }
+        model.reload = start
         if ProcessInfo.processInfo.arguments.contains("-kun-offline-test") { DispatchQueue.main.async { model.failed = true } }
-        else { web.load(URLRequest(url: Self.home)) }
-        model.reload = { [weak web] in web?.load(URLRequest(url: Self.home)) }
+        else { start() }
         return web
     }
     func updateUIView(_ uiView: WKWebView, context: Context) {}
@@ -203,7 +211,7 @@ struct AppWebView: UIViewRepresentable {
             }
         }
         init(_ model: AppModel) { self.model = model }
-        func own(_ url: URL?) -> Bool { guard let url else { return false }; return url.scheme == "https" && url.host == "mgmdov.github.io" && url.path.hasPrefix("/Kunmusliman/") }
+        func own(_ url: URL?) -> Bool { guard let url else { return false }; return url.scheme == "http" && url.host == "127.0.0.1" && url.port == 38143 && url.path.hasPrefix("/Kunmusliman/") }
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             if navigationAction.targetFrame?.isMainFrame == false { decisionHandler(.allow); return }
             let url = navigationAction.request.url
