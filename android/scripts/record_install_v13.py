@@ -90,7 +90,10 @@ try:
    if contains('unknown-source',['Settings','Настройки','unknown apps','неизвестных приложений','not allowed'],timeout=5):
     tap('source-settings',['Settings','Настройки'],timeout=8,optional=True,exact=True)
     time.sleep(2);tap('source-allow',['Allow from this source','Разрешить установку из этого источника','Allow apps from this source'],timeout=10,optional=True)
-    sh('input','keyevent','4');time.sleep(2)
+    tap('permission-back',['Navigate up'],timeout=5,optional=True,exact=True);time.sleep(2)
+    if not contains('install-after-permission',['Do you want to install','Install this app','Установить это приложение'],timeout=5):
+     # Reopen downloaded APK from actual Downloads after source approval.
+     if open_downloads():tap('apk-after-permission',['KunMusliman-1.3.apk'],timeout=12);time.sleep(2)
    if tap('install-button',['Install','Установить'],timeout=20,optional=True,exact=True):
     report['installer_ui']=True
     if tap('open-installed',['Open','Открыть'],timeout=70,optional=True,exact=True):report['app_opened']=True;time.sleep(5)
