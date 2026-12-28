@@ -1,12 +1,12 @@
-name: KunMusliman latest v131 focused native QA
+name: KunMusliman experimental native cassette MediaSession QA
 on:
   push:
-    branches: ['audit/android-v131-focused-followup']
+    branches: ['audit/android-v131-mediasession']
 permissions:
   contents: read
 jobs:
   build:
-    if: github.ref == 'refs/heads/audit/android-v131-focused-followup'
+    if: github.ref == 'refs/heads/audit/android-v131-mediasession'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -133,6 +133,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v131-focused-android-api-36-evidence
+          name: v131-mediasession-api36-evidence
           path: audit-results/
           retention-days: 3
