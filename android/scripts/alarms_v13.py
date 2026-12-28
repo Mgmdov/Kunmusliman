@@ -16,7 +16,7 @@ shell('am','start','-W','-n',pkg+'/.MainActivity','--ez','offline_test','true')
 shell('pm','grant',pkg,'android.permission.POST_NOTIFICATIONS')
 shell('appops','set',pkg,'SCHEDULE_EXACT_ALARM','allow')
 shell('input','keyevent','KEYCODE_HOME');shell('am','force-stop',pkg)
-target=((now()+240)//60)*60
+target=((now()+420)//60)*60
 base=datetime.datetime.fromtimestamp(target,datetime.timezone.utc)
 # Shift timezone so synthetic prayer times accommodate five same-day events.
 zone='UTC'
@@ -41,15 +41,27 @@ uid=re.search(r'uid:(\d+)',shell('cmd','package','list','packages','-U',pkg)).gr
 f=out/'fixture.xml';f.write_bytes(ET.tostring(root,encoding='utf-8',xml_declaration=True))
 adb('push',str(f),'/data/local/tmp/kun-fixture.xml')
 shell('cp','/data/local/tmp/kun-fixture.xml',p);shell('chown',uid+':'+uid,p);shell('chmod','660',p);shell('restorecon',p)
-shell('am','start','-W','-n',pkg+'/.MainActivity','--ez','offline_test','true');time.sleep(3)
-a=alarms('v13-native-alarms-before-reboot');assert count(a)>0,'No system alarm scheduled'
+shell('am','start','-W','-n',pkg+'/.MainActivity','--ez','offline_test','true')
+def wait_alarm(name,secs):
+ end=time.monotonic()+secs
+ while time.monotonic()<end:
+  a=alarms(name)
+  if count(a)>0 and str(target*1000) in a:return a
+  time.sleep(4)
+ return alarms(name)
+a=wait_alarm('v13-native-alarms-before-reboot',65)
+(out/'before-package.txt').write_text(shell('dumpsys','package',pkg));(out/'before-prefs.xml').write_bytes(adb('shell','cat',p,check=False));(out/'before-logcat.txt').write_bytes(adb('logcat','-d',check=False))
+assert count(a)>0,'No system alarm scheduled'
 shell('input','keyevent','KEYCODE_HOME');adb('reboot',timeout=45);adb('wait-for-device',timeout=180)
 end=time.monotonic()+180
 while time.monotonic()<end:
  if shell('getprop','sys.boot_completed',check=False).strip()=='1':break
  time.sleep(3)
-shell('input','keyevent','82');time.sleep(15)
-a=alarms('v13-native-alarms-after-reboot');assert count(a)>0 and str(target*1000) in a,'No restored alarm after reboot'
+shell('input','keyevent','82');shell('wm','dismiss-keyguard',check=False)
+# Wait for actual user-unlocked/BOOT_COMPLETED dispatch and asynchronous receiver, not just sys.boot_completed.
+a=wait_alarm('v13-native-alarms-after-reboot',110)
+(out/'after-package.txt').write_text(shell('dumpsys','package',pkg));(out/'after-users.txt').write_text(shell('dumpsys','user'));(out/'after-broadcasts.txt').write_text(shell('dumpsys','activity','broadcasts'));(out/'after-prefs.xml').write_bytes(adb('shell','cat',p,check=False));(out/'after-logcat.txt').write_bytes(adb('logcat','-d',check=False))
+assert count(a)>0 and str(target*1000) in a,'No restored alarm after reboot'
 shell('input','keyevent','KEYCODE_SLEEP');time.sleep(2);save('v13-power-asleep','power')
 wait_until(target+12)
 n=save('v13-native-notification-posted','notification')
