@@ -33,6 +33,23 @@ jobs:
           adb shell settings put global window_animation_scale 1
           adb shell settings put global transition_animation_scale 1
           adb shell settings put global animator_duration_scale 1
+      - name: Set Android system language to Russian
+        run: |
+          set -euxo pipefail
+          adb root
+          timeout 90 adb wait-for-device
+          adb shell setprop persist.sys.locale ru-RU
+          adb shell setprop persist.sys.language ru
+          adb shell setprop persist.sys.country RU
+          adb reboot
+          timeout 180 adb wait-for-device
+          timeout 300 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
+          adb shell input keyevent 82
+          adb shell wm dismiss-keyguard || true
+          adb shell getprop persist.sys.locale | grep -q 'ru-RU'
+          adb shell am get-config | head -5
+          adb shell wm size 720x1280
+          adb shell wm density 280
       - name: Record actual screen
         run: python android/scripts/record_install_v13.py
       - uses: actions/upload-artifact@v4
