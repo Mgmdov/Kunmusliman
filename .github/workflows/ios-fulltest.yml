@@ -1,7 +1,7 @@
-name: KunMusliman iOS full test
+name: KunMusliman personal iPhone test 1.1
 on:
   push:
-    branches: [ios/full-test]
+    branches: [ios/personal-full-test-20261228]
     paths: ['ios/**', '.github/workflows/ios-fulltest.yml']
   workflow_dispatch:
 permissions:
@@ -16,6 +16,24 @@ jobs:
         run: |
           xcodebuild -version
           command -v xcodegen || brew install xcodegen
+      - name: Prepare personal-signing target without Apple paid capabilities
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('ios/project.yml');s=p.read_text()
+          s=s.replace("MARKETING_VERSION: '1.0'","MARKETING_VERSION: '1.1'").replace("CURRENT_PROJECT_VERSION: '1'","CURRENT_PROJECT_VERSION: '2'")
+          s=s.replace('PRODUCT_BUNDLE_IDENTIFIER: com.kunmusliman.app','PRODUCT_BUNDLE_IDENTIFIER: com.kunmusliman.personaltest')
+          s=s.replace('        CODE_SIGN_ENTITLEMENTS: App/App.entitlements\n','').replace('      - target: KunMuslimanWidget\n','').replace('        KunMuslimanWidget: all\n','')
+          s,n=re.subn(r'  KunMuslimanWidget:\n.*?(?=  KunMuslimanTests:\n)','',s,flags=re.S);assert n==1
+          assert 'KunMuslimanWidget' not in s and 'CODE_SIGN_ENTITLEMENTS' not in s
+          p.write_text(s)
+          p=Path('ios/Shared/PrayerSnapshot.swift');s=p.read_text().replace('    static let group = "group.com.kunmusliman.app"\n','').replace('UserDefaults(suiteName: group) ?? .standard','.standard');assert 'suiteName:' not in s;p.write_text(s)
+          p=Path('ios/App/KunMuslimanApp.swift');s=p.read_text().replace('import WidgetKit\n','').replace('        WidgetCenter.shared.reloadAllTimelines()\n','')
+          s='\n'.join(l for l in s.split('\n') if 'Section("Виджет")' not in l);assert 'WidgetCenter' not in s;p.write_text(s)
+          p=Path('ios/App/Info.plist');s=p.read_text().replace('<key>CFBundleDisplayName</key><string>KunMusliman</string>','<key>CFBundleDisplayName</key><string>KunMusliman Test</string>');p.write_text(s)
+          PY
       - name: Prepare app assets, icon and project
         run: bash ios/scripts/prepare-mac.sh
       - name: Test native schedule validation
@@ -35,24 +53,28 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project ios/KunMusliman.xcodeproj -scheme KunMusliman -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/kun-ios-device" CODE_SIGNING_ALLOWED=NO build | tee "$RUNNER_TEMP/device-build.log"
-      - name: Verify native bundle and widget
+      - name: Verify personal-signing IPA, no widget or paid capabilities
         run: |
           set -euxo pipefail
           APP="$RUNNER_TEMP/kun-ios-device/Build/Products/Release-iphoneos/KunMusliman.app"
           test -f "$APP/KunMusliman"
           test -f "$APP/Bridge.js"
           test -f "$APP/QuranPages.json"
-          test -d "$APP/PlugIns/KunMuslimanWidget.appex"
-          plutil -lint "$APP/Info.plist" "$APP/PlugIns/KunMuslimanWidget.appex/Info.plist"
+          test ! -d "$APP/PlugIns/KunMuslimanWidget.appex"
+          test ! -f "$APP/embedded.mobileprovision"
+          plutil -lint "$APP/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")" = com.kunmusliman.personaltest
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Info.plist")" = 1.1
+          file "$APP/KunMusliman" | grep arm64
           python3 -c 'import json,sys; p=json.load(open(sys.argv[1])); assert len(p)==604 and sum(v["verse"] is not None for page in p for v in page)==6236' "$APP/QuranPages.json"
           mkdir -p "$RUNNER_TEMP/unsigned/Payload"
           ditto "$APP" "$RUNNER_TEMP/unsigned/Payload/KunMusliman.app"
-          (cd "$RUNNER_TEMP/unsigned" && zip -q -r "$RUNNER_TEMP/KunMusliman-unsigned.ipa" Payload)
+          (cd "$RUNNER_TEMP/unsigned" && zip -q -r "$RUNNER_TEMP/KunMusliman-personal-iPhone-1.1.ipa" Payload)
       - uses: actions/upload-artifact@v4
         with:
-          name: KunMusliman-full-test
+          name: KunMusliman-personal-iPhone-1.1
           path: |
-            ${{ runner.temp }}/KunMusliman-unsigned.ipa
+            ${{ runner.temp }}/KunMusliman-personal-iPhone-1.1.ipa
             ${{ runner.temp }}/simulator-build.log
             ${{ runner.temp }}/device-build.log
             ${{ runner.temp }}/ui-test.log
