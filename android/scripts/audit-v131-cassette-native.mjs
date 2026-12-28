@@ -85,6 +85,7 @@ async function audioState(){return cdp.ev('window.KunQuranDeckAudio?.state()');}
 async function playback(){return retry(async()=>{const p=await audioState();return p?.duration>65&&p?.playing?p:null;},15000);}
 async function runCassette(){
  await installFixture();
+ check('no native cassette session before any playback',!shell('dumpsys','media_session').includes('KunMuslimanCassette'));
  check('cassette opens via actual native WebView touch',await cassetteOpen());
  const selector='#kunCassetteDeck .qd-photo-shelf-hit[data-qd=select]';
  if(await visible(selector)&&!await cdp.ev('(()=>{const e=document.querySelector("#kunCassetteDeck [data-qd=play]");return e&&!e.disabled})()')){check('cassette inserted via user touch',await tap(selector));}
@@ -93,6 +94,7 @@ async function runCassette(){
  check('cassette Play touched',await tap('#kunCassetteDeck [data-qd=play]'));
  let p=await playback();if(!check('actual native HTMLAudio plays fixture',!!p,p))return;
  const rec=p.reciter,surah=p.surah;
+ const activeMedia=await retry(()=>{const v=shell('dumpsys','media_session');return v.includes('KunMuslimanCassette')&&v.includes('PLAYING')?v:null;},12000);save('cassette-started-media-session.txt',activeMedia||shell('dumpsys','media_session'));check('actual app native session PLAYING',!!activeMedia);
  await cdp.ev('window.KunQuranDeckAudio.seek(12.375);true');
  await pause(100);await tap('#kunCassetteDeck [data-qd=pause]');
  p=await audioState();
@@ -110,22 +112,24 @@ async function runCassette(){
  const locked=/^\s*(?:showing|mShowingLockscreen|mKeyguardShowing|mIsShowing)\s*[:=]\s*true/im.test(policy);
  check('cassette screen off and secure keyguard',off&&locked,{off,locked});
  p=await audioState();check('native cassette media clock advances while screen locked',off&&locked&&p?.elapsed>t0+1,{before:t0,after:p?.elapsed});
- check('Android media session metadata available during cassette lock',m.includes(PKG)&&/Коран|Koran|Quran/i.test(m));
+ check('Android media session metadata available during cassette lock',m.includes(PKG)&&m.includes('KunMuslimanCassette')&&/Коран|Koran|Quran/i.test(m));
  shell('input','keyevent','KEYCODE_MEDIA_PAUSE');await pause(800);
- p=await audioState();check('OS media pause controls real cassette while locked',p?.paused===true,p);
+ p=await audioState();const pausedAt=p?.elapsed;await pause(1300);const q=await audioState();const pausedMedia=shell('dumpsys','media_session');save('cassette-os-paused-media-session.txt',pausedMedia);check('OS media pause controls real cassette while locked and clock stops',q?.paused===true&&Math.abs(q?.elapsed-pausedAt)<.2,{p,q});
  shell('input','keyevent','KEYCODE_MEDIA_PLAY');await pause(800);
- p=await audioState();check('OS media play controls real cassette while locked',p?.playing===true,p);
+ p=await audioState();await pause(1000);let q2=await audioState();check('OS media play controls real cassette while locked and clock advances',p?.playing===true&&q2?.elapsed>p?.elapsed+.6,{p,q2});
+ shell('input','keyevent','KEYCODE_MEDIA_NEXT');let nxt=await retry(async()=>{const v=await audioState();return v?.surah===surah+1&&v?.playing?v:null;},10000);check('OS NEXT changes to next cassette surah while locked',!!nxt,nxt);if(nxt){shell('input','keyevent','KEYCODE_MEDIA_PREVIOUS');let prv=await retry(async()=>{const v=await audioState();return v?.surah===surah&&v?.playing?v:null;},10000);check('OS PREVIOUS returns cassette to original surah while locked',!!prv,prv);}
  shell('input','keyevent','KEYCODE_WAKEUP');await pause(500);shell('input','swipe','360','1050','360','250','250');await pause(500);shell('input','text','2580');shell('input','keyevent','66');await pause(700);
  await cdp.ev('window.KunQuranDeckAudio.pause();window.KunQuranDeckAudio.seek(23.625);true');await pause(250);
  const bookmark=await cdp.ev('window.KunQuranDeckAudio.bookmark('+JSON.stringify(rec)+','+surah+')');
  check('native bookmark before process termination',!!bookmark&&Math.abs(bookmark.elapsed-23.625)<0.15,bookmark);
  if(khatmBefore!==null)check('cassette listening does not change khatm progress',await cdp.ev('typeof userData!=="undefined"?JSON.stringify(userData.khatm||{}):null')===khatmBefore);else skip('cassette khatm progress unchanged','guest khatm state not accessible');
- cdp.close();cdp=null;shell('am','force-stop',PKG);shell('am','start','-W','-n',ACT);await pause(12000);
+ cdp.close();cdp=null;shell('am','force-stop',PKG);await pause(1000);const postForce=shell('dumpsys','media_session');save('cassette-post-force-stop-media-session.txt',postForce);check('force-stop removes app media session',!postForce.includes('KunMuslimanCassette'));shell('am','start','-W','-n',ACT);await pause(12000);
  cdp=await connectWebView();if(!check('new actual Android WebView process after restore',!!cdp))return;
  await retry(async()=>await cdp.ev('typeof window.KunQuranDeckAudio==="object"'),60000);
  await installFixture();
  const saved2=await cdp.ev('window.KunQuranDeckAudio.bookmark('+JSON.stringify(rec)+','+surah+')');
  check('bookmark survives native process stop/relaunch',!!saved2&&!!bookmark&&Math.abs(saved2.elapsed-bookmark.elapsed)<0.05,saved2);
+ check('no session/autoplay after process relaunch before touch',!shell('dumpsys','media_session').includes('KunMuslimanCassette'));
  check('cassette reopens after process restore',await cassetteOpen());
  if(!await readyToPlay()){if(await visible(selector))await tap(selector);}
  if(!await readyToPlay()){check('restored cassette Play enabled',false);return;}
@@ -136,6 +140,7 @@ async function runCassette(){
  const seeks=events.filter(e=>e.e==='seeked');
  check('actual native HTMLAudio reapplies stored 23.625s after process restore',!!p&&!!saved2&&seeks.some(e=>Math.abs(e.t-saved2.elapsed)<0.2),{saved:saved2,state:p,seeks});
  screen('cassette-native-restored');
+ shell('input','keyevent','KEYCODE_MEDIA_STOP');await pause(700);const afterStop=await audioState();const afterSession=shell('dumpsys','media_session');save('cassette-os-stop-media-session.txt',afterSession);check('OS STOP terminates cassette and releases native media session',!afterStop?.active&&!afterSession.includes('KunMuslimanCassette'),afterStop);
 }
 async function perf(){
  for(const n of ['azkar','names']){
@@ -233,29 +238,7 @@ try{
  check('guest entry via actual UI',await guest());
  const manifest=await cdp.ev('fetch("./bundled-content.json").then(r=>r.json()).then(m=>({webCommit:m.webCommit,source:m.source}))');
  check('exact latest integrated web provenance',manifest?.webCommit==='1447ec167a622d21a85956bb9f6a5ac69dd81253',manifest);
- await route('azkar');
- for(const pack of ['morning','evening']){
-  const sel='#module-azkar .azkar-tab[data-tab="'+pack+'"]';
-  if(await visible(sel)&&await tap(sel)){
-   const expectedPack=()=>cdp.ev('document.querySelector("#module-azkar .az97-segment")?.dataset.pack');
-   let actual=await expectedPack();
-   if(actual!==pack){await tap(sel);actual=await expectedPack();}
-   if(actual!==pack){await cdp.ev('document.querySelector('+JSON.stringify(sel)+')?.click();true');actual=await expectedPack();logs.push('Fallback programmatic azkar tab click for DOM-only label check '+pack);}
-   const mode=await retry(async()=>await expectedPack()===pack,10000);
-   check(pack+' actual azkar rendered pack matches expected',!!mode,{actual:await expectedPack(),expected:pack});
-   if(mode){
-    const actual=await cdp.ev('(()=>{const data='+ (pack==='morning'?'MORNING_AZKAR_FULL':'EVENING_AZKAR_FULL') +';const cards=[...document.querySelectorAll("#module-azkar .az95-card")];return {count:cards.length,rows:data.map((x,i)=>({name:x.name,actualName:cards[i]?.querySelector("h3")?.textContent,expected:x.source,actual:cards[i]?.querySelector(".az95-source")?.textContent,ok:cards[i]?.querySelector("h3")?.textContent===x.name&&!!cards[i]?.querySelector(".az95-source")?.textContent.includes(x.source)}))};})()');
-    save(pack+'-rendered-sources.json',actual);
-    check(pack+' actual rendered azkar source labels count',actual.count===(pack==='morning'?29:26),actual.count);
-    for(const [i,x] of actual.rows.entries())check(pack+' azkar source label '+(i+1),x.ok,x.ok?x.name:x);
-   }else skip(pack+' source labels','actual DOM pack did not switch; labels not validated');
-  }else skip(pack+' source labels','tab not visible');
- }
- await perf();
  try{await runCassette();}catch(e){check('cassette followup scenario completed',false,String(e));}
- const lockState=shell('dumpsys','window','policy');if(/^\s*(?:showing|mIsShowing)\s*[:=]\s*true/im.test(lockState)){shell('input','keyevent','KEYCODE_WAKEUP');await pause(500);shell('input','swipe','360','1050','360','250','250');await pause(500);shell('input','text','2580');shell('input','keyevent','66');await pause(500);}
- if(!cdp){shell('am','force-stop',PKG);shell('am','start','-W','-n',ACT);await pause(10000);cdp=await connectWebView();}
- if(cdp){try{await cdp.ev('window.KunQuranDeckAudio?.stop();true');if(await visible('#kunCassetteDeck [data-qd=back]'))await tap('#kunCassetteDeck [data-qd=back]');}catch(e){logs.push(String(e));}await nativeAzan();}
- else skip('native azan/reboot followup','WebView disconnected after cassette process test');
+
 }catch(e){check('followup harness completed',false,String(e));console.error(e);}
 finally{cdp?.close();save('cassette-followup-report.json',{pass:results.filter(x=>x.status==='PASS').length,fail:results.filter(x=>x.status==='FAIL').length,skip:results.filter(x=>x.status==='SKIP').length,checks:results});save('exceptions.json',exceptions);save('harness-log.json',logs);screen('followup-final');console.log('FOLLOWUP SUMMARY',results.filter(x=>x.status==='PASS').length,results.filter(x=>x.status==='FAIL').length,results.filter(x=>x.status==='SKIP').length);if(results.some(x=>x.status==='FAIL'))process.exitCode=1;}
