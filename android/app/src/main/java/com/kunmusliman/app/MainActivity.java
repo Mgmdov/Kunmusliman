@@ -41,6 +41,7 @@ import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
     private String queuedWidget;private boolean demoRequested;
+    private CassetteMediaSession cassetteMedia;
     private void widgetReply(){
         if(!activeSite())return;
         JSONObject x=new WidgetStorage(this).reply();
@@ -110,6 +111,9 @@ public final class MainActivity extends Activity {
     }
     private void handleNative(String k,JSONObject obj)throws Exception{
         switch(k){
+            case "cassetteMedia":
+                if(cassetteMedia==null)cassetteMedia=new CassetteMediaSession(this,action->{if(activeSite())web.evaluateJavascript("(()=>{const a=window.KunQuranDeckAudio,s=a?.state();if(s?.active&&s?.deck)a["+JSONObject.quote(action)+"]?.();})()",null);});
+                cassetteMedia.update(obj);break;
             case "widgets":
                 if(new WidgetStorage(this).save(obj.getJSONObject("snapshot"))){KunWidgets.refresh(this);widgetReply();}
                 break;
@@ -151,11 +155,12 @@ public final class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient(){
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){return bundledSite.intercept(r);}
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){if(!r.isForMainFrame())return false;Uri u=r.getUrl();if(own(u))return false;if(r.hasGesture()&&"https".equals(u.getScheme()))external(u);return true;}
+            @Override public void onPageStarted(WebView w,String url,android.graphics.Bitmap favicon){if(cassetteMedia!=null)cassetteMedia.close();super.onPageStarted(w,url,favicon);}
             @Override public void onPageFinished(WebView w,String url){if(own(Uri.parse(url))){if(!failed&&!offline)hideOverlay();try{w.evaluateJavascript(asset("bridge.js"),null);
-              w.evaluateJavascript(asset("alerts.js"),null);w.evaluateJavascript(asset("widgets.js"),ok->deliverWidgetRoute());}catch(Exception ignored){}}}
+              w.evaluateJavascript(asset("cassette-media.js"),null);w.evaluateJavascript(asset("alerts.js"),null);w.evaluateJavascript(asset("widgets.js"),ok->deliverWidgetRoute());}catch(Exception ignored){}}}
             @Override public void onReceivedError(WebView w,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame())showFailure();}
             @Override public void onReceivedHttpError(WebView w,WebResourceRequest r,android.webkit.WebResourceResponse response){if(r.isForMainFrame())showFailure();}
-            @Override public boolean onRenderProcessGone(WebView w,android.webkit.RenderProcessGoneDetail detail){root.removeView(web);web.destroy();web=null;showFailure();return true;}
+            @Override public boolean onRenderProcessGone(WebView w,android.webkit.RenderProcessGoneDetail detail){if(cassetteMedia!=null)cassetteMedia.close();root.removeView(web);web.destroy();web=null;showFailure();return true;}
         });
         web.setWebChromeClient(new WebChromeClient(){
             @Override public void onPermissionRequest(PermissionRequest r){r.deny();}
@@ -202,6 +207,6 @@ public final class MainActivity extends Activity {
         }
     }
     @Override public void onBackPressed(){if(offline){offline=false;if(failed)showFailure();else hideOverlay();}else if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
-    @Override protected void onDestroy(){if(web!=null){root.removeView(web);web.destroy();}super.onDestroy();}
+    @Override protected void onDestroy(){if(cassetteMedia!=null)cassetteMedia.close();if(web!=null){root.removeView(web);web.destroy();}super.onDestroy();}
 }
 
