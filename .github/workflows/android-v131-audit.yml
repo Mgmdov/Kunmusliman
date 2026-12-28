@@ -63,7 +63,8 @@ jobs:
           set -euxo pipefail
           gradle -p android --no-daemon :app:testDebugUnitTest :app:assembleDebug | tee audit-results/build.log
           cp -r android/app/build/test-results/testDebugUnitTest audit-results/native-junit
-          cp android/app/build/outputs/apk/debug/app-debug.apk audit-results/candidate-debug.apk
+          keytool -genkeypair -keystore "$RUNNER_TEMP/qa-v131.p12" -storetype PKCS12 -storepass only-rehearsal -keypass only-rehearsal -alias qa -keyalg RSA -keysize 2048 -validity 5 -dname "CN=Disposable v131 audit"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$RUNNER_TEMP/qa-v131.p12" --ks-key-alias qa --ks-pass pass:only-rehearsal --out audit-results/candidate-debug.apk android/app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs audit-results/candidate-debug.apk > audit-results/debug-signature.txt
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging audit-results/candidate-debug.apk > audit-results/badging.txt
           sha256sum audit-results/candidate-debug.apk | tee audit-results/candidate-sha256.txt
@@ -71,7 +72,7 @@ jobs:
           echo '79e6334d2e3c680df9291eeabfce7666379ead5f741c3c03f631aba3247e8e00  published.apk' | sha256sum -c
           # Re-sign ONLY a test copy of old 1.3 with the disposable runner key
           # for a UID/data-preservation rehearsal; never publish it as update.
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --out audit-results/old-test.apk published.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$RUNNER_TEMP/qa-v131.p12" --ks-key-alias qa --ks-pass pass:only-rehearsal --out audit-results/old-test.apk published.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs audit-results/old-test.apk > audit-results/old-test-signature.txt
           python3 android/scripts/audit-v131-static.py audit-results/candidate-debug.apk | tee audit-results/static-report.txt
       - uses: actions/upload-artifact@v4
