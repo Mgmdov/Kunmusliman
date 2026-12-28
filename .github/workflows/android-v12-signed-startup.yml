@@ -1,4 +1,4 @@
-name: Published Android 1.2 native startup recheck
+name: Published Android 1.2 native startup and locked notification audit
 on:
   push:
     branches: [android/qa-v12-published-audit]
@@ -106,6 +106,74 @@ jobs:
           (out/'logcat.txt').write_bytes(adb('logcat','-d','-s','AndroidRuntime','ActivityManager',timeout=25).stdout)
           PY
           python "$RUNNER_TEMP/native.py"
+      - name: Exercise real native alarm on locked emulator using synthetic local schedule
+        run: |
+          set -euxo pipefail
+          cat > "$RUNNER_TEMP/notification.py" <<'PY'
+          import os, pathlib, json, subprocess as sp, time, xml.etree.ElementTree as ET, datetime, re
+          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'signed-proof'; pkg='com.kunmusliman.app'
+          def adb(*args,timeout=30,check=True):
+              return sp.run(['adb',*args],capture_output=True,timeout=timeout,check=check).stdout
+          def save(name,*args):
+              data=adb(*args); (out/name).write_bytes(data); return data.decode('utf-8','replace')
+          base='/data/user/0/'+pkg; pref=base+'/shared_prefs/kun.xml'
+          report={'fixture':'synthetic local prayer schedule; exact published APK unchanged; isolated offline emulator only'}
+          def record():
+              (out/'notification-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)); print(json.dumps(report,ensure_ascii=False))
+          try:
+              actual=adb('shell','cat',pref,check=False); (out/'original-kun-prefs.xml').write_bytes(actual)
+              try: root=ET.fromstring(actual)
+              except ET.ParseError: root=ET.Element('map')
+              orig=root.find("string[@name='schedule']"); report['actual_schedule_present_before_fixture']=orig is not None and bool(orig.text)
+              if orig is not None and orig.text:
+                  try: report['actual_schedule_snapshot']=json.loads(orig.text)
+                  except ValueError: pass
+              report['default_reminders_enabled']=root.find("boolean[@name='reminders'][@value='true']") is not None
+              adb('shell','am','force-stop',pkg)
+              adb('shell','pm','grant',pkg,'android.permission.POST_NOTIFICATIONS')
+              now=int(adb('shell','date','+%s').strip())*1000
+              events=[]
+              for key,name,delta in [('Fajr','Фаджр',110000),('Dhuhr','Зухр',20*60000)]:
+                  at=now+delta; events.append(dict(key=key,name=name,time=datetime.datetime.fromtimestamp(at/1000,datetime.timezone.utc).strftime('%H:%M'),at=at))
+              snap=dict(city='QA‑город',district='Тест',source='Изолированное тестовое расписание',timezone='UTC',events=events)
+              for node in list(root):
+                  if node.get('name') in ['schedule','reminders','lead']:root.remove(node)
+              ET.SubElement(root,'string',name='schedule').text=json.dumps(snap,ensure_ascii=False)
+              ET.SubElement(root,'boolean',name='reminders',value='true'); ET.SubElement(root,'int',name='lead',value='0')
+              fixture=out/'test-fixture.xml'; ET.ElementTree(root).write(fixture,encoding='utf-8',xml_declaration=True)
+              adb('push',str(fixture),'/data/local/tmp/km-test-fixture.xml')
+              uid=adb('shell','stat','-c','%u:%g',base).decode().strip()
+              adb('shell','mkdir','-p',base+'/shared_prefs'); adb('shell','cp','/data/local/tmp/km-test-fixture.xml',pref)
+              adb('shell','chown',uid,base+'/shared_prefs',pref); adb('shell','chmod','770',base+'/shared_prefs'); adb('shell','chmod','660',pref); adb('shell','restorecon','-RF',base+'/shared_prefs')
+              adb('shell','am','start','-W','-n',pkg+'/.MainActivity',timeout=40); time.sleep(8)
+              alarm=save('alarms-before-lock.txt','shell','dumpsys','alarm'); report['alarm_mentions_receiver']=bool(re.search(r'PrayerReceiver|(?:\\*walarm\\*:)?'+re.escape(pkg)+r'/.PrayerReceiver',alarm)); report['alarm_mentions_package']=pkg in alarm
+              adb('shell','input','keyevent','KEYCODE_HOME'); adb('shell','input','keyevent','KEYCODE_SLEEP'); time.sleep(3)
+              power=save('power-locked.txt','shell','dumpsys','power'); report['screen_sleep_evidence']=bool(re.search(r'mWakefulness=Asleep|Display Power: state=OFF|mWakefulness=Dozing',power))
+              save('window-locked.txt','shell','dumpsys','window','policy')
+              # Poll the actual NotificationManager, no synthetic broadcast or notification posting.
+              limit=time.monotonic()+210; found=False
+              while time.monotonic()<limit:
+                  dump=adb('shell','dumpsys','notification','--noredact').decode('utf-8','replace')
+                  if pkg in dump and 'QA‑город' in dump and 'Время намаза' in dump:
+                      (out/'notification-delivered.txt').write_text(dump); found=True; break
+                  time.sleep(8)
+              report['actual_notification_delivered']=found; report['fixture_events']=events
+              if not found: save('notification-final.txt','shell','dumpsys','notification','--noredact')
+              save('alarms-after-notification.txt','shell','dumpsys','alarm')
+              if found:
+                  adb('shell','input','keyevent','KEYCODE_WAKEUP'); time.sleep(2); (out/'locked-notification.png').write_bytes(adb('exec-out','screencap','-p'))
+                  adb('shell','input','swipe','360','0','360','1100','500'); time.sleep(2); (out/'notification-shade.png').write_bytes(adb('exec-out','screencap','-p'))
+              # Second event still in future: verify whether alarms survive reboot without reopening application.
+              adb('reboot',timeout=30); adb('wait-for-device',timeout=150)
+              for i in range(50):
+                  if adb('shell','getprop','sys.boot_completed',check=False).strip()==b'1':break
+                  time.sleep(3)
+              after=save('alarms-after-reboot.txt','shell','dumpsys','alarm'); report['receiver_mentions_after_reboot']=bool(re.search(r'PrayerReceiver',after)); report['reboot_test_without_app_launch']=True
+          except Exception as e:
+              report['test_error']=str(e)
+          finally: record()
+          PY
+          python "$RUNNER_TEMP/notification.py"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
