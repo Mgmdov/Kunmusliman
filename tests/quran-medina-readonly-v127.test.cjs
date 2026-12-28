@@ -8,7 +8,7 @@ for(let j=0;j<30;j++){
  for(const [si,idx,p] of shard.d){if(idx<2)continue;if(!pages.has(p))pages.set(p,[]);pages.get(p).push([si+1,idx-1,j+1]);}
 }
 test('read-only loader matches every original local page verse identifier, with no synthesized Quran text or progress',async()=>{
- const source=src.slice(src.indexOf('var S=['),src.indexOf('// Стартовые страницы сур'))+'\n'+src.slice(src.indexOf('var localMedinaManifest=null'),src.indexOf('function ensureTranslation'));
+ const source=src.slice(src.indexOf('var S=['),src.indexOf('// Стартовые страницы сур'))+'\n'+src.slice(src.indexOf('var QR_PAGE_ENDS='),src.indexOf('function extraEdition'))+'\n'+src.slice(src.indexOf('var localMedinaManifest=null'),src.indexOf('function ensureTranslation'));
  const touched=[],scope={fetch:async file=>{touched.push(file);return {ok:true,json:async()=>JSON.parse(fs.readFileSync(file))}},navigator:{onLine:false},mem:{},lsGet:()=>null,getPage:()=>{throw Error('offline loader unexpectedly requested online metadata')}};
  vm.runInNewContext(source,scope);
  const ids=[];

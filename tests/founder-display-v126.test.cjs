@@ -18,6 +18,6 @@ test('founder render-only lighting preserves binary geometry textures, source ha
 test('private original is validated before any derived rendering, only owner scope loaded, no new grant',()=>{
  const js=fs.readFileSync('js/modules/founder-inline-v117.mjs','utf8'),collection=fs.readFileSync('js/modules/limited-collection-v100.mjs','utf8'),css=fs.readFileSync('css/limited-collection-v100.css','utf8');
  assert.match(js,/await digest\(model\)!==claim.modelSha256/);assert.match(js,/const \[blob\]=await Promise.all\(\[founderModel/);assert.match(js,/await founderPresentationModel\(blob\);if\(!active\(\)\)return;url=URL.createObjectURL\(presentation\)/);
- assert.match(collection,/founder-inline-v117\.mjs\?rev=130/);assert.match(collection,/kl-founder-owned-card/);assert.match(css,/\.kl-founder-owned-card[\s\S]*?background:transparent!important/);
+ assert.match(collection,/founder-inline-v117\.mjs\?rev=131/);assert.match(collection,/kl-founder-owned-card/);assert.match(css,/\.kl-founder-owned-card[\s\S]*?background:transparent!important/);
  assert.doesNotMatch(js,/\.doc\([^\n]*\)\.(set|update|delete)\(/);assert.match(js,/URL\.revokeObjectURL/);
 });

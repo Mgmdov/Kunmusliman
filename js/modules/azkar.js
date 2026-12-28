@@ -132,9 +132,20 @@ function azkarTextMarkup(a,esc){
 }
 
 function azkarDate(){return window.kunWalletLegacyMutationAllowed?.()===false?(window.kunWalletManagedPractice?.day()||''):window.kunLocalDay();}
+// Do not erase a later saved day when the device clock/time zone moves backwards.
+// This is a conservative legacy-only guard, not a server reward ledger.
+function azkarLegacyDateAllowed(date) {
+    if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date))return false;
+    const checks=userData.azkarChecks||{};
+    return ['morningDate','eveningDate','morningCompletedOn','eveningCompletedOn'].every(key=>{
+        const prior=checks[key];
+        return typeof prior!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(prior)||date>=prior;
+    });
+}
 function checkAndResetAzkarDate() {
     if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     const t = azkarDate();
+    if (!azkarLegacyDateAllowed(t))return;
     if (!userData.azkarChecks) userData.azkarChecks = {morning:{},evening:{},morningDate:null,eveningDate:null};
     
     let changed = false;
@@ -198,7 +209,7 @@ function azkarRepetitions(time,idx,item){
 function completeAzkar(time,idx,owner,date){
     if(window.kunWalletLegacyMutationAllowed?.()===false)return false;
     // Identical completion/rewards to v94. Only newly completed, valid, same-day items qualify.
-    if(!owner||owner!==azkarOwner()||date!==azkarDate())return false;
+    if(!owner||owner!==azkarOwner()||date!==azkarDate()||!azkarLegacyDateAllowed(date))return false;
     checkAndResetAzkarDate();
     const list=time==='morning'?MORNING_AZKAR_FULL:time==='evening'?EVENING_AZKAR_FULL:null;
     if(!list||!Number.isInteger(idx)||!list[idx]||userData.azkarChecks[time]?.[idx])return false;
@@ -221,6 +232,7 @@ function completeAzkar(time,idx,owner,date){
 function azkarRecordRepeat(time,idx,owner,date,all=false){
     if(window.kunWalletLegacyMutationAllowed?.()===false)return {changed:false,complete:false};
     if(!owner||owner!==azkarOwner()||date!==azkarDate())return {changed:false,complete:false};
+    if(!azkarLegacyDateAllowed(date)){window.showNotification?.('Дата устройства раньше последней сохранённой даты. Прогресс сохранён; проверьте дату и часовой пояс.');return {changed:false,complete:false};}
     azkarLoadPartial();checkAndResetAzkarDate();
     const list=time==='morning'?MORNING_AZKAR_FULL:time==='evening'?EVENING_AZKAR_FULL:null,item=list?.[idx];
     if(!item||!Number.isInteger(idx)||userData.azkarChecks[time]?.[idx])return {changed:false,complete:false};

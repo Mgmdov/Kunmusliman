@@ -214,6 +214,14 @@ Object.values(ACHIEVEMENT_CARDS).forEach(card => {
     }
 });
 
+// Avoid replacing the achievement DOM when its generated content did not change.
+const achievementMarkupCache = new WeakMap();
+function setAchievementMarkup(container, markup) {
+    const previous = achievementMarkupCache.get(container);
+    if (previous?.input === markup && previous.output === container.innerHTML) return;
+    container.innerHTML = markup;
+    achievementMarkupCache.set(container, {input: markup, output: container.innerHTML});
+}
 function renderAchievements() {
     const c = document.getElementById('achievementsList');
     if (!c) return;
@@ -224,12 +232,12 @@ function renderAchievements() {
     const earned = ALL_ACHIEVEMENTS_FULL.filter(a => unlocked.includes(a.id)).length;
     const percent = total ? Math.round(earned * 100 / total) : 0;
     const overview = document.getElementById('achievementOverview');
-    if (overview) overview.innerHTML = `
+    if (overview) setAchievementMarkup(overview, `
       <div class="achievement-overview-card">
         <div class="achievement-overview-top"><span>Ваш путь</span><strong>${earned} / ${total}</strong></div>
         <div class="achievement-progress"><span style="width:${percent}%"></span></div>
         <div class="achievement-overview-foot"><span>${percent}% достижений открыто</span><span>🏆 ${earned} получено</span></div>
-      </div>`;
+      </div>`);
     const CAT = { khatm:['#2e9b60','#14573a'], surah:['#3f8fe0','#1c4a82'], zikr:['#e0a63a','#8a5a12'], salawat:['#e0608a','#7e2a49'], names:['#9a6ae0','#4a2a82'], tauba:['#e07a3a','#843a12'], stars:['#f2cf4a','#946b0a'], battles:['#d9534f','#7a2220'] };
     const rows = filtered.map(ach => {
         const isUnlocked = unlocked.includes(ach.id);
@@ -254,7 +262,7 @@ function renderAchievements() {
             </div>
         </article>`;
     });
-    c.innerHTML = h || '<div style="text-align:center;padding:32px;color:var(--text-secondary,#8E8E93);grid-column:1/-1;">В этой категории пока нет достижений</div>';
+    setAchievementMarkup(c, h || '<div style="text-align:center;padding:32px;color:var(--text-secondary,#8E8E93);grid-column:1/-1;">В этой категории пока нет достижений</div>');
     updateAchievementsBadge();
 }
 function updateAchievementsBadge() { const unlocked = userData.achievements?.length || 0; const badge = document.getElementById('achievementsBadge'); if (badge) badge.textContent = unlocked; }

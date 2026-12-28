@@ -100,7 +100,7 @@ window.checkEasterEggs = function() {
         unlocked = false; // v60: подарок новичку отключён — новый пользователь начинает с 0 звёзд и без карточек
         break;
       case 'tasbih_1000':
-        unlocked = Math.max(Number(localStorage.getItem('tasbih_count'))||0, Number(window.userData.tasbihTotal)||0) >= 1000;
+        unlocked = (Number(window.userData.tasbihTotal)||0) >= 1000;
         break;
     }
 

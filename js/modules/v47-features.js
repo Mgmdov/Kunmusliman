@@ -154,7 +154,7 @@
     } catch (e) { return false; }
   }
   function tick() {
-    var c = ncfg(); if (!c.on || window.kunPrayerPush?.enabled()) return;
+    var c = ncfg(); if (!c.on || window.kunPrayerPush?.enabled() || (typeof backgroundPrayerActive==='function'&&backgroundPrayerActive())) return;
     var now = Date.now(), fired = lsGet('kun_notif_fired', {});
     Object.keys(fired).forEach(function (k) {
       if (!(fired[k] > now - 864e5)) delete fired[k];

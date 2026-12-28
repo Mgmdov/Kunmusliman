@@ -1,11 +1,9 @@
 /* Kunmusliman v48: переключение языка интерфейса (ru, en, ar, ky, tg, uz, tr) */
 (function () {
   'use strict';
-  var LANGS = [
-    { c: 'ru', n: 'Русский', f: '🇷🇺' }, { c: 'en', n: 'English', f: '🇬🇧' }, { c: 'ar', n: 'العربية', f: '🇸🇦' },
-    { c: 'ky', n: 'Кыргызча', f: '🇰🇬' }, { c: 'tg', n: 'Тоҷикӣ', f: '🇹🇯' }, { c: 'uz', n: "O'zbekcha", f: '🇺🇿' }, { c: 'tr', n: 'Türkçe', f: '🇹🇷' }
-  ];
-  var IDX = { ru: 0, en: 1, ar: 2, ky: 3, tg: 4, uz: 5, tr: 6 };
+  // The interface is Russian-only. Preserve the translation dictionary for compatibility.
+  var LANGS = [{ c: 'ru', n: 'Русский', f: '🇷🇺' }];
+  var IDX = { ru: 0 };
   var KEY = 'kun_lang_v1', DICT = {}, lang = 'ru', obs = null, busy = false, orig = new WeakMap(), done = new WeakMap();
   (window.KUN_I18N_RAW || '').split('\n').forEach(function (l) {
     var p = l.split('|'); if (p.length === 7) DICT[p[0].trim().toLowerCase()] = p;
@@ -118,7 +116,7 @@
     obs.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
   function setLang(c, silent) {
-    if (!(c in IDX)) c = 'ru';
+    c = 'ru';
     lang = c; mtQ.length = 0; mtPend = {}; mtLoad(c); try { localStorage.setItem(KEY, c); } catch (e) {}
     var h = document.documentElement; h.lang = c; h.dir = c === 'ar' ? 'rtl' : 'ltr';
     run(document.body); observe(); mtPump();
@@ -194,11 +192,8 @@
     if (initial) initial.focus({preventScroll:true});
   };
   function init() {
-    var saved = null, chosen = false;
-    try { saved = localStorage.getItem(KEY); chosen = localStorage.getItem(KEY + '_chosen') === '1'; } catch (e) {}
-    if (saved && saved !== 'ru') setLang(saved); else { document.documentElement.lang = 'ru'; }
-    if (!chosen) setTimeout(function () { window.openKunLang(true); }, 2900);
-    var sl = document.getElementById('kunLangCurrent'); if (sl && saved) sl.textContent = LANGS[IDX[saved] || 0].n;
+    setLang('ru', true);
+    try { localStorage.setItem(KEY + '_chosen', '1'); } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

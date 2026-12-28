@@ -21,7 +21,7 @@
   function bucket() {
     var u = window.userData; if (!u) return null;
     var d = day();
-    if (!u.farm || u.farm.day !== d) u.farm = { day: d, stars: {}, xp: {}, last: (u.farm && u.farm.last) || {} };
+    if (!u.farm || (u.farm.day !== d && !(typeof u.farm.day==='string' && /^\d{4}-\d{2}-\d{2}$/.test(u.farm.day) && d<u.farm.day))) u.farm = { day: d, stars: {}, xp: {}, last: (u.farm && u.farm.last) || {} };
     if (!u.farm.stars) u.farm.stars = {}; if (!u.farm.xp) u.farm.xp = {}; if (!u.farm.last) u.farm.last = {};
     return u.farm;
   }

@@ -200,6 +200,11 @@ function moduleTitle(moduleId) {
 }
 
 function showModuleScreen(moduleId, direction) {
+    // Reset the existing viewport before exposing the long achievement list.
+    // Resetting after the class change forces its complete layout synchronously.
+    const pane = document.getElementById('kmViewport');
+    const resetBeforeLayout = moduleId === 'achievements' && !!pane;
+    if (resetBeforeLayout) { pane.scrollTop = 0; pane.scrollLeft = 0; }
     const screens = document.querySelectorAll('.module-screen');
     screens.forEach(screen => screen.classList.remove('active', 'screen-enter-left', 'screen-enter-right'));
     const target = document.getElementById(`module-${moduleId}`);
@@ -214,8 +219,7 @@ function showModuleScreen(moduleId, direction) {
     if (moduleId === 'collection' && typeof renderCollection === 'function') renderCollection();
     updateTabBarActive(moduleId);
     // Каждый новый раздел открывается с начала, независимо от позиции в предыдущем.
-    const pane = document.getElementById('kmViewport');
-    if (pane) { pane.scrollTop = 0; pane.scrollLeft = 0; }
+    if (pane) { if (!resetBeforeLayout) { pane.scrollTop = 0; pane.scrollLeft = 0; } }
     else requestAnimationFrame(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); });
 }
 
