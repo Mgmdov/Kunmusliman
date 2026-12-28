@@ -60,7 +60,17 @@ function nextPrayerAt(now = Date.now()) {
 
 function updateNextPrayer() {
   const next = nextPrayerAt();
-  PL.$('nextPrayerName').textContent = next?.name || '—';
+  const today=prayerState?.tz&&prayerDate(prayerState.tz);
+  const nextDay=next&&prayerState?.tz?prayerDate(prayerState.tz,next.at):null;
+  const tomorrow=!!(nextDay&&today&&nextDay!==today);
+  PL.$('nextPrayerName').textContent = next ? next.name+(tomorrow?' · завтра':'') : '—';
+  // The home strip follows the same day as the highlighted next event.
+  // The full prayer table and latestPrayerTimings stay on the local current day.
+  for(const key of Object.keys(PRAYER_NAMES)){
+    const home=PL.$('home'+key);if(!home)continue;
+    const event=tomorrow?prayerEvents().find(e=>e.key===key&&prayerDate(prayerState.tz,e.at)===nextDay):null;
+    home.textContent=tomorrow?(event?.time||'--:--'):(latestPrayerTimings?.[key]||'--:--');
+  }
   PL.$('nextPrayerTime').textContent = next?.time || '--:--';
   const countdown = PL.$('nextPrayerCountdown');
   if (countdown) countdown.textContent = next ? 'через ' + next.remaining : '';
@@ -194,7 +204,7 @@ function prayerSource(state, data, day) {
   if (!data) return {kind:'unavailable', name:'Нет расписания', url:null, date, timezone:state.tz || null};
   const timezone=state.tz || data.meta.timezone;
   if (data.meta.regionalCity) return {kind:'official',name:'Расписание ДУМ ЧР · Assolat · региональный календарь',url:'https://namaz.islam95.ru/',date,timezone};
-  if (data.meta.regionalSnapshot) {const labels=globalThis.KunRegionalPrayerSnapshots?.labels[data.meta.regionalSnapshot];if(labels)return {kind:'official',name:labels[0]+' · снимок от '+data.meta.verifiedOn,url:labels[1],date,timezone,backgroundUnavailable:true};}
+  if (data.meta.regionalSnapshot) {const labels=globalThis.KunRegionalPrayerSnapshots?.labels[data.meta.regionalSnapshot];if(labels)return {kind:data.meta.regionalSnapshot==='moscow-umma'?'local':'official',name:labels[0]+' · снимок от '+data.meta.verifiedOn,url:labels[1],date,timezone,backgroundUnavailable:true};}
   if (data.meta.officialSource === 'moscow-cathedral') return {kind:'official',name:'Московская соборная мечеть · снимок',url:'https://www.mihrab.ru/',date,timezone};
   if (usesChechnyaDhuhr(state)) return {kind:'mixed',name:'Зухр по ДУМ ЧР, остальные по '+(data.meta.calculationSource==='adhan-local'?'локальному расчёту Adhan':'расчёту ДУМ РФ'),url:'https://namaz.islam95.ru/',date,timezone};
   return {kind:'calculated',name:data.meta.calculationSource==='adhan-local'?'Локальный расчёт Adhan · ДУМ РФ, не официальное расписание':'Расчётное расписание (AlAdhan), не официальное местное',url:data.meta.calculationSource==='adhan-local'?'https://github.com/batoulapps/adhan-js':'https://aladhan.com/prayer-times-api',date,timezone};
@@ -271,7 +281,8 @@ function displayPrayerSchedule(state) {
     state.events.sort((a, b) => a.at - b.at);
     const status = !tomorrow && state.failed ? ' · нет данных на завтра' : '';
     const source=prayerSource(state,data,today).name;
-    const tomorrowSource=tomorrow && prayerSource(state,data,today).kind === 'official' && prayerSource(state,tomorrow,followingDay(today)).kind !== 'official' ? ' · завтра — расчётное расписание' : '';
+    const tomorrowKind=tomorrow&&prayerSource(state,tomorrow,followingDay(today)).kind;
+    const tomorrowSource=tomorrowKind==='local'?' · завтра — местное расписание Umma.ru':tomorrowKind==='calculated'&&['official','local'].includes(prayerSource(state,data,today).kind)?' · завтра — расчётное расписание':'';
     PL.setText([label, today.replace(/-/g, '.'), source].filter(Boolean).join(' · ') + status + tomorrowSource + (state.appliedCorrections&&Object.values(state.appliedCorrections).some(v=>v!==0)?' · ручные поправки':'') + (state.correctionWarning?' · '+state.correctionWarning:''));
   } else {
     PL.setText((label ? label + ' · ' : '') + (state.failed
@@ -304,9 +315,10 @@ async function requestPrayerDay(state, day) {
   // These snapshots are frontend/local-only. Never enable them while a previously
   // active server push grant can still deliver a different schedule.
   const snapshot = !backgroundPrayerActive() && globalThis.KunRegionalPrayerSnapshots?.id(state.place) ? await globalThis.KunRegionalPrayerSnapshots.day(state.place,day) : null;
-  if (snapshot && !backgroundPrayerActive() && validPrayerDay(snapshot,day,state.tz)) {state.tz=snapshot.meta.timezone;state.days[day]=snapshot;return;}
+  if (snapshot && snapshot.meta.regionalSnapshot!=='moscow-umma' && !backgroundPrayerActive() && validPrayerDay(snapshot,day,state.tz)) {state.tz=snapshot.meta.timezone;state.days[day]=snapshot;return;}
   const moscow = !backgroundPrayerActive()&&state.place.sourceMode!=='calculated'&&isMoscow(state.place) ? await moscowPrayerDay(day, state.place) : null;
   if (moscow && !backgroundPrayerActive() && validPrayerDay(moscow,day,state.tz)) {state.tz=moscow.meta.timezone;state.days[day]=moscow;return;}
+  if(snapshot?.meta.regionalSnapshot==='moscow-umma'&&!backgroundPrayerActive()&&validPrayerDay(snapshot,day,state.tz)){state.tz=snapshot.meta.timezone;state.days[day]=snapshot;return;}
   if((state.days[day]?.meta.regionalSnapshot||state.days[day]?.meta.officialSource==='moscow-cathedral')&&backgroundPrayerActive())delete state.days[day];
   if (state.days[day] && state.days[day].meta.calculationSource!=='adhan-local') return;
   const { lat, lng, method, school } = state.place;

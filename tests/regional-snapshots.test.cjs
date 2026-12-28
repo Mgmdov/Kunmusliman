@@ -13,13 +13,13 @@ function app(start='2026-12-28T10:00:00+03:00'){
 }
 test('exact dates, identity, all six regional cities, invalid times, and overrides',()=>{
  const {c}=app(),r=c.KunRegionalPrayerSnapshots;for(const name of ['Грозный','Ачхой-Мартан','Гудермес','Наурская','Шали','Урус-Мартан'])a.equal(r.resolve(data,{...groz,city:name},'28-12-2026').timings.Dhuhr,'2026-12-28T12:30:00+03:00');
- a.equal(r.resolve(data,mos,'28-12-2026').meta.regionalSnapshot,'moscow-council');a.equal(r.resolve(data,mos,'29-12-2026'),null);
+ a.equal(r.resolve(data,mos,'28-12-2026').meta.regionalSnapshot,'moscow-council');a.equal(r.resolve(data,mos,'29-12-2026')?.timings.Fajr,'2026-12-29T06:39:00+03:00');a.equal(r.resolve(data,mos,'01-01-2027'),null);
  a.ok(r.resolve(data,makh,'31-12-2026'));a.equal(r.resolve(data,makh,'01-01-2027'),null);a.equal(r.resolve(data,{...makh,lat:40},'28-12-2026'),null);
  for(const p of [groz,makh,mos])for(const override of [{school:'1'},{method:'3'},{sourceMode:'calculated'}])a.equal(r.resolve(data,{...p,...override},'28-12-2026'),null);
  const broken=structuredClone(data);broken.datasets[0].rows[27].times.dhuhr='11:00';a.equal(r.resolve(broken,groz,'28-12-2026'),null);
 });
-test('Moscow uses source dated today, tomorrow stays calculated, no new push support',async()=>{
- const x=app();await x.set(mos);const s=x.snap();a.match(s.source.name,/Совет муфтиев/);a.equal(s.source.date,'2026-12-28');a.equal(s.source.backgroundUnavailable,true);a.equal(x.c.window.kunPrayerPushCity(),null);a.match(x.el('locationText').textContent,/завтра — расчётное/);a.equal(s.timings.Dhuhr,data.datasets[2].rows[0].times.dhuhr);
+test('Moscow uses dated official today and published local tomorrow, no new push support',async()=>{
+ const x=app();await x.set(mos);const s=x.snap();a.match(s.source.name,/Совет муфтиев/);a.equal(s.source.date,'2026-12-28');a.equal(s.source.backgroundUnavailable,true);a.equal(x.c.window.kunPrayerPushCity(),null);a.match(x.el('locationText').textContent,/завтра — местное расписание/);a.equal(s.timings.Dhuhr,data.datasets[2].rows[0].times.dhuhr);
 });
 test('Makhachkala month stays available offline after cache, January is not invented',async()=>{
  const x=app();await x.set(makh);a.match(x.snap().source.name,/Махачкалы/);a.equal(x.c.window.kunPrayerPushCity(),null);x.c.fetch=async()=>{throw Error('offline')};x.c.time='2026-12-30T10:00:00+03:00';await x.set(makh);a.equal(x.snap().source.date,'2026-12-30');a.equal(x.snap().timings.Dhuhr,data.datasets[1].rows[29].times.dhuhr);x.c.time='2027-01-01T10:00:00+03:00';await x.set(makh);a.equal(x.snap().source.kind,'unavailable');
@@ -51,3 +51,7 @@ test('existing five live Assolat slots are exactly equal to backend scheduler',a
  }
  for(const city of ['moscow','makhachkala','naursky'])a.equal(backend.regionalPrayerEvents({city,year:2026,month:12,data:[]},city,'2026-12-28'),null);
 });
+
+test('Moscow at 23:12: tomorrow Fajr is 06:39 everywhere, with date label and source',async()=>{const x=app('2026-12-28T23:12:46+03:00');await x.set(mos);const s=x.snap();a.equal(s.next.time,'06:39');a.equal(s.next.at,Date.parse('2026-12-29T06:39:00+03:00'));a.equal(x.el('nextPrayerTime').textContent,'06:39');a.match(x.el('nextPrayerName').textContent,/завтра/i);a.equal(x.el('homeFajr').textContent,'06:39');a.equal(x.el('homeDhuhr').textContent,'12:37');a.equal(x.el('dhuhrTime').textContent,'12:36');a.equal(s.timings.Dhuhr,'12:36');a.equal(x.c.window.kunPrayerPushCity(),null);});
+
+test('Moscow local timetable is labelled local, not a confirmed official source; January fallback is labelled calculated',async()=>{const x=app('2026-12-31T23:12:46+03:00');await x.set(mos);const s=x.snap();a.equal(s.source.kind,'local');a.match(s.source.name,/Umma/);a.equal(s.source.date,'2026-12-31');a.equal(s.next.time,'05:01');a.equal(x.el('homeFajr').textContent,'05:01');a.equal(x.el('fajrTime').textContent,'06:39');a.match(x.el('nextPrayerName').textContent,/завтра/);a.match(x.el('locationText').textContent,/завтра — расчётное/);});
