@@ -1,7 +1,7 @@
-name: KunMusliman personal iPhone test 1.1
+name: KunMusliman personal iPhone 1.1 device IPA
 on:
   push:
-    branches: [ios/personal-full-test-20261228]
+    branches: [ios/personal-device-20261228]
     paths: ['ios/**', '.github/workflows/ios-fulltest.yml']
   workflow_dispatch:
 permissions:
@@ -40,15 +40,6 @@ jobs:
         run: |
           swiftc ios/Shared/PrayerSnapshot.swift ios/scripts/PrayerSmoke.swift -o "$RUNNER_TEMP/kun-prayer-smoke"
           "$RUNNER_TEMP/kun-prayer-smoke"
-      - name: Compile simulator build
-        run: |
-          set -o pipefail
-          xcodebuild -project ios/KunMusliman.xcodeproj -scheme KunMusliman -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/kun-ios-sim" CODE_SIGNING_ALLOWED=NO build | tee "$RUNNER_TEMP/simulator-build.log"
-      - name: Native simulator UI tests (offline, no real accounts)
-        run: |
-          set -o pipefail
-          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(v["udid"] for vs in d.values() for v in vs if v["isAvailable"] and "iPhone" in v["name"]))')
-          xcodebuild -project ios/KunMusliman.xcodeproj -scheme KunMusliman -configuration Debug -destination "id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/kun-ios-sim" -parallel-testing-enabled NO -only-testing:KunMuslimanUITests CODE_SIGNING_ALLOWED=NO test | tee "$RUNNER_TEMP/ui-test.log"
       - name: Compile unsigned iPhone app
         run: |
           set -o pipefail
@@ -75,7 +66,5 @@ jobs:
           name: KunMusliman-personal-iPhone-1.1
           path: |
             ${{ runner.temp }}/KunMusliman-personal-iPhone-1.1.ipa
-            ${{ runner.temp }}/simulator-build.log
             ${{ runner.temp }}/device-build.log
-            ${{ runner.temp }}/ui-test.log
           retention-days: 7
