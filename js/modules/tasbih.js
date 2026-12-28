@@ -115,11 +115,11 @@ document.getElementById('tasbihSoundToggleBtn')?.addEventListener('click', toggl
 // перерисован или открыт после первоначальной загрузки приложения.
 document.addEventListener('click', (event) => {
     const button = event.target.closest('#tasbihBtn');
-    if (!button) return;
+    if (!button || window.kunWalletLegacyMutationAllowed?.()===false) return;
 
     const select = document.getElementById('tasbihSelect');
     const selectedId = select ? select.value : 'subhanallah';
-    if (typeof userData === 'undefined' || !userData) return;
+    if (typeof userData === 'undefined' || !userData || !(selectedId==='salawat'||Object.hasOwn(TASBIH_AUDIO,selectedId)||['subhanallah_wabihamdihi','subhanallah_alazim'].includes(selectedId))) return;
 
     tasbihFeedback(selectedId);
     tasbihCount++;

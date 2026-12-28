@@ -1,4 +1,8 @@
 // ========== ТАСБИХ — СЧЁТЧИК + ЧЁТКИ ==========
+function tasbihLocalKey(){return 'kun:tasbih:v2:'+encodeURIComponent(window._currentUser?.uid||'guest');}
+function tasbihLocalCount(){try{const n=Number(localStorage.getItem(tasbihLocalKey()));return Number.isSafeInteger(n)&&n>=0?n:0;}catch(_){return 0;}}
+function tasbihStoreLocal(n){try{localStorage.setItem(tasbihLocalKey(),String(n));}catch(_){}}
+
 
 window.openTasbihCounter = function() {
   var existing = document.getElementById('tasbihCounterOverlay');
@@ -8,7 +12,7 @@ window.openTasbihCounter = function() {
   overlay.id = 'tasbihCounterOverlay';
   overlay.className = 'tasbih-overlay';
 
-  var count = parseInt(localStorage.getItem('tasbih_count') || '0');
+  var count = tasbihLocalCount();
   var mode = localStorage.getItem('tasbih_mode') || 'counter'; // counter | beads
   var soundOn = localStorage.getItem('tasbih_sound') !== 'off';
 
@@ -48,7 +52,7 @@ window.switchTasbihMode = function(mode) {
   localStorage.setItem('tasbih_mode', mode);
   document.querySelectorAll('.tasbih-mode-btn').forEach(function(b) { b.classList.remove('active'); });
   document.querySelector('.tasbih-mode-btn:' + (mode === 'counter' ? 'first-child' : 'nth-child(2)')).classList.add('active');
-  var count = parseInt(localStorage.getItem('tasbih_count') || '0');
+  var count = tasbihLocalCount();
   var view = document.getElementById('tasbihView');
   if (view) view.innerHTML = mode === 'counter' ? renderCounterView(count) : renderBeadsView(count);
 };
@@ -116,15 +120,16 @@ function renderBeadsView(count) {
 }
 
 window.tasbihIncrement = function(amount) {
+  if(window.kunWalletLegacyMutationAllowed?.()===false)return;
   var inc = Math.max(1, Math.min(1000, parseInt(amount, 10) || 1));
-  var count = parseInt(localStorage.getItem('tasbih_count') || '0');
+  var count = tasbihLocalCount();
   count += inc;
-  localStorage.setItem('tasbih_count', String(count));
+  tasbihStoreLocal(count);
   // userData объявлен в основном app.js как глобальная lexical-переменная,
   // поэтому window.userData на части устройств был undefined и прогресс
   // попадал только в локальный счётчик интерфейса.
   if (typeof userData !== 'undefined' && userData) {
-    userData.tasbihTotal = Math.max(Number(userData.tasbihTotal) || 0, count - inc) + inc;
+    userData.tasbihTotal = (Number(userData.tasbihTotal) || 0) + inc;
     userData.totalZikrOverall = (Number(userData.totalZikrOverall) || 0) + inc;
     if (typeof window.recordTreasureZikr === 'function') window.recordTreasureZikr(inc);
     if (typeof window.awardMilestoneStars === 'function') window.awardMilestoneStars('zikr', userData.totalZikrOverall, 100, 1);
@@ -170,7 +175,8 @@ window.tasbihIncrement = function(amount) {
 };
 
 window.tasbihReset = function() {
-  localStorage.setItem('tasbih_count', '0');
+  if(window.kunWalletLegacyMutationAllowed?.()===false)return;
+  tasbihStoreLocal(0);
   var display = document.getElementById('tasbihCountDisplay');
   if (display) display.textContent = '0';
   updateBeadsDisplay(0);

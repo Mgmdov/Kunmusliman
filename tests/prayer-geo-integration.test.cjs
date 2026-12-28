@@ -6,13 +6,14 @@ const read=f=>JSON.parse(fs.readFileSync(path.join(__dirname,'../data',f)));
 const boundary=read('prayer-geo/moscow-pilot.geojson');
 const chechnya=read('prayer-geo/chechnya-pilot.geojson');
 const official=read('prayer-geo/moscow-official.json');
-function app(start='2026-12-27T09:00:00+03:00'){
+function app(start='2026-12-27T09:00:00+03:00', regional=false){
  const elements={},storage=new Map(),requests=[],events=[],geoCalls=[];
  const el=id=>elements[id] ||= {addEventListener(){}};
  const ctx=vm.createContext({AbortController,URLSearchParams,CustomEvent:class{constructor(type,opts){Object.assign(this,{type,...opts})}},window:{addEventListener(){}},document:{getElementById:el,addEventListener(){},dispatchEvent(e){events.push(e)}},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},setTimeout(){},clearTimeout(){},Date:class extends Date{static now(){return Date.parse(ctx.time)}},time:start,navigator:{geolocation:{getCurrentPosition(ok,err,opts){geoCalls.push({ok,err,opts})}}},async fetch(url){
   requests.push(url);
   if(url.includes('moscow-pilot.geojson'))return {ok:true,json:async()=>boundary};
   if(url.includes('chechnya-pilot.geojson'))return {ok:true,json:async()=>chechnya};
+  if(regional&&url.includes('regional-official.json'))return {ok:true,json:async()=>read('prayer-geo/regional-official.json')};
   if(url.includes('moscow-official.json'))return {ok:true,json:async()=>official};
   if(url.startsWith('./data/prayer-cities-compact/')){try{const data=read(url.slice('./data/'.length));return {ok:true,json:async()=>data};}catch{return {ok:false,status:404};}}
   if(url.startsWith('https://assolat.ru/')){
@@ -27,7 +28,7 @@ function app(start='2026-12-27T09:00:00+03:00'){
   const timings=Object.fromEntries(['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'].map((k,i)=>[k,`${iso}T${times[i]}:00+03:00`]));
   return {ok:true,json:async()=>({code:200,data:{timings,date:{gregorian:{date:day}},meta:{timezone:'Europe/Moscow',latitude:u.searchParams.get('latitude'),longitude:u.searchParams.get('longitude')}}})};
  }});
- vm.runInContext(geo,ctx);vm.runInContext(code,ctx);
+ vm.runInContext(geo,ctx);if(regional)vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/modules/prayer-regional-snapshots.js'),'utf8'),ctx);vm.runInContext(code,ctx);
  return {ctx,el,storage,requests,events,geoCalls,snapshot:()=>ctx.window.KunPrayerScheduleUI.snapshot()};
 }
 test('real OSM pilot geometry: municipal published public landmarks, no outside assumption',()=>{
@@ -85,4 +86,16 @@ test('Chechnya public settlement footprints: Grozny mosque and Beno verified pub
  assert.equal(a.snapshot().place.city,'Бено-Юрт');assert.equal(a.snapshot().place.district,'Надтеречный район');assert.equal(a.snapshot().source.kind,'mixed');assert.equal(a.snapshot().timings.Dhuhr,'12:30');
  const output=JSON.stringify([a.requests,[...a.storage],a.events]);
  assert.ok(!output.includes('43.31792385'));assert.ok(!output.includes('45.6940185'));assert.ok(!output.includes('43.69305'));
+});
+
+test('Kuzminki official Council date 28.12 with new resolver and no private GPS anywhere',async()=>{
+ const a=app('2026-12-28T09:00:00+03:00',true);
+ a.ctx.autoLocate();await a.geoCalls[0].ok({coords:{latitude:55.7055754,longitude:37.7657487,accuracy:20}});
+ const s=a.snapshot();assert.equal(s.place.city,'Москва');assert.equal(s.place.district,'Кузьминки');
+ assert.equal(s.source.kind,'official');assert.equal(s.source.date,'2026-12-28');assert.equal(s.source.url,'https://www.muslim.ru/hayat/');assert.equal(s.timings.Dhuhr,'12:36');
+ const everything=JSON.stringify([a.requests,[...a.storage],a.events,s]);assert.ok(!everything.includes('55.7055754'));assert.ok(!everything.includes('37.7657487'));assert.ok(!everything.includes('nominatim'));assert.ok(!('lat' in s.place));
+});
+test('old cathedral official snapshot is also blocked while failed revocation keeps local delivery risk',async()=>{
+ const a=app();a.storage.set('__kun_prayer_push_v2',JSON.stringify({active:false,deliveryMayContinue:true,installation:'a'.repeat(40),revision:1,until:Date.parse('2027-01-01T00:00:00+03:00')}));
+ await a.ctx.fetchPrayerByCoords(55.75204,37.61781,'Москва','Россия',false,'RU-MOW');assert.equal(a.snapshot().source.kind,'calculated');
 });

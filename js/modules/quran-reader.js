@@ -147,10 +147,30 @@ function apiGet(path){
 }
 var mem={}, extraMem={};
 var EDITIONS={'ru.kuliev':'Эльмир Кулиев','ru.osmanov':'Магомед-Нури Османов','ru.abuadel':'Абу Адель','ru.krachkovsky':'Игнатий Крачковский','ru.porokhova':'Валерия Порохова','ru.sablukov':'Гордий Саблуков'};
+// Guard remote page identity using Medina page endpoints from quran-uthmani (Al Quran Cloud, 604 pages, 6236 ayahs).
+// Only numeric identifiers are embedded; no religious text is modified.
+var QR_PAGE_ENDS=Object.freeze([7,12,23,31,36,44,55,64,68,76,83,90,95,100,108,112,119,126,133,141,148,152,160,170,176,183,188,193,197,203,209,217,222,226,231,237,240,244,252,255,259,263,266,271,276,281,288,289,293,302,308,315,322,330,338,345,354,363,370,376,384,393,401,408,414,425,433,441,446,450,458,466,473,479,487,493,499,504,507,512,516,519,526,530,537,544,552,558,567,572,579,584,587,594,598,606,614,620,627,633,640,647,655,663,668,671,674,678,682,686,692,700,705,710,714,719,726,733,739,745,751,758,764,772,777,782,789,797,807,816,824,833,841,848,857,862,870,879,883,890,899,907,913,920,926,931,935,940,946,954,965,976,984,991,997,1005,1011,1021,1027,1035,1041,1049,1058,1074,1084,1091,1097,1103,1109,1113,1117,1124,1132,1141,1149,1160,1168,1176,1185,1193,1200,1205,1212,1221,1229,1235,1241,1248,1255,1261,1266,1271,1275,1282,1289,1296,1303,1307,1314,1321,1328,1334,1341,1346,1352,1357,1364,1370,1378,1384,1389,1397,1406,1417,1425,1434,1442,1452,1461,1470,1478,1485,1492,1501,1510,1518,1526,1535,1544,1554,1561,1570,1581,1590,1600,1610,1618,1626,1633,1639,1648,1659,1665,1674,1682,1691,1699,1707,1712,1720,1725,1735,1741,1749,1755,1760,1768,1774,1783,1792,1802,1817,1833,1853,1872,1892,1907,1915,1927,1935,1943,1955,1965,1973,1980,1988,1994,2003,2011,2019,2029,2036,2046,2056,2067,2078,2087,2095,2104,2115,2125,2133,2144,2155,2160,2167,2174,2185,2193,2201,2214,2223,2237,2250,2261,2275,2288,2301,2314,2326,2345,2360,2385,2399,2412,2424,2435,2446,2461,2473,2483,2493,2507,2518,2527,2540,2555,2564,2573,2584,2595,2600,2610,2618,2625,2633,2641,2650,2659,2667,2673,2690,2700,2715,2732,2747,2762,2777,2791,2801,2811,2818,2822,2827,2834,2844,2849,2852,2857,2866,2875,2887,2898,2910,2922,2932,2951,2971,2992,3015,3043,3068,3091,3115,3138,3159,3172,3181,3194,3203,3214,3222,3235,3247,3257,3265,3273,3280,3287,3295,3302,3311,3322,3329,3336,3346,3354,3363,3370,3378,3385,3392,3403,3414,3424,3433,3441,3450,3459,3469,3480,3488,3497,3503,3514,3523,3533,3539,3548,3555,3563,3568,3576,3583,3587,3595,3606,3613,3620,3628,3637,3645,3654,3663,3671,3678,3690,3698,3704,3717,3732,3745,3759,3775,3788,3812,3839,3864,3890,3914,3941,3970,3986,3996,4012,4031,4053,4063,4068,4079,4089,4098,4105,4114,4125,4132,4140,4149,4158,4166,4173,4182,4191,4199,4210,4218,4229,4238,4247,4256,4264,4272,4282,4287,4294,4303,4316,4323,4335,4347,4358,4372,4385,4398,4414,4432,4453,4473,4486,4495,4505,4515,4524,4530,4538,4545,4556,4564,4574,4583,4592,4598,4606,4611,4616,4623,4630,4645,4665,4681,4705,4726,4749,4766,4784,4810,4828,4852,4873,4895,4917,4941,4968,4995,5029,5055,5078,5086,5093,5099,5104,5110,5115,5125,5129,5135,5142,5150,5155,5161,5168,5177,5185,5192,5199,5208,5217,5222,5229,5236,5241,5253,5267,5286,5313,5331,5357,5385,5414,5429,5447,5460,5475,5494,5512,5542,5570,5596,5616,5641,5672,5702,5727,5758,5800,5829,5854,5882,5909,5931,5963,5993,6016,6043,6072,6098,6125,6137,6155,6176,6193,6207,6221,6236]);
+var QR_SURAH_ENDS=[];S.reduce(function(sum,x){sum+=x.c;QR_SURAH_ENDS.push(sum);return sum;},0);
+function qrVerseIdentity(n,s,a){return Number.isInteger(n)&&Number.isInteger(s)&&s>=1&&s<=114&&Number.isInteger(a)&&a>=1&&a<=S[s-1].c&&n===(s===1?0:QR_SURAH_ENDS[s-2])+a;}
+function qrPageBounds(p){return Number.isInteger(p)&&p>=1&&p<=604?[p===1?1:QR_PAGE_ENDS[p-2]+1,QR_PAGE_ENDS[p-1]]:null;}
+function qrValidateRemotePage(page,data,edition){
+  var bounds=qrPageBounds(page);if(!bounds||!data||data.number!==page||data.edition?.identifier!==edition||!Array.isArray(data.ayahs)||data.ayahs.length!==bounds[1]-bounds[0]+1)return false;
+  return data.ayahs.every(function(a,i){return a&&a.page===page&&a.number===bounds[0]+i&&qrVerseIdentity(a.number,a.surah?.number,a.numberInSurah)&&typeof a.text==='string'&&a.text.trim()!=='';});
+}
+function qrValidateCachedModel(page,m){
+  var bounds=qrPageBounds(page);if(!bounds||!m||m.page!==page||!Array.isArray(m.ayahs)||!m.ayahs.length)return false;
+  var first=m.ayahs[0].n,last=m.ayahs[m.ayahs.length-1].n;
+  // Old records without an edition are tolerated only when all supplied identities agree with this page.
+  // Current cache always includes edition and must contain the entire canonical page.
+  if(first<bounds[0]||last>bounds[1]||(typeof m.edition==='string'&&(first!==bounds[0]||last!==bounds[1])))return false;
+  return m.ayahs.every(function(a,i){return a&&a.n===first+i&&qrVerseIdentity(a.n,a.s,a.a)&&typeof a.t==='string'&&a.t.trim()!=='';});
+}
+
 function extraEdition(page,ed){
   var k=page+':'+ed;
   if(extraMem[k])return extraMem[k];
   var promise=apiGet('/page/'+page+'/'+ed).then(function(d){
+    if(!qrValidateRemotePage(page,d,ed))throw Error('invalid supplemental Quran page');
     var map={};(d.ayahs||[]).forEach(function(a){map[a.surah.number+':'+a.numberInSurah]=a.text;});return map;
   }).catch(function(){delete extraMem[k];return null;});
   extraMem[k]=promise;
@@ -202,15 +222,17 @@ function fetchTranslation(page){
   });
 }
 function buildModel(page,ar,tr){
+  if(!qrValidateRemotePage(page,ar,'quran-uthmani'))throw Error('invalid Quran page identity');
+  if(tr&&!qrValidateRemotePage(page,tr,setting('tr','ru.kuliev')))tr=null;
   var ru={};
   if(tr&&tr.ayahs)tr.ayahs.forEach(function(a){ru[a.number]=a.text;});
   var ays=(ar.ayahs||[]).map(function(a){return {s:a.surah.number,a:a.numberInSurah,n:a.number,t:a.text,j:a.juz,sj:!!a.sajda,ru:ru[a.number]||''};});
   return {page:page,ayahs:ays,hasTr:!!(tr&&tr.ayahs&&tr.ayahs.length),edition:tr&&tr.edition&&tr.edition.identifier||setting('tr','ru.kuliev')};
 }
 function getPage(page){
-  if(mem[page])return Promise.resolve(mem[page]);
+  if(qrValidateCachedModel(page,mem[page]))return Promise.resolve(mem[page]);
   var c=lsGet('qrp_'+page);
-  if(c&&c.ayahs&&c.ayahs.length){mem[page]=c;return Promise.resolve(c);}
+  if(qrValidateCachedModel(page,c)){mem[page]=c;return Promise.resolve(c);}
   return Promise.all([
     apiGet('/page/'+page+'/quran-uthmani'),
     fetchTranslation(page).catch(function(){return null;})
@@ -270,7 +292,7 @@ function localMedinaPage(page){
 }
 function getReaderPage(page){
   var c=mem[page]||lsGet('qrp_'+page);
-  if(c&&c.ayahs&&c.ayahs.length)return getPage(page);
+  if(qrValidateCachedModel(page,c))return getPage(page);
   if(typeof navigator!=='undefined'&&navigator.onLine===false)return localMedinaPage(page);
   return getPage(page).catch(function(e){return localMedinaPage(page).catch(function(){throw e;});});
 }
@@ -429,6 +451,8 @@ function showHome(){
 function renderHome(){
   var b=body();if(!b)return;
   var last=lsGet('qr_last'),h='';
+  var k=window.userData?.khatm,managed=window.kunWalletManagedReader;
+  if(st.context==='main'&&managed?.group!==true&&window.kunWalletLegacyMutationAllowed?.()===false&&k?.currentPage&&window.userData?.walletKhatmState)last={p:k.currentPage,s:k.currentSura,a:k.currentAyah};
   if(last&&last.p){
     h+='<button class="qr-continue" data-act="open-page" data-p="'+last.p+'"><span>Продолжить чтение</span><b>'+esc(surahName(last.s))+' · аят '+last.a+'</b><small>страница '+last.p+'</small></button>';
   }
@@ -885,7 +909,7 @@ function updateMiniStatus(){
 function sleepSheet(){
   openSheet('<div class="qr-sheet-h"><b>Таймер сна</b>'+(sleepUntil?'<span>Осталось '+sleepRemaining()+'</span>':'')+'</div><p class="qr-audio-scope">Остановить воспроизведение через</p><div class="qr-sleep-options">'+SLEEP_MINUTES.map(function(n){return '<button class="qr-btn ghost" data-act="pl-sleep" data-minutes="'+n+'">'+(n===60?'1 час':n===120?'2 часа':n+' мин')+'</button>';}).join('')+'</div><button class="qr-btn ghost qr-sleep-off" data-act="pl-sleep" data-minutes="0">Выключить таймер</button>');
 }
-document.addEventListener('visibilitychange',function(){if(!sleepDue())updateMiniStatus();});
+document.addEventListener('visibilitychange',function(){if(document.hidden)deckResumeSave(true);if(!sleepDue())updateMiniStatus();});
 window.addEventListener('pageshow',function(){if(!sleepDue())updateMiniStatus();});
 window.addEventListener('focus',function(){if(!sleepDue())updateMiniStatus();});
 
@@ -942,6 +966,22 @@ function prefetchClip(){
 // Probe another full-surah source after 3s, but keep the first stream alive
 // until a reserve is ready. Never play two recitations or switch mid-surah.
 var deckWatch=null,deckAttempt=0;
+var deckResumePending=null, deckResumeLastWrite=0;
+function deckResumeRead(id,s){try{var map=JSON.parse(localStorage.getItem('qr_deck_resume_v1')||'{}'),v=map[id+':'+s];return v&&Number.isFinite(v.elapsed)&&v.elapsed>0&&Number.isFinite(v.duration)&&v.duration>=v.elapsed&&Number.isInteger(v.source)?v:null;}catch(e){return null;}}
+function deckResumeSave(force,finished){
+  if(!P.deck||P.i<0||!P.q[P.i]||!au)return;
+  var key=rec().id+':'+P.q[P.i].s,t=Number(au.currentTime),d=Number(au.duration);
+  if(!finished&&(au.ended||deckResumePending||!Number.isFinite(t)||!Number.isFinite(d)||d<=0||t<0||t>d||(!force&&Date.now()-deckResumeLastWrite<750)))return;
+  try{var map=JSON.parse(localStorage.getItem('qr_deck_resume_v1')||'{}');if(finished||t===0)delete map[key];else map[key]={elapsed:t,duration:d,source:P.urlIdx,at:Date.now()};var keys=Object.keys(map).sort(function(a,b){return (map[b].at||0)-(map[a].at||0)});keys.slice(120).forEach(function(k){delete map[k]});localStorage.setItem('qr_deck_resume_v1',JSON.stringify(map));deckResumeLastWrite=Date.now();}catch(e){}
+}
+function deckResumeApply(a){var pending=deckResumePending;if(!pending||pending.a!==a||pending.attempt!==deckAttempt||!P.deck||au!==a)return;
+  if(!Number.isFinite(a.duration)||a.duration<=0)return;
+  var t=Math.max(0,Math.min(pending.elapsed,Math.max(0,a.duration-.25)));
+  try{a.currentTime=t;deckResumePending=null;if(deckWatch)deckWatch.baseline=t;}catch(e){}
+}
+function deckResumeLast(id,s){try{localStorage.setItem('kun_deck_last_track_v1',JSON.stringify({id:id,surah:s}));}catch(e){}}
+window.addEventListener('pagehide',function(){deckResumeSave(true);});
+
 function clearDeckWatch(){
   var w=deckWatch;deckWatch=null;if(!w)return;
   clearTimeout(w.probeTimer);clearTimeout(w.deadline);
@@ -1000,48 +1040,50 @@ function ensureAudio(forceDirect){
   }
   au=a;
   try{a.volume=deck&&audioDirect?deckVolume:1;}catch(e){}
-  a.addEventListener('ended',function(){if(au===a){clearDeckWatch();nextAyah(false);}});
+  a.addEventListener('ended',function(){if(au===a){clearDeckWatch();deckResumeSave(true,true);nextAyah(false);}});
   a.addEventListener('error',function(){
     if(au!==a||P.i<0)return;
-    if(P.deck&&!audioDirect){playIndex(P.i,P.urlIdx,false,P.deckHold,true);return;}
+    if(P.deck&&!audioDirect){playIndex(P.i,P.urlIdx,false,P.deckHold,true,false,deckResumeRead(rec().id,P.q[P.i].s));return;}
     if(!P.deck&&rec().clip){retryClip();return;}
     var urls=audioUrls(P.q[P.i]);
     if(P.urlIdx+1<urls.length)playIndex(P.i,P.urlIdx+1,false,P.deck&&P.deckHold);
     else{toast('Не удалось загрузить аудио');audioUnavailable();}
   });
   a.addEventListener('play',function(){if(au===a&&!sleepDue()){renderPlayer();syncMediaState();markPlaying(!P.deck);}});
-  a.addEventListener('pause',function(){if(au!==a)return;miniAudible=false;renderPlayer();syncMediaState();markPlaying(false);});
+  a.addEventListener('pause',function(){if(au!==a)return;deckResumeSave(true);miniAudible=false;renderPlayer();syncMediaState();markPlaying(false);});
   a.addEventListener('playing',function(){if(au!==a)return;if(P.deck){deckProgress(a);return;}miniAudible=true;miniAudioFailed=false;if(!P.deck&&rec().clip){clipWaiting=false;clipAttempts=0;updateMiniStatus();prefetchClip();}renderMini();markPlaying(true);updateMiniStatus();});
   ['waiting','stalled'].forEach(function(ev){a.addEventListener(ev,function(){if(au!==a)return;miniAudible=false;if(P.deck&&!P.deckHold&&!deckWatch)watchDeck(a,true);renderMini();markPlaying(false);updateMiniStatus();});});
   a.addEventListener('seeking',function(){if(au===a){clearWordFollow();if(P.deck&&!P.deckHold){miniAudible=false;clearDeckWatch();watchDeck(a,true);}}});
   ['timeupdate','durationchange','loadedmetadata','seeked'].forEach(function(ev){
-    a.addEventListener(ev,function(){if(au===a&&!sleepDue()){if(P.deck){if(ev==='seeked'&&deckWatch)deckWatch.baseline=Number(a.currentTime)||0;else if(ev==='timeupdate')deckProgress(a);}updateMiniStatus();if(overlay()&&st.view==='page')updateWordFollow();}});
+    a.addEventListener(ev,function(){if(au===a&&!sleepDue()){if(P.deck){if(ev==='loadedmetadata'||ev==='durationchange')deckResumeApply(a);if(ev==='timeupdate'||ev==='seeked')deckResumeSave(ev==='seeked');if(ev==='seeked'&&deckWatch)deckWatch.baseline=Number(a.currentTime)||0;else if(ev==='timeupdate')deckProgress(a);}updateMiniStatus();if(overlay()&&st.view==='page')updateWordFollow();}});
   });
   return a;
 }
 function startSurah(s){
-  P.deck=false;
+  deckResumeSave(true);deckResumePending=null;P.deck=false;
   if(sleepDue()||!rec().full||s<1||s>114)return;
   playEpoch++;P.context=st.context;P.q=[{s:s,a:0,n:0,full:true}];P.page=SP[s-1]||1;playIndex(0,0);
 }
 function startPlayback(from){
-  P.deck=false;
+  deckResumeSave(true);deckResumePending=null;P.deck=false;
   if(!st.data||st.data.localReadOnly||sleepDue())return;
   if(rec().full){var item=st.data.ayahs[Math.max(0,Math.min(from||0,st.data.ayahs.length-1))];if(item)startSurah(item.s);return;}
   playEpoch++;
   P.context=st.context;P.q=st.data.ayahs.slice();P.page=st.page;playIndex(Math.max(0,Math.min(from||0,P.q.length-1)),0);
 }
-function playIndex(i,urlIdx,retry,hold,forceDirect,recovered){
+function playIndex(i,urlIdx,retry,hold,forceDirect,recovered,restore){
   if(sleepDue()||i<0||i>=P.q.length)return;
   clearDeckWatch();deckAttempt++;clearClipRetry();if(!retry)clipAttempts=0;miniAudioFailed=false;miniAudible=false;P.deckHold=!!(P.deck&&hold);
   if(P.deck&&!hold)window.KunDeckAmbience?.prime();
   var a=ensureAudio(forceDirect);
   P.i=i;P.urlIdx=urlIdx||0;
+  deckResumePending=P.deck&&restore&&restore.source===P.urlIdx?{a:a,attempt:deckAttempt,elapsed:restore.elapsed}:null;
   a.src=audioUrls(P.q[i])[P.urlIdx];
+  if(deckResumePending)deckResumeApply(a);
   if(!P.q[i].full)loadWordTiming(rec().ea);
   a.playbackRate=setting('sp',1);
   var epoch=playEpoch,src=a.src,attempt=deckAttempt;
-  if(P.deck&&!hold)watchDeck(a,recovered,0);
+  if(P.deck&&!hold)watchDeck(a,recovered,restore&&restore.source===P.urlIdx?restore.elapsed:0);
   if(hold){a.pause();a.load();}else{var pr=a.play();if(pr&&pr.catch)pr.catch(function(){if(P.deck&&au===a&&epoch===playEpoch&&attempt===deckAttempt&&P.i===i&&a.src===src&&!P.deckHold){audioUnavailable();}});}
   markPlaying(false);renderPlayer();mediaMeta();
 }
@@ -1049,7 +1091,7 @@ function nextAyah(manual){
   if(sleepDue()||P.i<0)return;
   clearClipRetry();
   var current=P.q[P.i];
-  if(P.deck&&current&&current.full){if((manual||setting('auto',true))&&current.s<114)moveDeckSurah(1,!!(manual&&au&&au.paused));else stopAudio();return;}
+  if(P.deck&&current&&current.full){if((manual||setting('auto',true))&&current.s<114)moveDeckSurah(1,!!(manual&&au&&au.paused),!manual);else stopAudio(!manual);return;}
   if(current&&current.full){
     // Полная сура не соответствует одной странице: никаких auto markRead, хатма или наград.
     if(P.context!=='juma'&&(manual||setting('auto',true))&&current.s<114)startSurah(current.s+1);else stopAudio();
@@ -1076,8 +1118,8 @@ function nextAyah(manual){
   }else stopAudio();
 }
 function prevAyah(){if(sleepDue()||P.i<0)return;var a=P.q[P.i];if(P.deck&&a&&a.full){moveDeckSurah(-1,!!(au&&au.paused));return;}if(a&&a.full){startSurah(Math.max(1,a.s-1));return;}if(P.i>0)playIndex(P.i-1,0);else if(P.i===0)playIndex(0,0);}
-function stopAudio(){
-  playEpoch++;clearDeckWatch();clearClipRetry();clipAttempts=0;lastPrefetch='';miniAudioFailed=false;miniAudible=false;clearSleep();P.q=[];P.i=-1;P.context='main';P.deck=false;P.deckHold=false;
+function stopAudio(finished){
+  if(finished!==true)deckResumeSave(true);deckResumePending=null;playEpoch++;clearDeckWatch();clearClipRetry();clipAttempts=0;lastPrefetch='';miniAudioFailed=false;miniAudible=false;clearSleep();P.q=[];P.i=-1;P.context='main';P.deck=false;P.deckHold=false;
   if(au){au.pause();au.removeAttribute('src');try{au.load();}catch(e){}}
   try{if('mediaSession' in navigator){navigator.mediaSession.metadata=null;navigator.mediaSession.playbackState='none';}}catch(e){}
   markPlaying();renderPlayer();
@@ -1191,7 +1233,7 @@ function syncMediaState(){
   try{if('mediaSession' in navigator)navigator.mediaSession.playbackState=P.i<0?'none':(au&&!au.paused&&!clipWaiting&&(!P.deck||miniAudible)?'playing':'paused');}catch(e){}
 }
 function pauseAudio(){
-  if(P.deck){P.deckHold=true;clearDeckWatch();}
+  deckResumeSave(true);if(P.deck){P.deckHold=true;clearDeckWatch();}
   if(clipWaiting)clearClipRetry();
   if(au)au.pause();
   renderPlayer();syncMediaState();
@@ -1200,7 +1242,7 @@ function resumeAudio(){
   if(sleepDue()||!au||P.i<0)return;
   P.deckHold=false;
   if(P.deck)window.KunDeckAmbience?.prime();
-  if(miniAudioFailed){playIndex(P.i,0);return;}
+  if(miniAudioFailed){var saved=P.deck&&deckResumeRead(rec().id,P.q[P.i].s);playIndex(P.i,saved?saved.source:0,false,false,false,false,saved);return;}
   if(!P.deck&&rec().clip&&(clipWaiting||au.error)){playIndex(P.i,0);return;}
   var a=au,epoch=playEpoch;if(P.deck)watchDeck(a,false);var pr=a.play();if(pr&&pr.catch)pr.catch(function(){if(P.deck&&au===a&&playEpoch===epoch&&!P.deckHold)audioUnavailable();});
 }
@@ -1403,7 +1445,7 @@ function deckState(){
     count:P.q.length,playing:!!(a&&au&&!au.paused&&!clipWaiting&&miniAudible&&!miniAudioFailed),
     pending:!!(a&&au&&!miniAudioFailed&&(clipWaiting||(P.deck&&!P.deckHold&&!!deckWatch)||(!au.paused&&!miniAudible))),
     paused:!!(a&&au&&au.paused&&!miniAudioFailed&&!clipWaiting&&!(P.deck&&!P.deckHold&&deckWatch)),
-    failed:!!(a&&miniAudioFailed),elapsed:a&&au&&Number.isFinite(au.currentTime)?au.currentTime:0,duration:a?duration:0,volume:audioDeck&&audioDirect&&au&&Number.isFinite(au.volume)?au.volume:deckVolume,volumeOnDevice:!!(audioDeck&&audioDirect&&au&&Math.abs(au.volume-deckVolume)>.04)};
+    failed:!!(a&&miniAudioFailed),elapsed:deckResumePending?deckResumePending.elapsed:a&&au&&Number.isFinite(au.currentTime)?au.currentTime:0,duration:a?duration:0,volume:audioDeck&&audioDirect&&au&&Number.isFinite(au.volume)?au.volume:deckVolume,volumeOnDevice:!!(audioDeck&&audioDirect&&au&&Math.abs(au.volume-deckVolume)>.04)};
 }
 function deckChooseReciter(id){
   if(!RECS.some(function(r){return r.id===id;}))return false;
@@ -1414,13 +1456,13 @@ function startDeckSurah(id,s){
   if(!Number.isInteger(s)||s<1||s>114||!RECS.some(function(r){return r.id===id;}))return false;
   stopAudio();putSetting('rec',id);playEpoch++;P.deck=true;P.context='main';P.page=SP[s-1]||1;
   P.q=[{s:s,a:0,n:0,full:true}];
-  playIndex(0,0);return true;
+  var resume=deckResumeRead(id,s),urls=audioUrls(P.q[0]);if(resume&&(!urls[resume.source]))resume=null;deckResumeLast(id,s);playIndex(0,resume?resume.source:0,false,false,false,false,resume);return true;
 }
-function moveDeckSurah(delta,hold){
+function moveDeckSurah(delta,hold,finished){
   if(!P.deck||P.i<0||sleepDue())return false;
   var current=P.q[P.i],s=current.s+delta;
   if(s<1){if(au)au.currentTime=0;return false;}if(s>114){stopAudio();return false;}
-  playEpoch++;P.page=SP[s-1]||1;P.q=[{s:s,a:0,n:0,full:true}];playIndex(0,0,false,hold);return true;
+  if(!finished&&!au?.ended)deckResumeSave(true);deckResumePending=null;deckResumeLast(rec().id,s);playEpoch++;P.page=SP[s-1]||1;P.q=[{s:s,a:0,n:0,full:true}];playIndex(0,0,false,hold);return true;
 }
 function openDeckPlaybackReader(){
   if(window.kunWalletLegacyMutationAllowed?.()===false&&!window.kunWalletManagedReader?.active()){window.kunWalletManagedNavigation?.entry('reader');return;}
@@ -1434,7 +1476,7 @@ function openDeckPlaybackReader(){
 }
 window.KunQuranDeckAudio=Object.freeze({
   catalog:function(){return {reciters:RECS.map(function(r){return {id:r.id,name:r.n,clip:!!r.clip,fullSurah:!!DECK_FULL_SOURCES[r.id]};}),surahs:S.map(function(x){return {number:x.n,name:x.r,arabic:x.a,ayahs:x.c};})};},
-  state:deckState,choose:deckChooseReciter,start:startDeckSurah,
+  state:deckState,bookmark:deckResumeRead,choose:deckChooseReciter,start:startDeckSurah,
   pause:pauseAudio,resume:resumeAudio,stop:stopAudio,
   previous:function(){if(P.deck&&P.i>=0&&P.q[P.i].full){moveDeckSurah(-1,!!(au&&au.paused));return;}if(P.i>0){if(P.deck&&au&&au.paused)playIndex(P.i-1,0,false,true);else prevAyah();}},
   next:function(){if(P.deck&&P.i>=0&&P.q[P.i].full){moveDeckSurah(1,!!(au&&au.paused));return;}if(P.i>=0&&P.i+1<P.q.length){if(P.deck&&au&&au.paused)playIndex(P.i+1,0,false,true);else nextAyah(true);}},
@@ -1445,7 +1487,7 @@ window.KunQuranDeckAudio=Object.freeze({
     }
     return audioDeck&&audioDirect&&au&&Number.isFinite(au.volume)?au.volume:deckVolume;
   },
-  seek:function(seconds){if(P.i>=0&&au&&Number.isFinite(au.duration)&&au.duration>0&&Number.isFinite(seconds))au.currentTime=Math.max(0,Math.min(au.duration,seconds));},
+  seek:function(seconds){if(P.i>=0&&au&&Number.isFinite(au.duration)&&au.duration>0&&Number.isFinite(seconds)){deckResumePending=null;au.currentTime=Math.max(0,Math.min(au.duration,seconds));deckResumeSave(true);}},
   openReading:function(s){if(P.i>=0)openFromMini();else window.openQuranReader(Number(s)||1);}
 });
 

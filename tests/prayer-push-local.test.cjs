@@ -68,3 +68,40 @@ test('live settings wiring: opt in, update lead, change city, unsupported city r
  assert.equal(w.enabled(),false);assert.equal(opts.size,0);
  assert.deepEqual(calls.slice(-2),[['unsubscribe'],['DELETE',undefined,undefined]]);
 });
+
+test('failed local consent deletion is not silently treated as safe; retry clears pending guard',async()=>{
+ const handlers={}, dpHandlers={}, stored=new Map(), opts=new Map(), calls=[], u={uid:'owner-fixture',getIdToken:async()=> 'matching-token'};
+ let picked='grozny',rev=0,failDelete=false;
+ const sub={toJSON:()=>({endpoint:'https://web.push.apple.com/probe',keys:{}}),unsubscribe:async()=>{calls.push(['unsubscribe']);return true}};
+ const reg={scope,active:true,pushManager:{subscribe:async()=>{calls.push(['tap-subscribe']);return sub;},getSubscription:async()=>sub}};
+ const button={addEventListener:(k,fn)=>handlers[k]=fn}, row={}, stat={};
+ const el={isConnected:true,querySelector:k=>({'#kpRow':row,'#kpToggle':button,'#kpStatus':stat})[k]};
+ const document={currentScript:{src:scope+'js/modules/prayer-push.js'},addEventListener:(k,f)=>dpHandlers[k]=f};
+ const window={PushManager:true,Notification:true,caches:true,_auth:{currentUser:u},kunPrayerPushCity:()=>picked,addEventListener(){}};
+ const box={open:async()=>({delete:async k=>{if(failDelete)throw Error('cache unavailable');return opts.delete(k)},put:async(k,v)=>opts.set(k,await v.json())})};
+ const ctx=vm.createContext({window,document,URL,Response,Intl,Date,Notification:{permission:'granted'},
+  navigator:{standalone:true,userAgent:'iPhone',serviceWorker:{getRegistration:async()=>reg}},caches:box,
+  localStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)},
+  atob,AbortSignal,Uint8Array,crypto:globalThis.crypto,
+  async fetch(url,request){
+    assert.ok(url.startsWith('https://'));
+    assert.equal(request.headers.Authorization,'Bearer matching-token');
+    if(request.method==='GET')return Response.json({key:'AAAA',cities:['grozny','shali'],active:false});
+    const body=JSON.parse(request.body);calls.push([request.method,body.city,body.lead]);
+    if(request.method==='DELETE')return Response.json({active:false});
+    return Response.json({active:true,next:Date.now()+3600000,revision:++rev,until:Date.now()+7*86400000});
+  }});
+ vm.runInContext(scopesrc,ctx);
+ const w=window.kunPrayerPush;
+ w.bind(el,()=>5);await w.refresh();assert.equal(row.hidden,false);
+ handlers.click();await new Promise(r=>setImmediate(r));
+ assert.equal(w.enabled(),true);assert.deepEqual(calls.slice(0,2),[['tap-subscribe'],['PUT','grozny',5]]);
+ assert.equal(opts.get(scope+'__kun_prayer_opt_in__').r,1);
+ assert.equal(await w.change(10),true);assert.deepEqual(calls.at(-1),['PUT','grozny',10]);
+ picked='shali';dpHandlers['kunmusliman:prayer-times']();await new Promise(r=>setImmediate(r));
+ assert.deepEqual(calls.at(-1),['PUT','shali',10]);assert.equal(opts.get(scope+'__kun_prayer_opt_in__').r,3);
+ failDelete=true;picked=null;dpHandlers['kunmusliman:prayer-times']();await new Promise(r=>setImmediate(r));
+ assert.equal(w.enabled(),false);assert.equal(opts.size,1);
+ let pending=JSON.parse(stored.get('__kun_prayer_push_v2'));assert.equal(pending.active,false);assert.equal(pending.deliveryMayContinue,true);assert.match(button.textContent,/Повторить выключение/);assert.equal(button.disabled,false);
+ failDelete=false;handlers.click();await new Promise(r=>setImmediate(r));assert.equal(opts.size,0);assert.equal(stored.has('__kun_prayer_push_v2'),false);
+});

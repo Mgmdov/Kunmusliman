@@ -16,6 +16,8 @@
  const get=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null');}catch{return null;}};
  const put=x=>{if(x)localStorage.setItem(KEY,JSON.stringify(x));else localStorage.removeItem(KEY);if(typeof CustomEvent==='function')document.dispatchEvent?.(new CustomEvent('kunmusliman:prayer-push-state'));};
  const active=()=>{const p=get();return compatible()&&p?.uid===me()?.uid&&p?.active===true&&p.until>Date.now()&&Notification.permission==='granted';};
+ // A failed legacy stop retained an inactive record with no delivery-safety flag.
+ const unresolved=p=>!!(p?.installation&&Number.isSafeInteger(p.until)&&p.until>Date.now()&&(p.deliveryMayContinue===true||(p.active===false&&p.deliveryMayContinue===undefined&&Number.isSafeInteger(p.revision))));
  const asBytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(s.length/4)*4,'=')),x=>x.charCodeAt(0));
  const installation=()=>Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>b.toString(16).padStart(2,'0')).join('');
  const pop=(msg)=>{const s=panel?.querySelector('#kpStatus');if(s)s.textContent=msg;};
@@ -38,10 +40,12 @@
  function render(){
   const row=panel?.querySelector('#kpRow'), btn=panel?.querySelector('#kpToggle');
   if(!panel?.isConnected||!row||!btn)return;
-  row.hidden=!active()&&(!data||data.uid!==me()?.uid||!reg);
-  btn.textContent=active()?'Выключить фоновые напоминания':'Включить фоновые напоминания';
-  btn.disabled=running||(!active()&&(!data?.cities?.includes(city())||!reg));
-  if(!row.hidden&&!active()&&!data?.cities?.includes(city()))pop('Этот город пока не поддерживается в фоновой пробе.');
+  const pending=unresolved(get());
+  row.hidden=!active()&&!pending&&(!data||data.uid!==me()?.uid||!reg);
+  btn.textContent=pending?'Повторить выключение фоновых напоминаний':active()?'Выключить фоновые напоминания':'Включить фоновые напоминания';
+  btn.disabled=running||(!active()&&!pending&&(!data?.cities?.includes(city())||!reg));
+  if(pending)pop('Выключение прежних напоминаний пока не подтверждено. Повторите попытку.');
+  else if(!row.hidden&&!active()&&!data?.cities?.includes(city()))pop('Этот город пока не поддерживается в фоновой пробе.');
  }
  async function refresh(){
   if(!compatible()||!me())return;
@@ -64,18 +68,22 @@
   return flight;
  }
  async function stop(u){
-  const local=get(); let revoked=true, unsub=true;
-  // Suppress queued delivery on this phone before the network response.
-  try{await postConsent(null);}catch{revoked=false;}
+  const local=get(); let consentCleared=true, serverRevoked=true, unsub=true;
+  // The worker checks this cache before displaying any queued push. If both
+  // cache clearing fails, keep an explicit delivery-risk flag; a queued
+  // push may already be in flight even after unsubscribe succeeds.
+  try{await postConsent(null);}catch{consentCleared=false;}
   if(local?.installation){
    try{
     const r=reg||await navigator.serviceWorker.getRegistration(scope);
-    if(r?.scope===scope)await (await r.pushManager.getSubscription())?.unsubscribe();
+    if(r?.scope!==scope)unsub=false;
+    else {const sub=await r.pushManager.getSubscription();if(sub)unsub=(await sub.unsubscribe())===true;}
    }catch{unsub=false;}
-   try{if(u?.uid===local.uid)await request(u,'DELETE',{installation:local.installation});}catch{revoked=false;}
+   try{if(u?.uid===local.uid)await request(u,'DELETE',{installation:local.installation});else serverRevoked=false;}catch{serverRevoked=false;}
   }
-  put(local&&(!revoked||!unsub)?{...local,active:false}:null);
-  return revoked&&unsub;
+  const done=consentCleared&&unsub&&serverRevoked;
+  put(local&&!done?{...local,active:false,deliveryMayContinue:!consentCleared}:null);
+  return done;
  }
  async function save(u,lead,sub,id){
   const selected=city();
@@ -104,7 +112,7 @@
   panel=el;render();void refresh();
   el.querySelector('#kpToggle')?.addEventListener('click',()=>{
    if(running)return;
-   const u=me(), was=active();
+   const u=me(), was=active()||unresolved(get());
    if(!was&&(!u||!reg||!data?.cities?.includes(city())))return;
    // Permission request stays directly inside the tap, as required by iOS.
    let subscribed=null;

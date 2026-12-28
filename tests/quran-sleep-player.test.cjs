@@ -217,3 +217,11 @@ test('mobile preload restrictions cannot block the alternate forever',()=>{
 test('pause cancels pending automatic fallback; resume requires an advancing clock',()=>{
  const f=fixture();f.deck.start('ar.yasseraldossari',1);f.advance(3000);const probe=f.audio[1];f.deck.pause();probe.emit('canplay');f.advance(20000);assert.equal(f.deck.state().paused,true);assert.equal(f.audio.filter(x=>!x.paused).length,0);f.deck.resume();assert.equal(f.deck.state().pending,true);const active=f.audio.find(x=>!x.paused);active.currentTime=.4;active.emit('timeupdate');assert.equal(f.deck.state().playing,true);
 });
+test('cassette resume saves fractional time on pagehide, pause and seeks, then restores same recording',()=>{
+ const f=fixture();f.deck.start('ar.alafasy',36);let a=f.audio[0];a.currentTime=17.4321;f.winEvents.pagehide();assert.equal(f.deck.bookmark('ar.alafasy',36).elapsed,17.4321);
+ const g=fixture();g.ls.set('qr_deck_resume_v1',f.ls.get('qr_deck_resume_v1'));g.deck.start('ar.alafasy',36);assert.equal(g.audio[0].currentTime,17.4321);g.deck.seek(20.5678);g.deck.pause();assert.equal(g.deck.bookmark('ar.alafasy',36).elapsed,20.5678);
+ g.deck.start('ar.yasseraldossari',36);assert.equal(g.deck.bookmark('ar.alafasy',36).elapsed,20.5678);assert.equal(g.deck.bookmark('ar.yasseraldossari',36),null);
+});
+test('natural end clears bookmark, does not re-credit Quran pages',()=>{
+ const f=fixture();f.deck.start('ar.alafasy',1);f.deck.seek(17.2);assert.ok(f.deck.bookmark('ar.alafasy',1));f.audio[0].emit('ended');assert.equal(f.deck.bookmark('ar.alafasy',1),null);assert.equal(f.deck.state().surah,2);assert.equal(f.marks(),0);
+});

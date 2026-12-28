@@ -12,24 +12,27 @@ function getTotalZikr() { return Object.values(userData.zikrCounters || {}).redu
 function salawatDay(d = new Date()) {
     return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
+function salawatProfileKey(date) {
+    return 'kun:salawat:v2:'+encodeURIComponent(window._currentUser?.uid||'guest')+':'+date;
+}
 function salawatTodayCount(date) {
-    if (userData.lastSalawatDate === date) return Number(userData.dailySalawat) || 0;
-    const owner = localStorage.getItem('salawat_owner');
-    if (owner && owner !== (window._currentUser?.uid || 'guest')) return 0;
-    return Number(localStorage.getItem('salawat_' + date)) || 0;
+    if (userData.lastSalawatDate === date) return Math.max(0,Number(userData.dailySalawat) || 0);
+    // Old device-wide day keys cannot be attributed reliably to a profile.
+    return Math.max(0,Number(localStorage.getItem(salawatProfileKey(date))) || 0);
 }
 // Сброс видимого счётчика не начинает новую пятницу.
 function recordSalawatCount(inc) {
+    if(window.kunWalletLegacyMutationAllowed?.()===false||!Number.isSafeInteger(inc)||inc<0)return false;
     const date = salawatDay();
     const previous = salawatTodayCount(date);
     if (userData.lastSalawatDate !== date) userData.salawatOffset = 0;
     userData.dailySalawat = previous + inc;
     userData.lastSalawatDate = date;
     userData.totalSalawat = (Number(userData.totalSalawat)||0) + inc;
-    localStorage.setItem('salawat_owner', window._currentUser?.uid || 'guest');
-    localStorage.setItem('salawat_' + date, String(userData.dailySalawat));
+    try{localStorage.setItem(salawatProfileKey(date), String(userData.dailySalawat));}catch(_){}
     salawatCount = Math.max(0,userData.dailySalawat - (userData.salawatOffset||0));
     totalSalawatLifetime = userData.totalSalawat;
+    return true;
 }
 function checkMuhammadCardCondition() {
     // Managed or unresolved profiles cannot mint a legacy local P24 reward.
@@ -335,8 +338,12 @@ function renderZikr() {
     });
     g.querySelectorAll('[data-zikr-step]').forEach(b=>b.addEventListener('click',()=>window.kunChangeZikr(Number(b.dataset.zikrStep))));
     kunApplyZikrView();
+    const renderOwner=window._currentUser?.uid||'guest';
+    const legacyCurrent=()=>window.kunWalletLegacyMutationAllowed?.()!==false&&(window._currentUser?.uid||'guest')===renderOwner;
     document.querySelectorAll('.zikr-btn').forEach(b => b.addEventListener('click', () => {
+        if(!legacyCurrent())return;
         const id = b.dataset.id, inc = parseInt(b.dataset.inc);
+        if(!ZIKR_LIST_FULL.some(z=>z.id===id)||!Number.isSafeInteger(inc)||inc<1||inc>1000)return;
         if (!userData.zikrCounters) userData.zikrCounters = {};
         userData.zikrCounters[id] = (userData.zikrCounters[id] || 0) + inc;
         if (typeof window.addArmyMerit === 'function') window.addArmyMerit('zikr');
@@ -348,13 +355,15 @@ function renderZikr() {
         updateHomeWidgets(); if (typeof updateTasbihStats === 'function') updateTasbihStats();
     }));
     document.querySelectorAll('.zikr-reset').forEach(b => b.addEventListener('click', () => { 
-        userData.zikrCounters[b.dataset.id] = 0;
+        if(!legacyCurrent()||!ZIKR_LIST_FULL.some(z=>z.id===b.dataset.id))return;
+        userData.zikrCounters ||= {}; userData.zikrCounters[b.dataset.id] = 0;
         saveUserData();
         window.refreshZikrLiveCounters();
     }));
     const addSalawat = (amount) => {
+        if(!legacyCurrent())return;
         const inc = Math.max(1, Math.min(1000, parseInt(amount, 10) || 1));
-        recordSalawatCount(inc);
+        if(!recordSalawatCount(inc))return;
         if (typeof window.addArmyMerit === 'function') window.addArmyMerit('salawat');
         if (typeof window.recordTreasureSalawat === 'function') window.recordTreasureSalawat();
         if (typeof window.awardMilestoneStars === 'function') window.awardMilestoneStars('salawat', userData.totalSalawat, 100, 1);
@@ -367,7 +376,7 @@ function renderZikr() {
     document.getElementById('addSalawatBtn')?.addEventListener('click', (e) => addSalawat(e.currentTarget.dataset.inc));
     document.querySelectorAll('.salawat-add-btn').forEach(btn => btn.addEventListener('click', () => addSalawat(btn.dataset.inc)));
     document.getElementById('resetSalawatBtn')?.addEventListener('click', () => { 
-        recordSalawatCount(0);
+        if(!legacyCurrent()||!recordSalawatCount(0))return;
         userData.salawatOffset = userData.dailySalawat;
         salawatCount = 0;
         window.refreshZikrLiveCounters();

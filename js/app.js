@@ -727,6 +727,9 @@ const TOTAL_PAGES = 604;
             provider.setCustomParameters({prompt:'select_account'});
             const result = await auth.signInWithPopup(provider);
             if (!result.user || result.user.isAnonymous) throw new Error('Missing Google session');
+            if (auth.currentUser?.uid !== result.user.uid || auth.currentUser?.isAnonymous !== false) {
+                throw new Error('Profile changed');
+            }
             stage = 'profile';
             currentUser = result.user;
             selectProfile(currentUser);

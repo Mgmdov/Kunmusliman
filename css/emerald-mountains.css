@@ -825,3 +825,7 @@ body.em-design:is(.theme-light,.theme-dark) .em-ps-navigation .em-prayer-setting
 body.em-design:is(.theme-light,.theme-dark) .em-ps-navigation .em-ps-toggle{background:var(--em-quiet)!important;border:0!important;padding:0!important}
 body.em-design:is(.theme-light,.theme-dark) .em-ps-navigation .em-ps-toggle:checked{background:var(--em-green)!important}
 body.em-design .em-tahajjud-row[hidden]{display:none!important}.em-tahajjud-row{display:flex;align-items:center;gap:12px;padding:14px 12px;color:var(--em-ink);background:var(--em-panel);border:1px solid var(--em-stroke);border-radius:16px;margin-top:8px}.em-tahajjud-symbol{font-size:25px;color:var(--em-gold);width:38px;text-align:center}.em-tahajjud-copy{flex:1;display:grid;gap:4px}.em-tahajjud-copy small{color:var(--em-quiet);font-size:12px}.em-tahajjud-row #prayerTahajjudTime{font-weight:600;font-size:13px;color:var(--em-green);text-align:right;max-width:130px}body.em-design.theme-dark .em-tahajjud-row #prayerTahajjudTime{color:#a7d8c1}
+
+/* v131 audit: keep the existing gold chest action but restore 4.5:1 contrast
+   for its 12px label on dark mobile surfaces. */
+body.em-design.theme-dark #chestSelectorOverlay .chest-card-select:not(.chest-locked-cost) .chest-cost-line{background:#805712!important}

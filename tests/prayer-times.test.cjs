@@ -52,7 +52,9 @@ test('place time, sunrise is separate, and prayer changes at the exact minute', 
 test('tomorrow’s Fajr, local midnight and stale offline data', async () => {
   const a = app('2026-12-18T22:00:00+03:00');
   await a.select();
-  assert.equal(a.el('homeFajr').textContent, '05:52');
+  assert.equal(a.el('homeFajr').textContent, '05:53');
+  assert.match(a.el('nextPrayerName').textContent,/завтра/i);
+  assert.equal(a.el('fajrTime').textContent,'05:52');
   assert.equal(a.nextPrayerAt().time, '05:53');
   a.offline();
   a.time = '2026-12-19T00:01:00+03:00';
@@ -168,9 +170,12 @@ test('local city calendar overrides every time and uses tomorrow Fajr after Isha
   assert.equal(hits, 1);
   assert.equal(a.el('homeFajr').textContent, '06:03');
   assert.equal(a.el('sunriseTime').textContent, '07:22');
-  assert.equal(a.el('homeAsr').textContent, '14:24');
-  assert.equal(a.el('homeMaghrib').textContent, '16:25');
-  assert.equal(a.el('homeIsha').textContent, '17:54');
+  assert.equal(a.el('homeAsr').textContent, '14:23');
+  assert.equal(a.el('homeMaghrib').textContent, '16:26');
+  assert.equal(a.el('homeIsha').textContent, '17:55');
+  assert.equal(a.el('asrTime').textContent,'14:24');
+  assert.equal(a.el('maghribTime').textContent,'16:25');
+  assert.equal(a.el('ishaTime').textContent,'17:54');
   assert.match(a.el('locationText').textContent, /Расписание ДУМ ЧР/);
   assert.equal(a.nextPrayerAt().key, 'Fajr');
   assert.equal(a.nextPrayerAt().time, '06:03');

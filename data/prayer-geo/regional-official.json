@@ -1,0 +1,812 @@
+{
+  "version": 1,
+  "generated": "2026-12-28",
+  "datasets": [
+    {
+      "id": "assolat-regional-2026-12-28",
+      "source": "assolat-regional",
+      "label": "ДУМ ЧР через Assolat · региональный календарь",
+      "url": "https://namaz.islam95.ru/",
+      "verification": "Одинаковый календарь шести API-городов; строка текущего дня сверена с namaz.islam95.ru.",
+      "verifiedOn": "2026-12-28",
+      "scope": [
+        "grozny",
+        "achkhoy",
+        "gudermes",
+        "naursky",
+        "shali",
+        "urus_martan"
+      ],
+      "timezone": "Europe/Moscow",
+      "method": "local",
+      "school": "standard",
+      "rows": [
+        {
+          "date": "2026-12-01",
+          "times": {
+            "fajr": "05:49",
+            "sunrise": "07:07",
+            "dhuhr": "12:30",
+            "asr": "14:29",
+            "maghrib": "16:25",
+            "isha": "17:55"
+          }
+        },
+        {
+          "date": "2026-12-02",
+          "times": {
+            "fajr": "05:50",
+            "sunrise": "07:08",
+            "dhuhr": "12:30",
+            "asr": "14:29",
+            "maghrib": "16:25",
+            "isha": "17:54"
+          }
+        },
+        {
+          "date": "2026-12-03",
+          "times": {
+            "fajr": "05:51",
+            "sunrise": "07:09",
+            "dhuhr": "12:30",
+            "asr": "14:29",
+            "maghrib": "16:25",
+            "isha": "17:54"
+          }
+        },
+        {
+          "date": "2026-12-04",
+          "times": {
+            "fajr": "05:52",
+            "sunrise": "07:10",
+            "dhuhr": "12:30",
+            "asr": "14:28",
+            "maghrib": "16:25",
+            "isha": "17:54"
+          }
+        },
+        {
+          "date": "2026-12-05",
+          "times": {
+            "fajr": "05:53",
+            "sunrise": "07:11",
+            "dhuhr": "12:30",
+            "asr": "14:28",
+            "maghrib": "16:24",
+            "isha": "17:54"
+          }
+        },
+        {
+          "date": "2026-12-06",
+          "times": {
+            "fajr": "05:54",
+            "sunrise": "07:12",
+            "dhuhr": "12:30",
+            "asr": "14:28",
+            "maghrib": "16:24",
+            "isha": "17:53"
+          }
+        },
+        {
+          "date": "2026-12-07",
+          "times": {
+            "fajr": "05:55",
+            "sunrise": "07:13",
+            "dhuhr": "12:30",
+            "asr": "14:27",
+            "maghrib": "16:24",
+            "isha": "17:53"
+          }
+        },
+        {
+          "date": "2026-12-08",
+          "times": {
+            "fajr": "05:56",
+            "sunrise": "07:14",
+            "dhuhr": "12:30",
+            "asr": "14:27",
+            "maghrib": "16:24",
+            "isha": "17:53"
+          }
+        },
+        {
+          "date": "2026-12-09",
+          "times": {
+            "fajr": "05:57",
+            "sunrise": "07:15",
+            "dhuhr": "12:30",
+            "asr": "14:27",
+            "maghrib": "16:24",
+            "isha": "17:53"
+          }
+        },
+        {
+          "date": "2026-12-10",
+          "times": {
+            "fajr": "05:57",
+            "sunrise": "07:16",
+            "dhuhr": "12:30",
+            "asr": "14:26",
+            "maghrib": "16:24",
+            "isha": "17:53"
+          }
+        },
+        {
+          "date": "2026-12-11",
+          "times": {
+            "fajr": "05:58",
+            "sunrise": "07:17",
+            "dhuhr": "12:30",
+            "asr": "14:26",
+            "maghrib": "16:24",
+            "isha": "17:53"
+          }
+        },
+        {
+          "date": "2026-12-12",
+          "times": {
+            "fajr": "05:59",
+            "sunrise": "07:18",
+            "dhuhr": "12:30",
+            "asr": "14:26",
+            "maghrib": "16:24",
+            "isha": "17:53"
+          }
+        },
+        {
+          "date": "2026-12-13",
+          "times": {
+            "fajr": "06:00",
+            "sunrise": "07:18",
+            "dhuhr": "12:30",
+            "asr": "14:25",
+            "maghrib": "16:24",
+            "isha": "17:53"
+          }
+        },
+        {
+          "date": "2026-12-14",
+          "times": {
+            "fajr": "06:00",
+            "sunrise": "07:19",
+            "dhuhr": "12:30",
+            "asr": "14:25",
+            "maghrib": "16:24",
+            "isha": "17:53"
+          }
+        },
+        {
+          "date": "2026-12-15",
+          "times": {
+            "fajr": "06:01",
+            "sunrise": "07:20",
+            "dhuhr": "12:30",
+            "asr": "14:25",
+            "maghrib": "16:24",
+            "isha": "17:54"
+          }
+        },
+        {
+          "date": "2026-12-16",
+          "times": {
+            "fajr": "06:02",
+            "sunrise": "07:21",
+            "dhuhr": "12:30",
+            "asr": "14:24",
+            "maghrib": "16:25",
+            "isha": "17:54"
+          }
+        },
+        {
+          "date": "2026-12-17",
+          "times": {
+            "fajr": "06:02",
+            "sunrise": "07:21",
+            "dhuhr": "12:30",
+            "asr": "14:24",
+            "maghrib": "16:25",
+            "isha": "17:54"
+          }
+        },
+        {
+          "date": "2026-12-18",
+          "times": {
+            "fajr": "06:03",
+            "sunrise": "07:22",
+            "dhuhr": "12:30",
+            "asr": "14:24",
+            "maghrib": "16:25",
+            "isha": "17:54"
+          }
+        },
+        {
+          "date": "2026-12-19",
+          "times": {
+            "fajr": "06:03",
+            "sunrise": "07:23",
+            "dhuhr": "12:30",
+            "asr": "14:23",
+            "maghrib": "16:26",
+            "isha": "17:55"
+          }
+        },
+        {
+          "date": "2026-12-20",
+          "times": {
+            "fajr": "06:04",
+            "sunrise": "07:23",
+            "dhuhr": "12:30",
+            "asr": "14:23",
+            "maghrib": "16:26",
+            "isha": "17:55"
+          }
+        },
+        {
+          "date": "2026-12-21",
+          "times": {
+            "fajr": "06:05",
+            "sunrise": "07:24",
+            "dhuhr": "12:30",
+            "asr": "14:23",
+            "maghrib": "16:27",
+            "isha": "17:56"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "times": {
+            "fajr": "06:05",
+            "sunrise": "07:24",
+            "dhuhr": "12:30",
+            "asr": "14:22",
+            "maghrib": "16:27",
+            "isha": "17:56"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "times": {
+            "fajr": "06:05",
+            "sunrise": "07:25",
+            "dhuhr": "12:30",
+            "asr": "14:22",
+            "maghrib": "16:28",
+            "isha": "17:57"
+          }
+        },
+        {
+          "date": "2026-12-24",
+          "times": {
+            "fajr": "06:06",
+            "sunrise": "07:25",
+            "dhuhr": "12:30",
+            "asr": "14:22",
+            "maghrib": "16:28",
+            "isha": "17:57"
+          }
+        },
+        {
+          "date": "2026-12-25",
+          "times": {
+            "fajr": "06:06",
+            "sunrise": "07:26",
+            "dhuhr": "12:30",
+            "asr": "14:20",
+            "maghrib": "16:29",
+            "isha": "17:58"
+          }
+        },
+        {
+          "date": "2026-12-26",
+          "times": {
+            "fajr": "06:07",
+            "sunrise": "07:26",
+            "dhuhr": "12:30",
+            "asr": "14:20",
+            "maghrib": "16:29",
+            "isha": "17:58"
+          }
+        },
+        {
+          "date": "2026-12-27",
+          "times": {
+            "fajr": "06:07",
+            "sunrise": "07:26",
+            "dhuhr": "12:30",
+            "asr": "14:20",
+            "maghrib": "16:30",
+            "isha": "17:59"
+          }
+        },
+        {
+          "date": "2026-12-28",
+          "times": {
+            "fajr": "06:07",
+            "sunrise": "07:27",
+            "dhuhr": "12:30",
+            "asr": "14:20",
+            "maghrib": "16:31",
+            "isha": "18:00"
+          }
+        },
+        {
+          "date": "2026-12-29",
+          "times": {
+            "fajr": "06:08",
+            "sunrise": "07:27",
+            "dhuhr": "12:30",
+            "asr": "14:20",
+            "maghrib": "16:32",
+            "isha": "18:00"
+          }
+        },
+        {
+          "date": "2026-12-30",
+          "times": {
+            "fajr": "06:08",
+            "sunrise": "07:27",
+            "dhuhr": "12:30",
+            "asr": "14:20",
+            "maghrib": "16:32",
+            "isha": "18:01"
+          }
+        },
+        {
+          "date": "2026-12-31",
+          "times": {
+            "fajr": "06:08",
+            "sunrise": "07:27",
+            "dhuhr": "12:30",
+            "asr": "14:20",
+            "maghrib": "16:33",
+            "isha": "18:02"
+          }
+        }
+      ]
+    },
+    {
+      "id": "dagestan-mosque-2026-12-28",
+      "source": "dagestan-mosque",
+      "label": "Центральная Джума-мечеть Махачкалы",
+      "url": "https://masdjid.ru/prayer-time/mahachkala/",
+      "verification": "Месячный календарь непосредственно с сайта мечети.",
+      "verifiedOn": "2026-12-28",
+      "scope": [
+        "makhachkala"
+      ],
+      "timezone": "Europe/Moscow",
+      "method": "local",
+      "school": "standard",
+      "rows": [
+        {
+          "date": "2026-12-01",
+          "times": {
+            "fajr": "05:23",
+            "sunrise": "06:58",
+            "dhuhr": "11:43",
+            "asr": "14:00",
+            "maghrib": "16:21",
+            "isha": "17:41"
+          }
+        },
+        {
+          "date": "2026-12-02",
+          "times": {
+            "fajr": "05:24",
+            "sunrise": "06:59",
+            "dhuhr": "11:44",
+            "asr": "14:00",
+            "maghrib": "16:21",
+            "isha": "17:41"
+          }
+        },
+        {
+          "date": "2026-12-03",
+          "times": {
+            "fajr": "05:25",
+            "sunrise": "07:01",
+            "dhuhr": "11:44",
+            "asr": "13:59",
+            "maghrib": "16:21",
+            "isha": "17:40"
+          }
+        },
+        {
+          "date": "2026-12-04",
+          "times": {
+            "fajr": "05:26",
+            "sunrise": "07:02",
+            "dhuhr": "11:45",
+            "asr": "13:59",
+            "maghrib": "16:20",
+            "isha": "17:40"
+          }
+        },
+        {
+          "date": "2026-12-05",
+          "times": {
+            "fajr": "05:27",
+            "sunrise": "07:03",
+            "dhuhr": "11:45",
+            "asr": "13:59",
+            "maghrib": "16:20",
+            "isha": "17:40"
+          }
+        },
+        {
+          "date": "2026-12-06",
+          "times": {
+            "fajr": "05:27",
+            "sunrise": "07:04",
+            "dhuhr": "11:45",
+            "asr": "13:59",
+            "maghrib": "16:20",
+            "isha": "17:40"
+          }
+        },
+        {
+          "date": "2026-12-07",
+          "times": {
+            "fajr": "05:28",
+            "sunrise": "07:05",
+            "dhuhr": "11:46",
+            "asr": "13:59",
+            "maghrib": "16:20",
+            "isha": "17:40"
+          }
+        },
+        {
+          "date": "2026-12-08",
+          "times": {
+            "fajr": "05:29",
+            "sunrise": "07:05",
+            "dhuhr": "11:46",
+            "asr": "13:59",
+            "maghrib": "16:20",
+            "isha": "17:40"
+          }
+        },
+        {
+          "date": "2026-12-09",
+          "times": {
+            "fajr": "05:30",
+            "sunrise": "07:06",
+            "dhuhr": "11:47",
+            "asr": "13:59",
+            "maghrib": "16:20",
+            "isha": "17:40"
+          }
+        },
+        {
+          "date": "2026-12-10",
+          "times": {
+            "fajr": "05:31",
+            "sunrise": "07:07",
+            "dhuhr": "11:47",
+            "asr": "13:59",
+            "maghrib": "16:20",
+            "isha": "17:40"
+          }
+        },
+        {
+          "date": "2026-12-11",
+          "times": {
+            "fajr": "05:32",
+            "sunrise": "07:08",
+            "dhuhr": "11:48",
+            "asr": "13:59",
+            "maghrib": "16:20",
+            "isha": "17:41"
+          }
+        },
+        {
+          "date": "2026-12-12",
+          "times": {
+            "fajr": "05:32",
+            "sunrise": "07:09",
+            "dhuhr": "11:48",
+            "asr": "13:59",
+            "maghrib": "16:20",
+            "isha": "17:41"
+          }
+        },
+        {
+          "date": "2026-12-13",
+          "times": {
+            "fajr": "05:33",
+            "sunrise": "07:10",
+            "dhuhr": "11:49",
+            "asr": "14:00",
+            "maghrib": "16:20",
+            "isha": "17:41"
+          }
+        },
+        {
+          "date": "2026-12-14",
+          "times": {
+            "fajr": "05:34",
+            "sunrise": "07:11",
+            "dhuhr": "11:49",
+            "asr": "14:00",
+            "maghrib": "16:20",
+            "isha": "17:41"
+          }
+        },
+        {
+          "date": "2026-12-15",
+          "times": {
+            "fajr": "05:34",
+            "sunrise": "07:11",
+            "dhuhr": "11:50",
+            "asr": "14:00",
+            "maghrib": "16:21",
+            "isha": "17:41"
+          }
+        },
+        {
+          "date": "2026-12-16",
+          "times": {
+            "fajr": "05:35",
+            "sunrise": "07:12",
+            "dhuhr": "11:50",
+            "asr": "14:00",
+            "maghrib": "16:21",
+            "isha": "17:42"
+          }
+        },
+        {
+          "date": "2026-12-17",
+          "times": {
+            "fajr": "05:36",
+            "sunrise": "07:13",
+            "dhuhr": "11:51",
+            "asr": "14:01",
+            "maghrib": "16:21",
+            "isha": "17:42"
+          }
+        },
+        {
+          "date": "2026-12-18",
+          "times": {
+            "fajr": "05:36",
+            "sunrise": "07:13",
+            "dhuhr": "11:51",
+            "asr": "14:01",
+            "maghrib": "16:22",
+            "isha": "17:43"
+          }
+        },
+        {
+          "date": "2026-12-19",
+          "times": {
+            "fajr": "05:37",
+            "sunrise": "07:14",
+            "dhuhr": "11:51",
+            "asr": "14:01",
+            "maghrib": "16:22",
+            "isha": "17:43"
+          }
+        },
+        {
+          "date": "2026-12-20",
+          "times": {
+            "fajr": "05:37",
+            "sunrise": "07:15",
+            "dhuhr": "11:52",
+            "asr": "14:02",
+            "maghrib": "16:22",
+            "isha": "17:43"
+          }
+        },
+        {
+          "date": "2026-12-21",
+          "times": {
+            "fajr": "05:38",
+            "sunrise": "07:15",
+            "dhuhr": "11:52",
+            "asr": "14:02",
+            "maghrib": "16:23",
+            "isha": "17:44"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "times": {
+            "fajr": "05:38",
+            "sunrise": "07:16",
+            "dhuhr": "11:53",
+            "asr": "14:03",
+            "maghrib": "16:23",
+            "isha": "17:44"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "times": {
+            "fajr": "05:39",
+            "sunrise": "07:16",
+            "dhuhr": "11:53",
+            "asr": "14:03",
+            "maghrib": "16:24",
+            "isha": "17:45"
+          }
+        },
+        {
+          "date": "2026-12-24",
+          "times": {
+            "fajr": "05:39",
+            "sunrise": "07:17",
+            "dhuhr": "11:54",
+            "asr": "14:04",
+            "maghrib": "16:24",
+            "isha": "17:45"
+          }
+        },
+        {
+          "date": "2026-12-25",
+          "times": {
+            "fajr": "05:40",
+            "sunrise": "07:17",
+            "dhuhr": "11:54",
+            "asr": "14:04",
+            "maghrib": "16:25",
+            "isha": "17:46"
+          }
+        },
+        {
+          "date": "2026-12-26",
+          "times": {
+            "fajr": "05:40",
+            "sunrise": "07:17",
+            "dhuhr": "11:55",
+            "asr": "14:05",
+            "maghrib": "16:26",
+            "isha": "17:47"
+          }
+        },
+        {
+          "date": "2026-12-27",
+          "times": {
+            "fajr": "05:40",
+            "sunrise": "07:18",
+            "dhuhr": "11:55",
+            "asr": "14:06",
+            "maghrib": "16:26",
+            "isha": "17:47"
+          }
+        },
+        {
+          "date": "2026-12-28",
+          "times": {
+            "fajr": "05:41",
+            "sunrise": "07:18",
+            "dhuhr": "11:56",
+            "asr": "14:06",
+            "maghrib": "16:27",
+            "isha": "17:48"
+          }
+        },
+        {
+          "date": "2026-12-29",
+          "times": {
+            "fajr": "05:41",
+            "sunrise": "07:18",
+            "dhuhr": "11:56",
+            "asr": "14:07",
+            "maghrib": "16:28",
+            "isha": "17:49"
+          }
+        },
+        {
+          "date": "2026-12-30",
+          "times": {
+            "fajr": "05:41",
+            "sunrise": "07:18",
+            "dhuhr": "11:57",
+            "asr": "14:08",
+            "maghrib": "16:29",
+            "isha": "17:49"
+          }
+        },
+        {
+          "date": "2026-12-31",
+          "times": {
+            "fajr": "05:41",
+            "sunrise": "07:18",
+            "dhuhr": "11:57",
+            "asr": "14:08",
+            "maghrib": "16:29",
+            "isha": "17:50"
+          }
+        }
+      ]
+    },
+    {
+      "id": "moscow-council-2026-12-28",
+      "source": "moscow-council",
+      "label": "Совет муфтиев России · Москва",
+      "url": "https://www.muslim.ru/hayat/",
+      "verification": "Только дата, указанная в строке первичного источника.",
+      "verifiedOn": "2026-12-28",
+      "scope": [
+        "moscow"
+      ],
+      "timezone": "Europe/Moscow",
+      "method": "local",
+      "school": "standard",
+      "rows": [
+        {
+          "date": "2026-12-28",
+          "times": {
+            "fajr": "06:39",
+            "sunrise": "08:55",
+            "dhuhr": "12:36",
+            "asr": "13:50",
+            "maghrib": "16:08",
+            "isha": "18:01"
+          }
+        }
+      ]
+    },
+    {
+      "id": "moscow-umma-2026-12-28",
+      "source": "moscow-umma",
+      "label": "Местное расписание Umma.ru · Москва",
+      "url": "https://umma.ru/raspisanie-namaza/moscow",
+      "verifiedOn": "2026-12-28",
+      "scope": [
+        "moscow"
+      ],
+      "timezone": "Europe/Moscow",
+      "method": "local",
+      "school": "standard",
+      "verification": "Опубликованные строки 29–31 декабря 2026; строка 28 декабря совпала по всем шести временам с Московской соборной мечетью и Советом муфтиев. Не официальный источник ДУМ на будущую дату.",
+      "rows": [
+        {
+          "date": "2026-12-29",
+          "times": {
+            "fajr": "06:39",
+            "sunrise": "08:55",
+            "dhuhr": "12:37",
+            "asr": "13:51",
+            "maghrib": "16:09",
+            "isha": "18:02"
+          }
+        },
+        {
+          "date": "2026-12-30",
+          "times": {
+            "fajr": "06:39",
+            "sunrise": "08:54",
+            "dhuhr": "12:37",
+            "asr": "13:51",
+            "maghrib": "16:10",
+            "isha": "18:03"
+          }
+        },
+        {
+          "date": "2026-12-31",
+          "times": {
+            "fajr": "06:39",
+            "sunrise": "08:54",
+            "dhuhr": "12:38",
+            "asr": "13:52",
+            "maghrib": "16:11",
+            "isha": "18:04"
+          }
+        }
+      ]
+    }
+  ],
+  "hashes": {
+    "grozny.json": "329658857cc26c2c5eb56186ac13cfbbb3d3270c9c33c73ce753a864255abf4c",
+    "achkhoy.json": "58cc0572d3dc5811d707cc418269b498d72ce4751c595dadc7fac5d297d36c1f",
+    "gudermes.json": "cbcfcc911d02775de6b4d8a0067f6050822a704392d7c5ca148333a4d0140ab2",
+    "naursky.json": "7a5df78305566c7a6ba7fed9fa7d675ed9d288ae3f3b259d51bc992ea06919da",
+    "shali.json": "cc8b76b4e6a1857f2a5fe536c88e80c6ec4ad6f85767e7edefe4e052f0c62eac",
+    "urus_martan.json": "5615d566a360c6c24169ebaa9353d73b595042ec52911b4fc517a52a00e3b4b0",
+    "chechnya-now.html": "d49e87f4aaefe284884e4f23c7ff0be340ce910143af32ceda4bb41e6dede5fa",
+    "makhachkala.html": "75cd8c6d2f08b0757fe557bebc4ba983770b87beea6e84d4b63367d1147fb133",
+    "moscow-muslim.html": "321ec82332d153f4944dce6ec570076b2a9eff0b95e8b29ac9502337a726812d"
+  }
+}

@@ -1,0 +1,5 @@
+'use strict';const {test}=require('node:test'),a=require('node:assert/strict'),{prayerTouchMoved,prayerVerticalDrag,prayerRowTap}=require('../js/modules/emerald-mountains.js');
+const start={x:100,y:100,id:1,at:1000,moved:false};
+for(const [dx,dy,moved,vertical] of [[0,0,false,false],[1,1,false,false],[0,8,false,false],[0,8.1,true,true],[3,4,false,false],[8,8,true,false],[50,3,true,false],[3,-50,true,true],[-6,6,true,false]])test(`touch movement dx=${dx} dy=${dy}`,()=>{const p={clientX:100+dx,clientY:100+dy,identifier:1};a.equal(prayerTouchMoved(start,p),moved);a.equal(prayerVerticalDrag(start,p),vertical);a.equal(prayerRowTap(start,p,1100),!moved);});
+test('prior swipe returning to original point cannot become tap',()=>a.equal(prayerRowTap({...start,moved:true},{clientX:100,clientY:100,identifier:1},1100),false));
+test('wrong finger and long press cannot become tap',()=>{a.equal(prayerRowTap(start,{clientX:100,clientY:100,identifier:2},1100),false);a.equal(prayerRowTap(start,{clientX:100,clientY:100,identifier:1},1651),false);});

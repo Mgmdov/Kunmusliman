@@ -1,0 +1,24 @@
+'use strict';const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=path.resolve(__dirname,'..'),src=fs.readFileSync(path.join(root,'js/modules/azan.js'),'utf8'),key='azan_played_v2';
+const F=Date.parse('2026-12-28T06:07:00+03:00'),D=Date.parse('2026-12-28T12:30:00+03:00');
+function fixture({store=new Map([['azan_choice_v1','azan-2']]),events=[{key:'Fajr',at:F},{key:'Dhuhr',at:D}],fails=false}={}){
+ const audios=[],els={},clock={now:F},intervals=[];
+ const el=k=>els[k]||=( {hidden:true,children:[],handlers:{},addEventListener(n,f){this.handlers[n]=f},appendChild(o){this.children.push(o)}} );
+ const ctx=vm.createContext({document:{getElementById:el,createElement:()=>({})},localStorage:{getItem:k=>{if(fails&&k===key)throw Error('quota');return store.get(k)},setItem:(k,v)=>{if(fails&&k===key)throw Error('quota');store.set(k,v)}},Audio:class{constructor(url){this.url=url;audios.push(this)}addEventListener(){}play(){return Promise.resolve()}pause(){this.paused=true}},setInterval:f=>intervals.push(f),Date:class extends Date{static now(){return clock.now}},prayerEvents:()=>events});
+ vm.runInContext(src,ctx);return {audios,store,els,events,tick:t=>{clock.now=t;intervals[0]()}};
+}
+test('exact instant repeats only once, including clock rewind after later event',()=>{const h=fixture();h.tick(F-1);h.tick(F);h.tick(F+59000);h.tick(D);h.tick(F+3000);a.equal(h.audios.length,2);a.deepEqual(JSON.parse(h.store.get(key)).events,['Fajr:'+F,'Dhuhr:'+D]);});
+test('reopen in same minute uses saved journal; next prayer still plays',()=>{const h=fixture();h.tick(F);const r=fixture({store:h.store});r.tick(F+20000);a.equal(r.audios.length,0);r.tick(D);a.equal(r.audios.length,1);a.equal(r.audios[0].url,'azan/azan-2.m4a');});
+test('manual preview may play repeatedly and does not change automatic event journal',()=>{const h=fixture();h.els.azanTestBtn.handlers.click();h.els.azanTestBtn.handlers.click();a.equal(h.audios.length,2);a.equal(h.store.has(key),false);h.tick(F);a.equal(h.audios.length,3);});
+test('bounded journal of exactly 64 recent events, no raw coordinates or user identity',()=>{const events=Array.from({length:80},(_,i)=>({key:'Fajr',at:F+86400000*i,lat:55.71081234,lng:37.76821234,uid:'private'}));const h=fixture({events});for(const e of events)h.tick(e.at);a.equal(h.audios.length,80);const r=JSON.parse(h.store.get(key));a.equal(r.version,2);a.equal(r.events.length,64);a.equal(r.events[0],'Fajr:'+events[16].at);a.ok(!JSON.stringify(r).includes('private'));a.ok(!JSON.stringify(r).includes('55.71081234'));});
+test('invalid/corrupt journal safely initializes without removing selected recording',()=>{const store=new Map([['azan_choice_v1','azan-4'],[key,'{bad']]);const h=fixture({store});h.tick(F);a.equal(h.audios[0].url,'azan/azan-4.m4a');a.deepEqual(JSON.parse(store.get(key)).events,['Fajr:'+F]);a.equal(store.get('azan_choice_v1'),'azan-4');});
+test('invalid event key and Sunrise never create an automatic playback',()=>{const h=fixture({events:[{key:'Sunrise',at:F},{key:'not-a-prayer',at:D}]});h.tick(F);h.tick(D);a.equal(h.audios.length,0);});
+test('storage denial uses memory dedup and does not throw',()=>{const h=fixture({fails:true});h.tick(F);h.tick(D);h.tick(F);a.equal(h.audios.length,2);});
+test('two instances sharing journal do not duplicate sequential event',()=>{const h=fixture(),j=fixture({store:h.store});h.tick(F);j.tick(F);a.equal(h.audios.length,1);a.equal(j.audios.length,0);});
+test('consent revocation pending suppresses local notification; cleared permits once',()=>{
+ const full=fs.readFileSync(path.join(root,'js/modules/v47-features.js'),'utf8'),p=fs.readFileSync(path.join(root,'js/modules/prayer.js'),'utf8'),cut=full.slice(full.indexOf("  var N_KEY = 'kun_notif_v1';"),full.indexOf('  window.openNotifSettings'));
+ const guard=p.slice(p.indexOf('function backgroundPrayerActive()'),p.indexOf('function prayerScheduleSnapshot()'));
+ const store=new Map([['kun_notif_v1',JSON.stringify({on:true,lead:0})],['__kun_prayer_push_v2',JSON.stringify({active:false,deliveryMayContinue:true,installation:'a'.repeat(40),revision:1,until:F+600000})]]),notifications=[];
+ const Notification=class{static permission='granted';constructor(...v){notifications.push(v)}};
+ const c=vm.createContext({window:{Notification,kunPrayerPush:{enabled:()=>false}},Notification,navigator:{},Date:class extends Date{static now(){return F}},prayerEvents:()=>[{key:'Fajr',name:'Фаджр',at:F}],localStorage:{getItem:k=>store.get(k)},lsGet:(k,v)=>{try{return JSON.parse(store.get(k))||v}catch{return v}},lsSet:(k,v)=>store.set(k,JSON.stringify(v))});vm.runInContext(guard+cut,c);c.tick();a.equal(notifications.length,0);store.set('__kun_prayer_push_v2',JSON.stringify({active:false,deliveryMayContinue:false,installation:'a'.repeat(40),revision:1,until:F+600000}));c.tick();c.tick();a.equal(notifications.length,1);
+});

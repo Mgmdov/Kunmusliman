@@ -34,7 +34,11 @@ function applyPrayerScene(hero,value,storage){
 function canPrayerSheetScroll(top,height,visible,delta){
  return delta>0?top+visible<height-1:delta<0&&top>1;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={phaseForPrayerTimes,moduleArt,normalizePrayerScene,readPrayerScene,applyPrayerScene,canPrayerSheetScroll};return;}
+const PRAYER_TOUCH_SLOP=8,PRAYER_TAP_MS=650;
+function prayerTouchMoved(start,point){return Math.hypot(point.clientX-start.x,point.clientY-start.y)>PRAYER_TOUCH_SLOP;}
+function prayerVerticalDrag(start,point){const dx=point.clientX-start.x,dy=point.clientY-start.y;return Math.abs(dy)>PRAYER_TOUCH_SLOP&&Math.abs(dy)>Math.abs(dx);}
+function prayerRowTap(start,point,now){return !!(start&&point&&point.identifier===start.id&&!start.moved&&!prayerTouchMoved(start,point)&&now>=start.at&&now-start.at<=PRAYER_TAP_MS);}
+if(typeof module!=='undefined'&&module.exports){module.exports={phaseForPrayerTimes,moduleArt,normalizePrayerScene,readPrayerScene,applyPrayerScene,canPrayerSheetScroll,prayerTouchMoved,prayerVerticalDrag,prayerRowTap};return;}
 const d=root.document;if(!d)return;
 const q=(s,p=d)=>p.querySelector(s);
 function make(tag,cls){const e=d.createElement(tag);e.className=cls;return e;}
@@ -73,13 +77,29 @@ function createPrayerModalScrollLock(overlay,sheet){
  }
  // Retain native vertical scroll inside the sheet and nested city results;
  // at either end cancel only vertical dragging, leaving horizontal edge Back to swipe-back.js.
- overlay.addEventListener('touchstart',e=>{const p=e.touches[0];touch=e.touches.length===1?{x:p.clientX,y:p.clientY}:null;},{passive:true});
+ const android=/Android/i.test(root.navigator?.userAgent||'')||root.navigator?.userAgentData?.platform==='Android';
+ overlay.addEventListener('touchstart',e=>{
+  const p=e.touches[0];touch=e.touches.length===1?{id:p.identifier,x:p.clientX,y:p.clientY,lastX:p.clientX,lastY:p.clientY,at:Date.now(),moved:false,row:android?e.target.closest?.('button.em-ps-row'):null}:null;
+ },{passive:true});
  overlay.addEventListener('touchmove',e=>{
-  if(overlay.hidden||!touch||e.touches.length!==1)return;
-  const p=e.touches[0],dx=p.clientX-touch.x,dy=touch.y-p.clientY;touch={x:p.clientX,y:p.clientY};
-  if(Math.abs(dy)>Math.abs(dx)&&e.cancelable&&!isScrollable(e.target,dy))e.preventDefault();
+  if(overlay.hidden||!touch)return;
+  if(e.touches.length!==1||e.touches[0].identifier!==touch.id){touch=null;return;}
+  const p=e.touches[0],dx=p.clientX-touch.lastX,dy=touch.lastY-p.clientY;touch.lastX=p.clientX;touch.lastY=p.clientY;
+  if(prayerTouchMoved(touch,p))touch.moved=true;
+  // Do not cancel tiny tap jitter. Only prevent vertical overscroll at a boundary.
+  if((android?(touch.moved&&prayerVerticalDrag(touch,p)):Math.abs(dy)>Math.abs(dx))&&dy&&e.cancelable&&!isScrollable(e.target,dy))e.preventDefault();
  },{passive:false});
- for(const event of ['touchend','touchcancel'])overlay.addEventListener(event,()=>{touch=null;},{passive:true});
+ overlay.addEventListener('touchcancel',()=>{touch=null;},{passive:true});
+ overlay.addEventListener('touchend',e=>{
+  const start=touch;touch=null;
+  if(!android||overlay.hidden||!start?.row||e.touches.length||e.changedTouches.length!==1||e.defaultPrevented||!e.cancelable)return;
+  const p=e.changedTouches[0],row=start.row;
+  // Android Chromium can omit the compatibility click for a normal tap in this
+  // sheet. Only for a confirmed single tap, cancel that possible native click
+  // and invoke the existing button once. Swipes and mouse/keyboard stay native.
+  if(!prayerRowTap(start,p,Date.now())||!row.isConnected||row.disabled||row.closest('[hidden]')||typeof row.kunPrayerActivate!=='function'||e.target.closest?.('button.em-ps-row')!==row)return;
+  e.preventDefault();if(e.defaultPrevented)row.kunPrayerActivate();
+ },{passive:false});
  overlay.addEventListener('wheel',e=>{if(!overlay.hidden&&e.cancelable&&!isScrollable(e.target,e.deltaY))e.preventDefault();},{passive:false});
  return {lock,unlock};
 }
@@ -121,7 +141,7 @@ function decorateJuma(){
 }
 function decorateKhatm(){
  const position=d.getElementById('currentPositionDisplay');if(!position)return;
- const next=make('button','em-khatm-continue');next.type='button';next.textContent='Продолжить чтение →';
+ const next=make('button','em-khatm-continue');next.type='button';next.id='khatmContinueBtn';next.textContent='Продолжить чтение →';
  next.addEventListener('click',()=>{const p=Math.trunc(Number(root.userData?.khatm?.currentPage)||1);if(typeof root.openQuranPage==='function')root.openQuranPage(Math.max(1,Math.min(604,p)));});
  position.insertAdjacentElement('afterend',next);
  const intro=q('#module-hub-quran .hub-intro');if(!intro)return;

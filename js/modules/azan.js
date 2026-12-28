@@ -15,7 +15,26 @@
   const hint = document.getElementById('azanHint');
   if (!sel) return;
 
-  let audio = null, lastPlayed = '';
+  let audio = null;
+  // No coordinate or profile data. Retain the last 64 distinct prayer instants,
+  // so reloads, time-zone changes and clock rewinds cannot replay the same event.
+  const PLAYED_KEY='azan_played_v2', LIMIT=64;
+  const validEvent=id=>typeof id==='string'&&/^(Fajr|Dhuhr|Asr|Maghrib|Isha):[0-9]{1,16}$/.test(id)&&Number.isSafeInteger(Number(id.split(':')[1]));
+  let played=[];
+  function readPlayed(){
+    try{const r=JSON.parse(localStorage.getItem(PLAYED_KEY)||'null');if(r?.version===2&&Array.isArray(r.events))return r.events.filter(validEvent).slice(-LIMIT);}catch(e){}
+    return [];
+  }
+  function remember(event){
+    if(!event||!Number.isSafeInteger(event.at)||event.at<0)return false;
+    const id=event.key+':'+event.at;
+    if(!validEvent(id))return false;
+    played=Array.from(new Set([...played,...readPlayed()])).slice(-LIMIT);
+    if(played.includes(id))return false;
+    played.push(id);played=played.slice(-LIMIT);
+    try{localStorage.setItem(PLAYED_KEY,JSON.stringify({version:2,events:played}));}catch(e){}
+    return true;
+  }
   const say = t => { if (hint) hint.textContent = t || ''; };
   const choice = () => { try { return localStorage.getItem(KEY) || 'none'; } catch (e) { return 'none'; } };
 
@@ -46,9 +65,6 @@
     if (choice() === 'none') return;
     const now = Date.now();
     const event = prayerEvents().find(p => now >= p.at && now < p.at + 60000);
-    if (event && lastPlayed !== event.at) {
-      lastPlayed = event.at;
-      play(choice());
-    }
+    if (event && remember(event)) play(choice());
   }, 5000);
 })();
