@@ -13,6 +13,11 @@ final class KunMuslimanUITests: XCTestCase {
         XCTAssertTrue(prev.exists);prev.tap();XCTAssertTrue(app.staticTexts["1 / 604"].waitForExistence(timeout:15), app.debugDescription)
         app.buttons["Закрыть"].tap();XCTAssertTrue(open.waitForExistence(timeout:8))
     }
+    func testBundledV131EntryWithoutRealAccount() throws {
+        let app=XCUIApplication();app.launch();let entry=app.buttons.matching(NSPredicate(format:"label CONTAINS %@","Продолжить как гость")).firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout:35),app.debugDescription)
+        // Do not tap guest: the production Firebase backend must not be used by CI.
+    }
     func testNativeToolsScreen() throws {
         let app=XCUIApplication();app.launchArguments=["-kun-offline-test"];app.launch()
         let tools=app.buttons["Функции iPhone"];XCTAssertTrue(tools.waitForExistence(timeout:15));tools.tap()
