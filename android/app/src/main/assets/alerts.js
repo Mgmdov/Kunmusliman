@@ -66,8 +66,9 @@
  async function extend(snapshot,source,rev){
   const events=snapshot.events.slice(), place=source.place, tz=source.tz;
   const slug=place.sourceMode==='calculated'?null:regionalPrayerCity(place);
-  const localOK=String(place.method)==='14'&&(!slug||snapshot.official!==true)&&!snapshot.official;
-  if(!slug&&!localOK)return;
+  const published=place.sourceMode!=='calculated'&&window.KunRegionalPrayerSnapshots?.id(place);
+  const localOK=String(place.method)==='14'&&!snapshot.official&&snapshot.sourceKind!=='local';
+  if(!slug&&!published&&!localOK)return;
   const point=fastingCalendarCity(place)==='beno_yurt'?BENO_FASTING_POINT:place;
   const offsets=source.appliedCorrections||KunPrayerAdjustments.emptyOffsets();
   const max=150;let day=prayerDate(tz,events.at(-1).at);
@@ -78,6 +79,7 @@
       try{data=await regionalPrayerDay(slug,day);}catch{}
       if(!data)missMonth=day.slice(3);
     }
+    if(!data&&published){try{data=await window.KunRegionalPrayerSnapshots.day(place,day);}catch{}}
     if(!data&&localOK){data=window.KunAdhanOffline?.calculate({...place,lat:point.lat,lng:point.lng},day,tz);local=true;}
     if(!validPrayerDay(data,day,tz))break;
     const adjusted=KunPrayerAdjustments.adjustDay(prayerBaseTimes(source,data),offsets,tz);
@@ -99,7 +101,7 @@
      return;
    }
    stamp=who;
-   const snapshot={city:x.place?.city||'',district:x.place?.district||'',source:x.source?.name||'',official:x.source?.kind==='official',timezone:x.timezone||'',events:x.events.map(payload)};
+   const snapshot={city:x.place?.city||'',district:x.place?.district||'',source:x.source?.name||'',official:x.source?.kind==='official',sourceKind:x.source?.kind||'unavailable',timezone:x.timezone||'',events:x.events.map(payload)};
    const sig=JSON.stringify([snapshot,who,x.corrections]);
    if(sig===last)return;
    last=sig;const rev=++revision;
@@ -119,3 +121,4 @@
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){publish();send('alertStatus');}});
  save();publish();send('alertStatus');
 })();
+

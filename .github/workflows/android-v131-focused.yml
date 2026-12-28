@@ -64,7 +64,7 @@ jobs:
           p.write_text(json.dumps(d,sort_keys=True,separators=(',',':')))
           print('Public runtime integrity manifest:',len(d['files']))
           PY
-          (cd android && node --test tests/native-google.cjs | tee ../audit-results/native-google.log)
+          (cd android && node --test tests/native-google.cjs tests/prayer-reserve.cjs | tee ../audit-results/native-google.log)
       - name: Compile nondebuggable release and run native tests
         run: |
           set -euxo pipefail
