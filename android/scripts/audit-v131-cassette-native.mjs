@@ -200,8 +200,23 @@ async function nativeAzan(){
   const countBefore=(fs.readFileSync(OUT+'/alarm-before-lock.txt','utf8').match(/tag=\*walarm\*:kun\.prayer\.time/g)||[]).length;const scheduled=countBefore>0;check('actual Android RTC_WAKEUP prayer alarms registered',scheduled,countBefore);
   if(scheduled){
    cdp.close();cdp=null;adb(['reboot'],{required:false});adb(['wait-for-device'],{required:true,timeout:180000});
-   await retry(()=>shell('getprop','sys.boot_completed')==='1',180000);shell('input','keyevent','KEYCODE_WAKEUP');shell('input','keyevent','82');await pause(800);shell('input','swipe','360','1050','360','200','250');await pause(500);shell('input','text','2580');shell('input','keyevent','66');await pause(6000);
-   const alarm=shell('dumpsys','alarm');save('alarm-after-reboot.txt',alarm);const countAfter=(alarm.match(/tag=\*walarm\*:kun\.prayer\.time/g)||[]).length;check('persistent prayer alarms restored after real reboot',countAfter>0,{before:countBefore,after:countAfter});
+   await retry(()=>shell('getprop','sys.boot_completed')==='1',180000);
+   const unlock=()=>/RUNNING_UNLOCKED/.test(shell('dumpsys','user'))||shell('cmd','user','is-user-unlocked','0')==='true';
+   save('user-after-locked-boot.txt',shell('dumpsys','user'));save('alarm-before-first-unlock.txt',shell('dumpsys','alarm'));
+   const dim=shell('wm','size').match(/(?:Override|Physical) size:\s*(\d+)x(\d+)/g)?.at(-1)?.match(/(\d+)x(\d+)/);
+   const w=Number(dim?.[1]||720),h=Number(dim?.[2]||1280);
+   for(let j=0;j<4&&!unlock();j++){
+      shell('input','keyevent','KEYCODE_WAKEUP');await pause(1800);screen('reboot-before-unlock-'+j);
+      shell('input','swipe',String(w/2|0),String(h*.84|0),String(w/2|0),String(h*.2|0),'350');await pause(1500);
+      shell('input','keyevent','KEYCODE_2','KEYCODE_5','KEYCODE_8','KEYCODE_0','KEYCODE_ENTER');await pause(3000);
+      screen('reboot-after-unlock-'+j);save('user-unlock-attempt-'+j+'.txt',shell('dumpsys','user'));
+   }
+   const unlocked=!!await retry(unlock,20000);check('first unlock after secure reboot is confirmed',unlocked,{size:[w,h]});
+   if(unlocked){
+    const restored=await retry(()=>{const a=shell('dumpsys','alarm');return (a.match(/tag=\*walarm\*:kun\.prayer\.time/g)||[]).length||null;},45000);
+    save('user-after-first-unlock.txt',shell('dumpsys','user'));const alarm=shell('dumpsys','alarm');save('alarm-after-reboot.txt',alarm);
+    check('persistent prayer alarms restored after first unlock following real reboot',!!restored,{before:countBefore,after:restored||0});
+   }else skip('persistent prayer alarms restoration following first unlock','PIN bouncer unlock could not be verified; LOCKED_BOOT_COMPLETED alone is not BOOT_COMPLETED');
   }else skip('actual reboot restoration','no prayer schedule populated in offline guest at time of test');
  }catch(e){check('native azan scenario',false,String(e));}
 }
@@ -222,9 +237,18 @@ try{
  for(const pack of ['morning','evening']){
   const sel='#module-azkar .azkar-tab[data-tab="'+pack+'"]';
   if(await visible(sel)&&await tap(sel)){
-   const list=await cdp.ev('(()=>{const data='+ (pack==='morning'?'MORNING_AZKAR_FULL':'EVENING_AZKAR_FULL') +';const labels=[...document.querySelectorAll("#module-azkar .az95-source")];return data.map((x,i)=>({name:x.name,ok:!!labels[i]&&labels[i].textContent.includes(x.source)}));})()');
-   check(pack+' actual rendered azkar source labels count',list.length===(pack==='morning'?29:26),list.length);
-   for(const [i,x] of list.entries())check(pack+' azkar source label '+(i+1),x.ok,x.name);
+   const expectedPack=()=>cdp.ev('document.querySelector("#module-azkar .az97-segment")?.dataset.pack');
+   let actual=await expectedPack();
+   if(actual!==pack){await tap(sel);actual=await expectedPack();}
+   if(actual!==pack){await cdp.ev('document.querySelector('+JSON.stringify(sel)+')?.click();true');actual=await expectedPack();logs.push('Fallback programmatic azkar tab click for DOM-only label check '+pack);}
+   const mode=await retry(async()=>await expectedPack()===pack,10000);
+   check(pack+' actual azkar rendered pack matches expected',!!mode,{actual:await expectedPack(),expected:pack});
+   if(mode){
+    const actual=await cdp.ev('(()=>{const data='+ (pack==='morning'?'MORNING_AZKAR_FULL':'EVENING_AZKAR_FULL') +';const cards=[...document.querySelectorAll("#module-azkar .az95-card")];return {count:cards.length,rows:data.map((x,i)=>({name:x.name,actualName:cards[i]?.querySelector("h3")?.textContent,expected:x.source,actual:cards[i]?.querySelector(".az95-source")?.textContent,ok:cards[i]?.querySelector("h3")?.textContent===x.name&&!!cards[i]?.querySelector(".az95-source")?.textContent.includes(x.source)}))};})()');
+    save(pack+'-rendered-sources.json',actual);
+    check(pack+' actual rendered azkar source labels count',actual.count===(pack==='morning'?29:26),actual.count);
+    for(const [i,x] of actual.rows.entries())check(pack+' azkar source label '+(i+1),x.ok,x.ok?x.name:x);
+   }else skip(pack+' source labels','actual DOM pack did not switch; labels not validated');
   }else skip(pack+' source labels','tab not visible');
  }
  await perf();
