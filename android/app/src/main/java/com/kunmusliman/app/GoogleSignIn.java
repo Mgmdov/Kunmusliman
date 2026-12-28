@@ -44,7 +44,7 @@ final class GoogleSignIn {
             CredentialManager manager = CredentialManager.create(activity);
             GetSignInWithGoogleOption option = new GetSignInWithGoogleOption.Builder(WEB_CLIENT_ID).build();
             GetCredentialRequest request = new GetCredentialRequest.Builder().addCredentialOption(option).build();
-            manager.getCredentialAsync(activity, request, cancel, activity.getMainExecutor(), new CredentialManagerCallback<GetCredentialResponse,GetCredentialException>() {
+            manager.getCredentialAsync(activity, request, cancel, activity::runOnUiThread, new CredentialManagerCallback<GetCredentialResponse,GetCredentialException>() {
                 @Override public void onResult(GetCredentialResponse result) {
                     pending.set(false);
                     String token = null;
