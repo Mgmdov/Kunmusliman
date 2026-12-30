@@ -25,6 +25,9 @@ const srv=http.createServer((req,res)=>{
  console.log('SAND installed',count);
  const downloads=count;await p.reload({waitUntil:'domcontentloaded'});await p.waitForSelector('#kunEntryGate #sandWind');
  assert.equal(count,downloads);console.log('SAND reload OK');
+ await p.waitForSelector('#splashScreen',{state:'hidden',timeout:14500});
+ await p.click('.sand-volume');assert.equal(await p.getAttribute('.sand-volume','aria-pressed'),'true');await p.click('.sand-volume');
+ await p.click('.sand-replay');assert.equal(await p.isVisible('#kunEntryEmail'),true);
  await p.click('#kunEntryEmail');await p.waitForSelector('#authModal #loginBtn');await p.click('#authModal .close-modal');
  await p.click('#kunEntryGuest');await p.click('#kunGuestContinue');await p.waitForSelector('#kunEntryGate',{state:'hidden',timeout:16000});
  console.log('SAND offline guest OK');
@@ -66,6 +69,6 @@ const srv=http.createServer((req,res)=>{
  await p.click('[data-km-theme=dark]');assert.equal(await p.locator('body[data-sand]').count(),0);
  await p.click('.sand-choice');await p.click('[data-theme=sand]');await p.waitForSelector('body[data-sand]');
  assert.equal(count,downloads);assert.equal(before,await p.locator('#module-collection').count());
- console.log('SAND switch OK',errors.length);
+ assert.equal(errors.length,0);console.log('SAND switch OK',errors.length);
  }finally{await browser.close()}
 })().catch(e=>{console.error('SAND failure',e.message.slice(-1400));process.exitCode=1}).finally(()=>srv.close());
