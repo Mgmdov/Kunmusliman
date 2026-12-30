@@ -47,7 +47,7 @@ jobs:
           p.write_text(json.dumps(d,sort_keys=True,separators=(',',':')))
           print('Public runtime integrity manifest:',len(d['files']))
           PY
-          (cd android && node --test tests/native-google.cjs tests/prayer-reserve.cjs)
+          (cd android && node --test tests/native-google.cjs tests/prayer-reserve.cjs tests/volume-haptic.cjs)
       - name: Compile nondebuggable candidate, validate resources and unit tests
         run: |
           set -euxo pipefail
@@ -66,7 +66,9 @@ jobs:
               assert m['source']=='v132' and m['version']=='1.6'
               for p,h in m['files'].items():assert hashlib.sha256(z.read('assets/site/'+p+('.bin' if p.endswith('.gz') else ''))).hexdigest()==h,p
               assert len(json.loads(z.read('assets/QuranPages.json')))==604
-              for i in (1,6):assert z.read('res/raw/azan_'+str(i)+'.m4a')==z.read('assets/site/azan/azan-'+str(i)+'.m4a')
+              # AAPT2 can shorten resource filenames. Match the bytes in the resource table's packaged res entries.
+              res_digests={hashlib.sha256(z.read(p)).hexdigest() for p in z.namelist() if p.startswith('res/') and not p.endswith('/')}
+              for i in (1,6):assert hashlib.sha256(z.read('assets/site/azan/azan-'+str(i)+'.m4a')).hexdigest() in res_digests,i
           PY
           sha256sum candidate/KunMusliman-1.6-unsigned.apk > candidate/sha256.txt
           cp "$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar" candidate/apksigner.jar
@@ -140,7 +142,17 @@ jobs:
           adb shell wm size "${{ matrix.size }}"
           adb shell wm density "${{ matrix.dpi }}"
           adb shell settings put global zen_mode 0
+      - name: Native volume detent haptic from an actual WebView touch gesture
+        if: matrix.api == 34
+        run: python android/scripts/haptic_v132.py
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.api == 34
+        with:
+          name: v132-native-volume-haptics
+          path: ${{ runner.temp }}/haptic-proof/
+          retention-days: 7
       - name: Scheduled azan on locked emulator with measured audio signal
+        if: ${{ !cancelled() }}
         run: python android/scripts/alarms_v132.py
       - uses: actions/upload-artifact@v4
         if: always()
