@@ -35,10 +35,24 @@ function cinematic(gate,urls){
  };
  const orbit=film(urls[1]),flight=film(urls[2]);
  orbit.id='sandWind';orbit.style.objectFit='cover';gate.prepend(orbit);
+ const title=gate.querySelector('#kunEntryTitle'),originalTitle=title?.textContent;
+ if(title)title.textContent='KunMusliman';
+ const replay=document.createElement('button');replay.className='sand-replay';replay.type='button';
+ replay.setAttribute('aria-label','Повторить заставку');replay.textContent='↻';gate.append(replay);
+ const still=()=>reduced.matches||document.documentElement.classList.contains('km-still');
+ function play(){
+   if(still()||document.hidden){orbit.pause();orbit.hidden=true;return}
+   orbit.hidden=false;orbit.currentTime=0;orbit.play().catch(()=>{orbit.hidden=true});
+ }
+ replay.onclick=play;orbit.onended=()=>{orbit.hidden=true};
+ const motionChange=()=>{replay.hidden=still();if(still()){orbit.pause();orbit.hidden=true;finish()}};
+ reduced.addEventListener?.('change',motionChange);
  let timer,armed=false,playing=false,deadline=0;
  const observer=new IntersectionObserver(([e])=>{
-   if(!e.isIntersecting||reduced.matches){orbit.pause();return}
-   orbit.currentTime=0;orbit.play().catch(()=>{});
+   if(!e.isIntersecting){orbit.pause();return}
+   motionChange();
+   if(localStorage.getItem('km_shell_splash')==='off'){orbit.hidden=true;return}
+   play();
  });
  observer.observe(gate);
  function clicked(e){
@@ -67,10 +81,43 @@ function cinematic(gate,urls){
  document.addEventListener('click',clicked,true);
  const events=['kun:entry-ready','kun:managed-read-ready'];
  events.forEach(name=>window.addEventListener(name,ready));
- return ()=>{finish();observer.disconnect();orbit.pause();orbit.remove();
+ return ()=>{finish();observer.disconnect();orbit.pause();orbit.remove();replay.remove();
+  if(title)title.textContent=originalTitle;
+  reduced.removeEventListener?.('change',motionChange);
   events.forEach(name=>window.removeEventListener(name,ready));
   document.removeEventListener('click',clicked,true);document.removeEventListener('visibilitychange',hidden);
   urls.forEach(url=>URL.revokeObjectURL(url))};
+}
+function sandRemembrance(){
+ const root=document.querySelector('#module-azkar .azkar-tabs');
+ if(!root)return ()=>{};
+ const titles=['После намаза','Перед сном'];
+ const phrases=[['سُبْحَانَ اللَّهِ','Субханаллах'],['الْحَمْدُ لِلَّهِ','Альхамдулиллях'],['اللَّهُ أَكْبَرُ','Аллаху Акбар']];
+ const refs=[['Муслим, 596а','muslim:596a'],['Аль-Бухари, 5362','bukhari:5362']];
+ const dialog=document.createElement('dialog');
+ dialog.className='sand-practice';dialog.setAttribute('aria-labelledby','sandPracticeTitle');
+ dialog.innerHTML='<header><button type="button" aria-label="Назад">‹</button><h2 id="sandPracticeTitle"></h2></header><p lang="ar" dir="rtl"></p><strong></strong><output aria-live="polite"></output><progress max="100"></progress><button type="button" class="sand-plus" aria-label="Засчитать повторение">+</button><button type="button" class="sand-reset">Начать заново</button><a target="_blank" rel="noopener noreferrer"></a>';
+ document.body.append(dialog);
+ const field=s=>dialog.querySelector(s),plus=field('.sand-plus'),stats=[0,0];let index=0;
+ function paint(){
+   const n=stats[index],step=n<33?0:n<66?1:2;
+   field('h2').textContent=titles[index];field('p').textContent=phrases[step][0];
+   field('strong').textContent=n===100?'Завершено':phrases[step][1];
+   field('output').textContent=n===100?'100 из 100':(n-step*33)+' из '+(step===2?34:33);
+   field('progress').value=n;plus.disabled=n===100;
+   field('a').textContent=refs[index][0];field('a').href='https://sunnah.com/'+refs[index][1];
+ }
+ field('header button').onclick=()=>dialog.close();
+ plus.onclick=()=>{if(stats[index]<100){stats[index]++;paint();window.kunHaptic98?.('selection')}};
+ field('.sand-reset').onclick=()=>{stats[index]=0;paint()};
+ const buttons=titles.map((title,i)=>{
+   const b=document.createElement('button');b.type='button';b.className='sand-practice-link';b.textContent=title;
+   b.dataset.period=i?'sleep':'after';b.onclick=()=>{index=i;paint();dialog.showModal()};
+   root.append(b);return b;
+ });
+ const clear=()=>{dialog.close();stats.fill(0)};
+ window.addEventListener('kun:entry-ready',clear);
+ return ()=>{window.removeEventListener('kun:entry-ready',clear);clear();dialog.remove();buttons.forEach(b=>b.remove())};
 }
 function sandLinks(){
  const host=document.querySelector('#homeScreen .em-home-hero');
@@ -101,9 +148,17 @@ function sandLinks(){
  link('Коран','M2 5H22V19H2Z',()=>document.querySelector('#homeScreen .km-quick .icon-item:first-child')?.click()||undefined);
  link('Чётки','M12 3A9 9 0 1 1 11 3',()=>document.querySelector('#homeScreen .km-quick .icon-item:nth-child(2)')?.click());
  host.after(group);update();
+ const times=host.querySelector('#homePrayerTimes'),widget=host.querySelector('#prayerWidget');
+ let slot,full;
+ if(times&&widget){
+   slot=document.createComment('prayer times');times.before(slot);
+   full=document.createElement('button');full.type='button';full.className='sand-times';
+   full.setAttribute('aria-label','Расписание намазов');full.onclick=()=>widget.click();
+   group.after(full);full.append(times);
+ }
  const obs=new MutationObserver(update);obs.observe(host.parentElement,{attributes:true,attributeFilter:['class','style']});
  window.addEventListener('kun:entry-ready',update);
- return ()=>{group.remove();obs.disconnect();window.removeEventListener('kun:entry-ready',update)};
+ return ()=>{if(slot){slot.replaceWith(times);full.remove()}group.remove();obs.disconnect();window.removeEventListener('kun:entry-ready',update)};
 }
 function sandCompass(){
  const row=document.querySelector('#module-prayer .kun-prayer-calendar');
@@ -139,7 +194,7 @@ function sandRipple(event){
  layer.append(wave);document.body.append(layer);
  wave.animate([{transform:'scale(0)',opacity:.54},{transform:'scale(1)',opacity:0}],{duration:480,easing:'cubic-bezier(.15,.65,.25,1)'}).finished.then(()=>layer.remove(),()=>layer.remove());
 }
-const pref="km.sand.enabled",manifest=[{"file": "sand.css", "size": 63602, "hash": "c9a96dfe1e5b2bc1e5d4cc7c2813e1656c2df9b94c9d48b004231e3b91e8be89"}, {"file": "orbit.mp4", "size": 4561968, "hash": "bb1915dd2b2c28cc99a36f4f2f8bd407c2f3f1239a517260f7f4a9c8742f5387"}, {"file": "flight.mp4", "size": 1932498, "hash": "913f2eb8cf4ac637e5d6d506adacb58fea7c8eb1f46f135df2e47a8c79b26cfe"}, {"file": "sunrise.webp", "size": 191782, "hash": "801615d9597fd1c9d4744acdba02f14da94c9ebeed9999989ac7d6df94a8cbd1"}, {"file": "sunset.webp", "size": 289252, "hash": "fd6225c9d95a581dfcb24b6faad2711f391c342b1c9a39770b8dda0dce789fdf"}, {"file": "dawn.webp", "size": 251448, "hash": "352f9f5fd3cb432ad02f5a765d1ffd2f78aef8be1753499526776b966a468cd8"}, {"file": "ark.webp", "size": 375982, "hash": "eff319dd2ac712e69c54cb597c3c5c1309d332d68f898501bd07c280471838b0"}, {"file": "city.webp", "size": 287876, "hash": "51ddc1aa11a1c96088ba6665ac9872bb784ef2a820c1e67bb835581de55898c2"}, {"file": "book.webp", "size": 202276, "hash": "98b39f8f69f25ff0631854c192ed1350b3ffc983bb586d28140faea6435c8daf"}, {"file": "medal.webp", "size": 246530, "hash": "fc8724719e9993be9ab0f8ad4297ffeb6a099bb152268f5de0aecea614def0c9"}];
+const pref="km.sand.enabled",manifest=[{"file": "sand.css", "size": 124558, "hash": "b8b9f2bf2a4cb0ccbd1fa16aa3e42e75c2510b82cddb78fd550af86a0c34da27"}, {"file": "orbit.mp4", "size": 4561968, "hash": "bb1915dd2b2c28cc99a36f4f2f8bd407c2f3f1239a517260f7f4a9c8742f5387"}, {"file": "flight.mp4", "size": 1932498, "hash": "913f2eb8cf4ac637e5d6d506adacb58fea7c8eb1f46f135df2e47a8c79b26cfe"}, {"file": "sunrise.webp", "size": 191782, "hash": "801615d9597fd1c9d4744acdba02f14da94c9ebeed9999989ac7d6df94a8cbd1"}, {"file": "sunset.webp", "size": 289252, "hash": "fd6225c9d95a581dfcb24b6faad2711f391c342b1c9a39770b8dda0dce789fdf"}, {"file": "dawn.webp", "size": 251448, "hash": "352f9f5fd3cb432ad02f5a765d1ffd2f78aef8be1753499526776b966a468cd8"}, {"file": "ark.webp", "size": 375982, "hash": "eff319dd2ac712e69c54cb597c3c5c1309d332d68f898501bd07c280471838b0"}, {"file": "city.webp", "size": 287876, "hash": "51ddc1aa11a1c96088ba6665ac9872bb784ef2a820c1e67bb835581de55898c2"}, {"file": "book.webp", "size": 202276, "hash": "98b39f8f69f25ff0631854c192ed1350b3ffc983bb586d28140faea6435c8daf"}, {"file": "medal.webp", "size": 246530, "hash": "fc8724719e9993be9ab0f8ad4297ffeb6a099bb152268f5de0aecea614def0c9"}, {"file": "landing.webp", "size": 277144, "hash": "ec02208a54db506f2720c2f95d19eb3c005bbb6f397883bbed67295d5ca21dc2"}, {"file": "range.webp", "size": 405542, "hash": "b1a8459edd17cdc266773722a40324125cb65ee661c965a865405e9f962a8829"}, {"file": "profile.webp", "size": 237498, "hash": "e7e1f06b4fb7be71f3ec53fc727893b6e8c39a49f5bea4be8ebb9165c89e80a3"}, {"file": "vault.webp", "size": 324296, "hash": "5b761f45fa25964db1b7061af22affd84153a7879dc7c618aefe3982a66c3eb8"}, {"file": "calendar.webp", "size": 217424, "hash": "041a25ca3366fb122c874f8992457c4dd3fea6626b4c4f5e5b3089c271203697"}, {"file": "horizon.webp", "size": 304998, "hash": "50a0e91d14f696c242a0e255367b049338a518dad65e880354dbfdd23f2685ea"}, {"file": "podium.webp", "size": 255998, "hash": "958141aa495fb944689b303fef5ad3e93799bc521d011d99180f994225f17458"}, {"file": "tasbih.webp", "size": 227180, "hash": "63f10993462438e0d4b432144fea4978a803716c7d552d33667350d0a4d06540"}, {"file": "cover.webp", "size": 271346, "hash": "d5a6531e12b4432d8c88babab6bd0e551369e3527d8a87763412a1da88140e44"}];
 const base=window.applyTheme,open=window.openSettingsThemes;
 let stop=()=>{},task,epoch=0,status='';
 function refresh(){
@@ -149,7 +204,7 @@ function refresh(){
  const on=document.body.hasAttribute('data-sand');
  menu.querySelectorAll('[data-theme]').forEach(b=>b.classList.toggle('selected',b.dataset.theme===(on?'sand':localStorage.muslim_tracker_theme)));
  const msg=menu.querySelector('[data-sand-msg]');
- if(msg)msg.textContent=status||(on?'Тема включена':'Загрузить · 8.4 МБ');
+ if(msg)msg.textContent=status||(on?'Тема включена':'Загрузить · 11.0 МБ');
 }
 function clear(){
  stop();stop=()=>{};document.getElementById('sandStyle')?.remove();delete document.body.dataset.sand;
@@ -208,7 +263,7 @@ async function install(restore=false){
   manifest.forEach((m,i)=>{if(i>2)css=css.replaceAll('asset:'+m.file,urls[i])});
   localStorage.setItem(pref,'1');clear();base('light');
   const style=document.createElement('style');style.id='sandStyle';style.textContent=css;document.head.append(style);
-  document.body.dataset.sand='';const closeFilm=cinematic(document.getElementById('kunEntryGate'),urls),removeLinks=sandLinks(),removeCompass=sandCompass();document.addEventListener('pointerdown',sandRipple);stop=()=>{document.removeEventListener('pointerdown',sandRipple);removeCompass();removeLinks();closeFilm();urls.forEach(url=>URL.revokeObjectURL(url))};
+  document.body.dataset.sand='';const closeFilm=cinematic(document.getElementById('kunEntryGate'),urls),removeLinks=sandLinks(),removeCompass=sandCompass(),removePractice=sandRemembrance();document.addEventListener('pointerdown',sandRipple);stop=()=>{document.removeEventListener('pointerdown',sandRipple);removePractice();removeCompass();removeLinks();closeFilm();urls.forEach(url=>URL.revokeObjectURL(url))};
   window.dispatchEvent(new Event('km-sand-active'));status='';
  }catch(err){
   if(id===epoch)status=err.name==='QuotaExceededError'?'Недостаточно места':'Не удалось загрузить. Повторить';
@@ -218,18 +273,19 @@ window.openSettingsThemes=function(){
  open();const box=document.querySelector('#settingsThemesOverlay .premium-theme-choices');
  const b=document.createElement('button');b.type='button';b.dataset.theme='sand';b.className='premium-theme-choice';
  b.style.gridColumn='1/-1';b.innerHTML='<span class="theme-preview" style="background:linear-gradient(155deg,#f6e8d6,#c17858,#152233);color:white">✦</span><b>Золотой песок</b><small data-sand-msg aria-live="polite"></small>';
- b.onclick=()=>{if(!status.startsWith("Загрузка")&&status!=="Проверка…")install()};box.append(b);refresh()
+ b.onclick=()=>{if(!document.body.hasAttribute("data-sand")&&!status.startsWith("Загрузка")&&status!=="Проверка…")install()};box.append(b);refresh()
 };
-if(localStorage.getItem(pref)==='1')install(true);
+const restoreChoice=()=>{if(localStorage.getItem(pref)==='1'&&!epoch)install(true)};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restoreChoice,{once:true});else restoreChoice();
 const gate=document.getElementById('kunEntryGate');
 if(gate){
  const choice=document.createElement('button');
- choice.type='button';choice.setAttribute('aria-live','polite');
+ choice.type='button';choice.className='sand-picker';choice.setAttribute('aria-live','polite');
  choice.style.cssText='position:absolute;z-index:20;right:14px;top:calc(12px + env(safe-area-inset-top));padding:11px 15px;border-radius:28px;border:1px solid #e6c59888;background:#131821ed;color:#ffe4b9;font:500 14px system-ui;cursor:pointer';
  choice.onclick=()=>{if(document.body.hasAttribute('data-sand'))window.applyTheme('dark');else if(!busy())install()};
  gate.append(choice);
  function busy(){return status.startsWith('Загрузка')||status==='Проверка…'}
- function label(){choice.textContent=status||(document.body.hasAttribute('data-sand')?'Вернуть тёмную тему':'✦ Золотой песок · 8,4 МБ');choice.disabled=busy()}
+ function label(){choice.textContent=status||(document.body.hasAttribute('data-sand')?'Вернуть тёмную тему':'✦ Золотой песок · 11,0 МБ');choice.disabled=busy()}
  gate.updateSand=label;label()
 }
 })();

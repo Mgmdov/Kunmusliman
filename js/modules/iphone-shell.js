@@ -97,7 +97,17 @@ function mount(){
  function apply(){save('mode',mode);original(mode==='system'?(light.matches?'light':'dark'):mode);sync()}
  window.applyTheme=(value)=>{mode=value==='light'?'light':'dark';apply()};
  window.addEventListener('km-sand-active',()=>{mode='light';save('mode',mode);sync()});
- new MutationObserver(()=>{sand.textContent=body.hasAttribute('data-sand')?'Золотой песок  ✓':'Золотой песок';sync()}).observe(body,{attributes:true,attributeFilter:['data-sand']});
+ function sandSync(){
+   const on=body.hasAttribute('data-sand'),modes=$('.km-modes',ui);
+   sand.setAttribute('aria-pressed',String(on));
+   if(on){
+     modes.append(sand);
+     sand.innerHTML='<i aria-hidden="true"></i>Золотой песок';
+   }else{modes.after(sand);sand.textContent='Золотой песок'}
+   sync();
+ }
+ new MutationObserver(sandSync).observe(body,{attributes:true,attributeFilter:['data-sand']});
+ sandSync();
  if(mode==='system'&&!localStorage.getItem('km.sand.enabled'))apply();else sync();
  light.addEventListener?.('change',()=>{if(mode==='system')apply()});reduce.addEventListener?.('change',sync);
  ui.addEventListener('click',e=>{const b=e.target.closest('[data-km-theme]');if(!b)return;mode=b.dataset.kmTheme;apply()});

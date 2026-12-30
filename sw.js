@@ -597,6 +597,7 @@ self.addEventListener('install', event => {
     await Promise.all(APP_SHELL.filter(path => !coreFiles.includes(path)).map(async path => {
       try { await cache.add(path); } catch (error) { console.warn('Precache skipped:', path, error); }
     }));
+    // Golden Sand preview 2. Refresh the theme loader on the test origin.
     await self.skipWaiting();
   })());
 });
