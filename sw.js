@@ -632,6 +632,7 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+  if (url.origin === self.location.origin && url.pathname.startsWith(new URL('./themes/', self.registration.scope).pathname)) return;
   if (url.origin !== self.location.origin) {
     // Шрифты и иконки с CDN: после первого онлайн-запуска работают и без интернета
     if (/(^|\.)(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com)$/.test(url.hostname)) {

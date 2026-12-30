@@ -72,6 +72,11 @@ function mount(){
  const items=[['glass','Blend','Liquid Glass'],['motion','Waves','Плавные переходы'],['haptic','Vibrate','Виброотклик'],['splash','Sparkles','Заставка при запуске']];
  ui.innerHTML='<h3>Оформление</h3><div class="km-modes">'+filters.map(([k,n])=>'<button data-kun-haptic="selection" type="button" data-km-theme="'+k+'"><i><em></em><em></em></i>'+n+'<span>'+icon('Check',14)+'</span></button>').join('')+'</div><div class="km-options">'+items.map(([k,g,n])=>'<label class="km-switch-row"><span>'+icon(g,21)+n+'</span><span class="toggle"><input role="switch" aria-label="'+n+'" type="checkbox" data-km-option="'+k+'"><span class="toggle-icon"></span></span></label>').join('')+'</div>';
  $('.kun-profile-card').after(ui);
+ const sand=el('button','sand-choice');
+ sand.type='button';sand.textContent='Золотой песок';
+ sand.style.cssText='display:block;width:100%;padding:16px;margin:12px auto;border:1px solid #efd5b0;border-radius:20px;background:linear-gradient(115deg,#152233 40%,#865435);color:#fff7e2;font:600 16px system-ui';
+ sand.onclick=()=>window.openSettingsThemes();
+ $('.km-modes',ui).after(sand);
  const settings=$('#module-settings');
  const def=()=>body.classList.contains('theme-light')?'light':'dark';
  let mode=read('mode',def());
@@ -80,7 +85,7 @@ function mount(){
     const isLight=def()==='light';
     html.classList.toggle('km-day',isLight);
     $('meta[name="theme-color"]')?.setAttribute('content',isLight?'#f4f4f8':'#000000');
-    $$('[data-km-theme]',ui).forEach(b=>b.setAttribute('aria-pressed',String(mode===b.dataset.kmTheme)));
+    $$('[data-km-theme]',ui).forEach(b=>b.setAttribute('aria-pressed',String(!body.hasAttribute('data-sand')&&mode===b.dataset.kmTheme)));
     const state={glass:window.kunLiquidGlassEnabled?.()??true,motion:read('motion','on')==='on'&&!reduce.matches,haptic:window.kunHaptics98Enabled?.()??true,splash:read('splash','on')==='on'};
     html.classList.toggle('km-still',!state.motion);
     $$('input',ui).forEach(c=>{
@@ -91,7 +96,9 @@ function mount(){
  const original=window.applyTheme;
  function apply(){save('mode',mode);original(mode==='system'?(light.matches?'light':'dark'):mode);sync()}
  window.applyTheme=(value)=>{mode=value==='light'?'light':'dark';apply()};
- if(mode==='system')apply();else sync();
+ window.addEventListener('km-sand-active',()=>{mode='light';save('mode',mode);sync()});
+ new MutationObserver(()=>{sand.textContent=body.hasAttribute('data-sand')?'Золотой песок  ✓':'Золотой песок';sync()}).observe(body,{attributes:true,attributeFilter:['data-sand']});
+ if(mode==='system'&&!localStorage.getItem('km.sand.enabled'))apply();else sync();
  light.addEventListener?.('change',()=>{if(mode==='system')apply()});reduce.addEventListener?.('change',sync);
  ui.addEventListener('click',e=>{const b=e.target.closest('[data-km-theme]');if(!b)return;mode=b.dataset.kmTheme;apply()});
  ui.addEventListener('change',e=>{
@@ -111,3 +118,4 @@ function mount(){
 }
 if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',mount);else mount();
 })();
+

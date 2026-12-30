@@ -79,7 +79,7 @@ function loadSettingsUI() {
     if(window.kunManagedReadAllowed?.()){
         const box=document.createElement('label');box.id='kunManagedRankSetting';box.style.cssText='display:flex;gap:12px;align-items:center;padding:12px';const chk=document.createElement('input');chk.type='checkbox';chk.checked=!!userData.hideFromLeaderboard;const txt=document.createElement('span');txt.textContent='Скрыть профиль в рейтинге';box.append(chk,txt);document.getElementById('module-settings')?.append(box);chk.onchange=async()=>{const want=chk.checked;chk.disabled=true;const ok=await window.toggleLeaderboardVisibility?.(want);if(!ok)chk.checked=!!userData.hideFromLeaderboard;chk.disabled=false;};
     }
-    loadSavedTheme(); 
+    if (!localStorage.getItem('km.sand.enabled')) loadSavedTheme(); 
     updateLastSyncTime();
 }
 

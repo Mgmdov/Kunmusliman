@@ -25,6 +25,214 @@ window.openSettingsThemes=function(){
   document.body.appendChild(o);
   o.querySelectorAll('[data-theme]').forEach(function(b){if(b.dataset.theme===saved)b.classList.add('selected');b.addEventListener('click',function(){window.applyTheme(b.dataset.theme);o.querySelectorAll('[data-theme]').forEach(x=>x.classList.toggle('selected',x===b));});});
 };
+(()=>{
+function cinematic(gate,urls){
+ if(!gate)return ()=>{};
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const film=src=>{
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=src;
+  v.setAttribute('aria-hidden','true');return v;
+ };
+ const orbit=film(urls[1]),flight=film(urls[2]);
+ orbit.id='sandWind';orbit.style.objectFit='cover';gate.prepend(orbit);
+ let timer,armed=false,playing=false,deadline=0;
+ const observer=new IntersectionObserver(([e])=>{
+   if(!e.isIntersecting||reduced.matches){orbit.pause();return}
+   orbit.currentTime=0;orbit.play().catch(()=>{});
+ });
+ observer.observe(gate);
+ function clicked(e){
+  const b=e.target.closest('button');if(!b)return;
+  if(['kunGuestContinue','kunEntryGoogle','kunModalGoogle','loginBtn'].includes(b.id)){
+   armed=true;deadline=Date.now()+180000;
+  }else if(['kunEntryEmail','kunEntryGuest','kunGuestAccount','registerBtn'].includes(b.id))armed=false;
+ }
+ function finish(){
+  clearTimeout(timer);playing=false;flight.pause();flight.remove();
+ }
+ function ready(){
+  if(!armed||playing||Date.now()>deadline)return;
+  armed=false;if(reduced.matches||document.hidden||document.documentElement?.classList.contains("km-still"))return;
+  playing=true;
+  flight.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#050914;z-index:2147483646;opacity:1;transition:opacity .42s';
+  document.body.append(flight);
+  timer=setTimeout(finish,3500);
+  flight.currentTime=0;
+  flight.muted=!document.querySelector('#sandAudio:checked');flight.play().catch(()=>{if(playing){flight.muted=true;flight.play().catch(finish)}});
+ }
+ flight.onended=()=>{flight.style.opacity='0';clearTimeout(timer);timer=setTimeout(finish,440)};
+ flight.onerror=finish;
+ function hidden(){if(document.hidden&&playing)finish()}
+ document.addEventListener('visibilitychange',hidden);
+ document.addEventListener('click',clicked,true);
+ const events=['kun:entry-ready','kun:managed-read-ready'];
+ events.forEach(name=>window.addEventListener(name,ready));
+ return ()=>{finish();observer.disconnect();orbit.pause();orbit.remove();
+  events.forEach(name=>window.removeEventListener(name,ready));
+  document.removeEventListener('click',clicked,true);document.removeEventListener('visibilitychange',hidden);
+  urls.forEach(url=>URL.revokeObjectURL(url))};
+}
+function sandLinks(){
+ const host=document.querySelector('#homeScreen .em-home-hero');
+ if(!host||!document.querySelector(".km-quick .icon-item")||document.getElementById('sand-links'))return ()=>{};
+ const group=document.createElement('div');group.className='sand-links';group.id='sand-links';
+ function link(title,path,act){
+  const button=document.createElement('button');button.type='button';
+  button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg><span>'+title+'</span>';
+  button.onclick=act;group.append(button);return button;
+ }
+ const current=link('Открыть Коран','M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20M5 8L9 9M15 9L19 8',()=>{
+  const page=position();if(page&&window.openQuranPage)window.openQuranPage(page);else window.openQuranReader?.();
+ });
+ function position(){
+  try{
+   if(window.kunWalletLegacyMutationAllowed?.()===false)return null;
+   const page=JSON.parse(localStorage.getItem('qr_last'))?.p;
+   return Number.isInteger(page)&&page>=1&&page<=604?page:null;
+  }catch{return null}
+ }
+ function update(){
+  const p=position(),label=current.querySelector('span');
+  label.textContent=p?'Продолжить чтение':'Открыть Коран';
+  if(p){const note=document.createElement('small');note.textContent='Страница '+p;label.append(note)}
+ }
+ link('Азкары','M2 12L4 5Q6 3 6 6L5 12L9 7Q11 6 10 9L7 15L11 20L8 22L2 16ZM22 12L20 5Q18 3 18 6L19 12L15 7Q13 6 14 9L17 15L13 20L16 22L22 16Z',()=>document.querySelector('.tab-item[data-tab=azkar]')?.click());
+ link('Истории','M3 8Q3 6 5 6H19Q21 6 21 8V18Q21 20 19 20H5Q3 20 3 18ZM6 3H18M10 10L15 13L10 16Z',()=>document.querySelector('#homeScreen .kun-live-stories-row')?.click());
+ link('Коран','M2 5H22V19H2Z',()=>document.querySelector('#homeScreen .km-quick .icon-item:first-child')?.click()||undefined);
+ link('Чётки','M12 3A9 9 0 1 1 11 3',()=>document.querySelector('#homeScreen .km-quick .icon-item:nth-child(2)')?.click());
+ host.after(group);update();
+ const obs=new MutationObserver(update);obs.observe(host.parentElement,{attributes:true,attributeFilter:['class','style']});
+ window.addEventListener('kun:entry-ready',update);
+ return ()=>{group.remove();obs.disconnect();window.removeEventListener('kun:entry-ready',update)};
+}
+function sandCompass(){
+ const row=document.querySelector('#module-prayer .kun-prayer-calendar');
+ if(!row||!window.adhan?.Qibla||document.getElementById('sandQibla'))return ()=>{};
+ const button=document.createElement('button');button.type='button';button.className='hub-action';button.id='sandQibla';
+ button.innerHTML='<span class="hub-action-icon" aria-hidden="true">✦</span><span class="hub-action-text"><b>Кибла</b><small>Направление от выбранного города</small></span>';
+ row.after(button);
+ const popup=document.createElement('dialog');popup.className='sand-needle';popup.setAttribute('aria-label','Кибла');
+ popup.innerHTML='<button class="sand-close" aria-label="Закрыть">×</button><h2>Кибла</h2><strong></strong><div class="sand-face"><b>С</b><i></i></div><p></p><small></small>';
+ document.body.append(popup);
+ const dial=popup.querySelector('.sand-face'),hand=dial.querySelector('i'),label=popup.querySelector('p'),note=popup.querySelector('small');
+ button.onclick=()=>{
+  let place;try{place=JSON.parse(localStorage.getItem('prayerLocation'))}catch{}
+  const valid=Number.isFinite(place?.lat)&&Number.isFinite(place?.lng)&&Math.abs(place.lat)<=90&&Math.abs(place.lng)<=180;
+  const bearing=valid?window.adhan.Qibla(new window.adhan.Coordinates(place.lat,place.lng)):NaN;
+  dial.hidden=!Number.isFinite(bearing);
+  popup.querySelector('strong').textContent=place?.city||'';
+  if(dial.hidden){label.textContent='Выберите город в настройках намаза';note.textContent=''}
+  else{hand.style.transform='rotate('+bearing+'deg)';label.textContent=(Math.round(bearing*10)/10%360).toLocaleString('ru')+'° от севера';note.textContent='Совместите «С» с истинным севером. Схема не поворачивается вместе с телефоном.'}
+  popup.showModal();
+ };
+ popup.querySelector('button').onclick=()=>popup.close();
+ return ()=>{popup.close();popup.remove();button.remove()};
+}
+function sandRipple(event){
+ const b=event.target.closest?.('#kunEntryGate button,.sand-links button,.hub-action,.ios-button,.km-round');
+ if(!b||b.disabled||b.closest('#module-collection,.collection-ios-shell,.card-overlay')||matchMedia('(prefers-reduced-motion: reduce)').matches||!b.animate)return;
+ const box=b.getBoundingClientRect(),size=2*Math.hypot(box.width,box.height);
+ const layer=document.createElement('span'),wave=document.createElement('span');
+ layer.setAttribute('aria-hidden','true');
+ layer.style.cssText='position:fixed;pointer-events:none;overflow:hidden;z-index:2147483645;left:'+box.left+'px;top:'+box.top+'px;width:'+box.width+'px;height:'+box.height+'px;border-radius:'+getComputedStyle(b).borderRadius;
+ wave.style.cssText='position:absolute;border-radius:50%;background:#ffdf91;left:'+(event.clientX-box.left-size/2)+'px;top:'+(event.clientY-box.top-size/2)+'px;width:'+size+'px;height:'+size+'px';
+ layer.append(wave);document.body.append(layer);
+ wave.animate([{transform:'scale(0)',opacity:.54},{transform:'scale(1)',opacity:0}],{duration:480,easing:'cubic-bezier(.15,.65,.25,1)'}).finished.then(()=>layer.remove(),()=>layer.remove());
+}
+const pref="km.sand.enabled",manifest=[{"file": "sand.css", "size": 63602, "hash": "c9a96dfe1e5b2bc1e5d4cc7c2813e1656c2df9b94c9d48b004231e3b91e8be89"}, {"file": "orbit.mp4", "size": 4561968, "hash": "bb1915dd2b2c28cc99a36f4f2f8bd407c2f3f1239a517260f7f4a9c8742f5387"}, {"file": "flight.mp4", "size": 1932498, "hash": "913f2eb8cf4ac637e5d6d506adacb58fea7c8eb1f46f135df2e47a8c79b26cfe"}, {"file": "sunrise.webp", "size": 191782, "hash": "801615d9597fd1c9d4744acdba02f14da94c9ebeed9999989ac7d6df94a8cbd1"}, {"file": "sunset.webp", "size": 289252, "hash": "fd6225c9d95a581dfcb24b6faad2711f391c342b1c9a39770b8dda0dce789fdf"}, {"file": "dawn.webp", "size": 251448, "hash": "352f9f5fd3cb432ad02f5a765d1ffd2f78aef8be1753499526776b966a468cd8"}, {"file": "ark.webp", "size": 375982, "hash": "eff319dd2ac712e69c54cb597c3c5c1309d332d68f898501bd07c280471838b0"}, {"file": "city.webp", "size": 287876, "hash": "51ddc1aa11a1c96088ba6665ac9872bb784ef2a820c1e67bb835581de55898c2"}, {"file": "book.webp", "size": 202276, "hash": "98b39f8f69f25ff0631854c192ed1350b3ffc983bb586d28140faea6435c8daf"}, {"file": "medal.webp", "size": 246530, "hash": "fc8724719e9993be9ab0f8ad4297ffeb6a099bb152268f5de0aecea614def0c9"}];
+const base=window.applyTheme,open=window.openSettingsThemes;
+let stop=()=>{},task,epoch=0,status='';
+function refresh(){
+ document.getElementById('kunEntryGate')?.updateSand?.();
+ const menu=document.querySelector('#settingsThemesOverlay');
+ if(!menu)return;
+ const on=document.body.hasAttribute('data-sand');
+ menu.querySelectorAll('[data-theme]').forEach(b=>b.classList.toggle('selected',b.dataset.theme===(on?'sand':localStorage.muslim_tracker_theme)));
+ const msg=menu.querySelector('[data-sand-msg]');
+ if(msg)msg.textContent=status||(on?'Тема включена':'Загрузить · 8.4 МБ');
+}
+function clear(){
+ stop();stop=()=>{};document.getElementById('sandStyle')?.remove();delete document.body.dataset.sand;
+}
+window.applyTheme=function(name){
+ ++epoch;task?.abort();status='';clear();localStorage.removeItem(pref);base(name);refresh()
+};
+function storage(write){
+ return new Promise((resolve,reject)=>{
+  const db=indexedDB.open('km-sand',1);
+  db.onupgradeneeded=()=>db.result.createObjectStore('packs');
+  db.onerror=()=>reject(db.error);
+  db.onblocked=()=>reject(Error('blocked'));
+  db.onsuccess=()=>{
+   const tx=db.result.transaction('packs',write?'readwrite':'readonly');
+   const table=tx.objectStore('packs');
+   const op=write?table.put(write,'active'):table.get('active');
+   tx.oncomplete=()=>resolve(op.result);tx.onabort=()=>reject(tx.error);db.result.close();
+  };
+ });
+}
+async function verified(pack){
+ if(!pack||pack.length!==manifest.length)return false;
+ for(const [i,m] of manifest.entries()){
+  const b=pack[i];if(!b||b.byteLength!==m.size)return false;
+  const h=await crypto.subtle.digest('SHA-256',b);
+  if(Array.from(new Uint8Array(h),v=>v.toString(16).padStart(2,'0')).join('')!==m.hash)return false;
+ }
+ return true;
+}
+async function install(restore=false){
+ const id=++epoch;task?.abort();const ctrl=task=new AbortController();
+ const timeout=setTimeout(()=>ctrl.abort(),90000);
+ try{
+  let pack=await storage();
+  if(!await verified(pack)){
+   if(id!==epoch)return;
+   if(restore&&navigator.onLine===false)throw Error()
+   pack=[];
+   for(const [i,m] of manifest.entries()){
+    if(id!==epoch)return;
+    status='Загрузка '+(i+1)+' из '+manifest.length;refresh();
+    const res=await fetch('./themes/'+m.file+'?v='+m.hash,{cache:'no-store',signal:ctrl.signal});
+    if(!res.ok)throw Error();
+    const bytes=await res.arrayBuffer();
+    if(bytes.byteLength!==m.size)throw Error();
+    pack.push(bytes);
+   }
+   status='Проверка…';refresh();
+   if(!await verified(pack)||id!==epoch)throw Error();
+   await storage(pack);
+  }
+  if(id!==epoch)return;
+  let css=new TextDecoder().decode(pack[0]);
+  const urls=pack.map((v,i)=>URL.createObjectURL(new Blob([v],{type:i>2?'image/webp':i?'video/mp4':'text/css'})));
+  manifest.forEach((m,i)=>{if(i>2)css=css.replaceAll('asset:'+m.file,urls[i])});
+  localStorage.setItem(pref,'1');clear();base('light');
+  const style=document.createElement('style');style.id='sandStyle';style.textContent=css;document.head.append(style);
+  document.body.dataset.sand='';const closeFilm=cinematic(document.getElementById('kunEntryGate'),urls),removeLinks=sandLinks(),removeCompass=sandCompass();document.addEventListener('pointerdown',sandRipple);stop=()=>{document.removeEventListener('pointerdown',sandRipple);removeCompass();removeLinks();closeFilm();urls.forEach(url=>URL.revokeObjectURL(url))};
+  window.dispatchEvent(new Event('km-sand-active'));status='';
+ }catch(err){
+  if(id===epoch)status=err.name==='QuotaExceededError'?'Недостаточно места':'Не удалось загрузить. Повторить';
+ }finally{clearTimeout(timeout);if(id===epoch)refresh()}
+}
+window.openSettingsThemes=function(){
+ open();const box=document.querySelector('#settingsThemesOverlay .premium-theme-choices');
+ const b=document.createElement('button');b.type='button';b.dataset.theme='sand';b.className='premium-theme-choice';
+ b.style.gridColumn='1/-1';b.innerHTML='<span class="theme-preview" style="background:linear-gradient(155deg,#f6e8d6,#c17858,#152233);color:white">✦</span><b>Золотой песок</b><small data-sand-msg aria-live="polite"></small>';
+ b.onclick=()=>{if(!status.startsWith("Загрузка")&&status!=="Проверка…")install()};box.append(b);refresh()
+};
+if(localStorage.getItem(pref)==='1')install(true);
+const gate=document.getElementById('kunEntryGate');
+if(gate){
+ const choice=document.createElement('button');
+ choice.type='button';choice.setAttribute('aria-live','polite');
+ choice.style.cssText='position:absolute;z-index:20;right:14px;top:calc(12px + env(safe-area-inset-top));padding:11px 15px;border-radius:28px;border:1px solid #e6c59888;background:#131821ed;color:#ffe4b9;font:500 14px system-ui;cursor:pointer';
+ choice.onclick=()=>{if(document.body.hasAttribute('data-sand'))window.applyTheme('dark');else if(!busy())install()};
+ gate.append(choice);
+ function busy(){return status.startsWith('Загрузка')||status==='Проверка…'}
+ function label(){choice.textContent=status||(document.body.hasAttribute('data-sand')?'Вернуть тёмную тему':'✦ Золотой песок · 8,4 МБ');choice.disabled=busy()}
+ gate.updateSand=label;label()
+}
+})();
 window.openSettingsData=function(){
   if(window.kunWalletLegacyMutationAllowed?.()===false){
     var old=document.getElementById('kunManagedDataOverlay');if(old)old.remove();var panel=document.createElement('div');panel.id='kunManagedDataOverlay';panel.className='fullscreen-overlay';panel.innerHTML='<div class="overlay-header"><button class="overlay-back-btn" id="kunManagedDataBack">← Назад</button><span class="overlay-title">Защищённые данные</span></div><div class="overlay-body"><p>Прогресс и награды синхронизируются с сервером. Восстановление из старой копии не может изменить баланс.</p><button id="kunManagedRefresh" class="ios-button">Синхронизировать профиль</button></div>';document.body.appendChild(panel);document.getElementById('kunManagedDataBack').onclick=()=>panel.remove();document.getElementById('kunManagedRefresh').onclick=async e=>{e.currentTarget.disabled=true;const ok=await window.kunRefreshManagedProfile?.();if(ok)panel.remove();else e.currentTarget.disabled=false;};return;
@@ -40,3 +248,4 @@ window.openSettingsData=function(){
   var mo=new MutationObserver(function(){if(!document.body.contains(o)){home.appendChild(content);mo.disconnect();}});
   mo.observe(document.body,{childList:true});
 };
+
