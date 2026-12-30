@@ -218,7 +218,7 @@ function refinePrayerAndFriday(){
   const first=card.firstElementChild;if(first&&first!==next&&!first.id)first.classList.add('em-prayer-duplicate-title');
   const rowIds=['fajrTime','sunriseTime','dhuhrTime','asrTime','maghribTime','ishaTime'],art=['x-sunrise','x-journal-sun','x-stars-sun','x-sunrise','x-ramadan','x-journal-moon'];
   for(const [i,id] of rowIds.entries()){const value=d.getElementById(id),row=value?.parentElement,icon=row?.firstElementChild;if(row)row.classList.add('em-prayer-row');if(icon){icon.dataset.emArt=art[i];icon.classList.add('em-prayer-row-icon');}}
-  const sync=()=>{const n=d.getElementById('nextPrayerName')?.textContent?.trim().toLowerCase();for(const id of rowIds){const row=d.getElementById(id)?.parentElement,label=row?.children[1]?.firstElementChild?.textContent?.trim().toLowerCase();if(row)row.classList.toggle('em-prayer-upcoming',!!n&&n===label);}};sync();d.addEventListener('kunmusliman:prayer-times',sync);
+  const sync=()=>{const n=d.getElementById('nextPrayerName')?.textContent?.trim().toLowerCase().replace(/\s*·\s*завтра$/i,'');for(const id of rowIds){const row=d.getElementById(id)?.parentElement,label=row?.children[1]?.firstElementChild?.textContent?.trim().toLowerCase();if(row)row.classList.toggle('em-prayer-upcoming',!!n&&n===label);}};sync();d.addEventListener('kunmusliman:prayer-times',sync);
  }
  const juma=q('#module-juma .ios-card'),kahf=d.getElementById('jumaKahfCheck'),khutba=d.getElementById('jumaKhutbaCheck');
  if(juma&&kahf&&khutba){

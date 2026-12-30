@@ -73,26 +73,44 @@ function nextPrayerAt(now = Date.now()) {
   return { ...next, remaining: (hours ? hours + ' ч ' : '') + (minutes % 60) + ' мин' };
 }
 
+// One presentation date for both tables. Keep current-day timing data for fasting,
+// the sky, notifications and azan; showing tomorrow never rewrites those clocks.
+function prayerDisplaySchedule(state, now = Date.now()) {
+  const today=state?.tz?prayerDate(state.tz,now):null;
+  if(!today)return {day:null,date:null,tomorrow:false,timings:null,source:prayerSource(state||{},null,null)};
+  const isha=state.events.find(e=>e.key==='Isha'&&prayerDate(state.tz,e.at)===today);
+  const tomorrow=!!isha&&now>=isha.at;
+  const day=tomorrow?followingDay(today):today;
+  const data=state.days[day],source=prayerSource(state,data,day);
+  if(state.appliedCorrections&&Object.values(state.appliedCorrections).some(x=>x!==0))source.adjusted=true;
+  return {day,date:day.split('-').reverse().join('-'),tomorrow,timings:state.displayDays?.[day]||null,source};
+}
+function renderPrayerTables(state, now = Date.now()) {
+  const view=prayerDisplaySchedule(state,now);
+  for(const key of PRAYER_ROWS){const time=view.timings?.[key]||'--:--';const row=PL.$(key.toLowerCase()+'Time');if(row)row.textContent=time;const home=PL.$('home'+key);if(home)home.textContent=time;}
+  const badge=PL.$('homePrayerDate');if(badge)badge.textContent=view.day?(view.tomorrow?'Завтра':'Сегодня')+' · '+view.day.replace(/-/g,'.').slice(0,5):'';
+  const label=[state.place.city,state.place.district,state.place.country].filter(Boolean).join(', ');
+  if(view.timings){
+    const today=view.tomorrow?null:view.day;
+    const nextDay=today&&state.days[followingDay(today)];
+    const status=!view.tomorrow&&!nextDay&&state.failed?' · нет данных на завтра':'';
+    const nextKind=nextDay&&prayerSource(state,nextDay,followingDay(today)).kind;
+    const nextSource=nextKind==='local'?' · завтра — местное расписание Umma.ru':nextKind==='calculated'&&['official','local'].includes(view.source.kind)?' · завтра — расчётное расписание':'';
+    PL.setText([label,view.tomorrow?'Завтра':null,view.day.replace(/-/g,'.'),view.source.name].filter(Boolean).join(' · ')+status+nextSource+(view.source.adjusted?' · ручные поправки':'')+(state.correctionWarning?' · '+state.correctionWarning:''));
+  }else if(view.tomorrow){PL.setText([label,'Завтра',view.day.replace(/-/g,'.'),'Нет расписания на завтра.'].filter(Boolean).join(' · '));}
+  else PL.setText((label?label+' · ':'')+(state.failed?'Нет расписания на сегодня. Проверьте подключение к интернету.':'Загрузка…'));
+  return view;
+}
 function updateNextPrayer() {
-  const next = nextPrayerAt();
-  const today=prayerState?.tz&&prayerDate(prayerState.tz);
-  const nextDay=next&&prayerState?.tz?prayerDate(prayerState.tz,next.at):null;
+  const state=prayerState;if(!state)return;
+  const now=Date.now(),next=nextPrayerAt(now),today=state.tz&&prayerDate(state.tz,now),nextDay=next&&state.tz?prayerDate(state.tz,next.at):null;
   const tomorrow=!!(nextDay&&today&&nextDay!==today);
-  PL.$('nextPrayerName').textContent = next ? next.name+(tomorrow?' · завтра':'') : '—';
-  // The home strip follows the same day as the highlighted next event.
-  // The full prayer table and latestPrayerTimings stay on the local current day.
-  for(const key of Object.keys(PRAYER_NAMES)){
-    const home=PL.$('home'+key);if(!home)continue;
-    const event=tomorrow?prayerEvents().find(e=>e.key===key&&prayerDate(prayerState.tz,e.at)===nextDay):null;
-    home.textContent=tomorrow?(event?.time||'--:--'):(latestPrayerTimings?.[key]||'--:--');
-  }
-  PL.$('nextPrayerTime').textContent = next?.time || '--:--';
-  const countdown = PL.$('nextPrayerCountdown');
-  if (countdown) countdown.textContent = next ? 'через ' + next.remaining : '';
-  const snapshot = prayerScheduleSnapshot();
-  document.dispatchEvent(new CustomEvent('kunmusliman:prayer-times', {
-    detail: { timings: latestPrayerTimings, tz: prayerState.tz, place: snapshot?.place, source: snapshot?.source }
-  }));
+  PL.$('nextPrayerName').textContent=next?next.name+(tomorrow?' · завтра':''):'—';
+  renderPrayerTables(state,now);
+  PL.$('nextPrayerTime').textContent=next?.time||'--:--';
+  const countdown=PL.$('nextPrayerCountdown');if(countdown)countdown.textContent=next?'через '+next.remaining:'';
+  const snapshot=prayerScheduleSnapshot();
+  document.dispatchEvent(new CustomEvent('kunmusliman:prayer-times',{detail:{timings:latestPrayerTimings,tz:state.tz,place:snapshot?.place,source:snapshot?.source,display:snapshot?.display}}));
 }
 
 // Региональное расписание: https://namaz.islam95.ru/
@@ -250,7 +268,7 @@ function prayerScheduleSnapshot() {
   const data=day?state.days[day]:null;
   const next=nextPrayerAt(),adj=globalThis.KunPrayerAdjustments,corrections=state.appliedCorrections||adj?.emptyOffsets?.()||null;
   const source=prayerSource(state,data,day);if(corrections&&Object.values(corrections).some(x=>x!==0))source.adjusted=true;
-  return {place:{city:state.place.city,district:state.place.district||'',country:state.place.country,regionCode:state.place.regionCode||null},source,availableSources:[{id:'auto',name:'Автоматически · местный источник',selected:state.place.sourceMode!=='calculated'},{id:'calculated',name:'По выбранному методу расчёта',selected:state.place.sourceMode==='calculated'}],timings:latestPrayerTimings?{...latestPrayerTimings}:null,events:state.events.map(e=>({...e})),next:next?{...next}:null,method:state.place.method,school:state.place.school,timezone:state.tz||null,corrections,correctionWarning:state.correctionWarning||'',tahajjud:adj?.readNight?.(localStorage)===true,night:prayerLocalNight(state)};
+  return {place:{city:state.place.city,district:state.place.district||'',country:state.place.country,regionCode:state.place.regionCode||null},source,display:prayerDisplaySchedule(state),availableSources:[{id:'auto',name:'Автоматически · местный источник',selected:state.place.sourceMode!=='calculated'},{id:'calculated',name:'По выбранному методу расчёта',selected:state.place.sourceMode==='calculated'}],timings:latestPrayerTimings?{...latestPrayerTimings}:null,events:state.events.map(e=>({...e})),next:next?{...next}:null,method:state.place.method,school:state.place.school,timezone:state.tz||null,corrections,correctionWarning:state.correctionWarning||'',tahajjud:adj?.readNight?.(localStorage)===true,night:prayerLocalNight(state)};
 }
 function updatePrayerCorrections(values){
   const state=prayerState,a=globalThis.KunPrayerAdjustments,v=a?.normalizeOffsets(values);
@@ -272,7 +290,6 @@ function displayPrayerSchedule(state) {
   const today = state.tz && prayerDate(state.tz);
   const data = state.days[today];
   const tomorrow = today && state.days[followingDay(today)];
-  const label = [state.place.city, state.place.district, state.place.country].filter(Boolean).join(', ');
   const districtLabel=PL.$('prayerSelectedDistrict'); if(districtLabel) districtLabel.textContent=state.place.district || 'Район не определён';
   const a=globalThis.KunPrayerAdjustments;
   let offsets=prayerStoredOffsets(state),records=[data,tomorrow].filter(Boolean);
@@ -285,29 +302,14 @@ function displayPrayerSchedule(state) {
     if(calculated.some(x=>!x)){offsets=zero;calculated=records.map(record=>a.adjustDay(prayerBaseTimes(state,record),zero,state.tz));state.correctionWarning='Ручные поправки не применены: проверьте порядок намазов.';}
     state.appliedCorrections=offsets;
   }
-  latestPrayerTimings = null;
-  state.events = [];
-  if (data) {
-    latestPrayerTimings = {};
-    for (const key of PRAYER_ROWS) latestPrayerTimings[key]=calculated?.[0]?.[key]?.time||prayerBaseTimes(state,data)[key].slice(11,16);
-    records.forEach((day,index)=>{for(const [key,name] of Object.entries(PRAYER_NAMES)){
-      const adjusted=calculated?.[index]?.[key],iso=prayerBaseTimes(state,day)[key];state.events.push({key,name,at:adjusted?adjusted.at:Date.parse(iso),time:adjusted?adjusted.time:iso.slice(11,16)});
-    }});
-    state.events.sort((a, b) => a.at - b.at);
-    const status = !tomorrow && state.failed ? ' · нет данных на завтра' : '';
-    const source=prayerSource(state,data,today).name;
-    const tomorrowKind=tomorrow&&prayerSource(state,tomorrow,followingDay(today)).kind;
-    const tomorrowSource=tomorrowKind==='local'?' · завтра — местное расписание Umma.ru':tomorrowKind==='calculated'&&['official','local'].includes(prayerSource(state,data,today).kind)?' · завтра — расчётное расписание':'';
-    PL.setText([label, today.replace(/-/g, '.'), source].filter(Boolean).join(' · ') + status + tomorrowSource + (state.appliedCorrections&&Object.values(state.appliedCorrections).some(v=>v!==0)?' · ручные поправки':'') + (state.correctionWarning?' · '+state.correctionWarning:''));
-  } else {
-    PL.setText((label ? label + ' · ' : '') + (state.failed
-      ? 'Нет расписания на сегодня. Проверьте подключение к интернету.' : 'Загрузка…'));
-  }
-  for (const key of PRAYER_ROWS) {
-    const time = latestPrayerTimings?.[key] || '--:--';
-    PL.$(key.toLowerCase() + 'Time').textContent = time;
-    const home = PL.$('home' + key);
-    if (home) home.textContent = time;
+  latestPrayerTimings=null;state.events=[];state.displayDays={};
+  if(data){
+    records.forEach((record,index)=>{
+      const times=prayerBaseTimes(state,record),day=record.date.gregorian.date;
+      state.displayDays[day]=Object.fromEntries(PRAYER_ROWS.map(key=>[key,calculated?.[index]?.[key]?.time||times[key].slice(11,16)]));
+      for(const [key,name] of Object.entries(PRAYER_NAMES)){const adjusted=calculated?.[index]?.[key],iso=times[key];state.events.push({key,name,at:adjusted?adjusted.at:Date.parse(iso),time:adjusted?adjusted.time:iso.slice(11,16)});}
+    });
+    latestPrayerTimings=state.displayDays[today];state.events.sort((a,b)=>a.at-b.at);
   }
   updateTahajjudRow(state);updateNextPrayer();
 }
