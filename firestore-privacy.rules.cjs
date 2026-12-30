@@ -293,3 +293,23 @@ test('founder relief cards: owner-only get, no client grant, revision-bound art 
  await assertSucceeds(getDoc(doc(alice,'kun_founder_art_v1/alice/parts/1-000')));await assertFails(getDoc(doc(alice,'kun_founder_art_v1/alice/parts/2-000')));await assertFails(getDoc(doc(bob,'kun_founder_art_v1/alice/parts/1-000')));await assertFails(getDoc(doc(guest,'kun_founder_art_v1/alice/parts/1-000')));await assertFails(getDoc(doc(none,'kun_founder_art_v1/alice/parts/1-000')));await assertFails(getDocs(collection(alice,'kun_founder_art_v1/alice/parts')));
  await assertFails(setDoc(doc(alice,'kun_founder_claims_v1/alice'),{...receipt,serial:3}));await assertFails(setDoc(doc(bob,'kun_founder_claims_v1/bob'),{...receipt,uid:'bob'}));await assertFails(setDoc(doc(alice,'kun_founder_art_v1/alice/parts/1-000'),part));await assertFails(getDoc(doc(alice,'kun_founder_serial_private_v1/01')));await assertFails(setDoc(doc(alice,'kun_founder_serial_private_v1/01'),{uid:'alice'}));await assertFails(setDoc(doc(alice,'kun_founder_art_v1/alice'),{uid:'alice'}));
 });
+
+test('new-only cutover keeps old groups working while rejecting new legacy creates and protecting private group data',async()=>{
+  const uid='group-v2-alice',other='group-v2-bob',client=env.authenticatedContext(uid,{firebase:{sign_in_provider:'password'}}).firestore(),friend=env.authenticatedContext(other,{firebase:{sign_in_provider:'password'}}).firestore();
+  const member=name=>({name,avatar:'👤',done:[]}),old={name:'Existing',creator:uid,days:30,maxMembers:4,status:'open',memberOrder:[uid],members:{[uid]:member('One')},assign:{},created:1};
+  const key=require('node:crypto').createHash('sha256').update(uid).digest('hex');
+  const privateRows=['group_bridge_private_v2/'+uid,'group_bridge_private_v2/'+uid+'/rooms/123456','group_bridge_rooms_v2/123456','group_bridge_anchors_v2/123456','group_bridge_completions_v2/123456','group_bridge_member_maps_v2/123456/handles/p_fixture','group_bridge_erasure_v2/'+key,'group_bridge_rate_v2/'+key,'group_bridge_identity_v2/'+key,'group_bridge_archives_v2/123456','group_bridge_erasure_queue_v2/'+uid,'group_bridge_recovery_v2/active'];
+  await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();await setDoc(doc(d,'users/'+uid),{xp:5});await setDoc(doc(d,'users/'+other),{xp:2});await setDoc(doc(d,'khatm_rooms/123456'),old);await setDoc(doc(d,'group_bridge_policy_v1/active'),{newOnly:true,enabled:false,revision:2});for(const path of privateRows)await setDoc(doc(d,path),{uid,version:2,state:'active'});});
+  try{
+    await assertFails(setDoc(doc(client,'khatm_rooms/234567'),{...old,name:'New'}));
+    await assertFails(setDoc(doc(client,'khatm_groups/234568'),{...old,name:'New'}));
+    await assertSucceeds(getDoc(doc(client,'khatm_rooms/123456')));
+    await assertSucceeds(runTransaction(friend,async tx=>{const ref=doc(friend,'khatm_rooms/123456');await tx.get(ref);tx.update(ref,{memberOrder:[uid,other],['members.'+other]:member('Two')});}));
+    await assertSucceeds(deleteDoc(doc(client,'khatm_rooms/123456')));
+    for(const path of privateRows){await assertFails(getDoc(doc(client,path)));await assertFails(setDoc(doc(client,path),{uid,version:2,state:'erased'},{merge:true}));await assertFails(deleteDoc(doc(client,path)));await assertFails(getDoc(doc(friend,path)));}
+    await assertFails(deleteDoc(doc(client,'users/'+uid)));
+    await env.withSecurityRulesDisabled(async c=>setDoc(doc(c.firestore(),'group_bridge_identity_v2/'+key),{version:2,state:'erased'}));
+    await assertSucceeds(deleteDoc(doc(client,'users/'+uid)));
+    await assertSucceeds(deleteDoc(doc(friend,'users/'+other)));
+  }finally{await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();await deleteDoc(doc(d,'group_bridge_policy_v1/active'));for(const path of privateRows)await deleteDoc(doc(d,path));await deleteDoc(doc(d,'khatm_rooms/123456'));await deleteDoc(doc(d,'users/'+uid));await deleteDoc(doc(d,'users/'+other));});}
+});
