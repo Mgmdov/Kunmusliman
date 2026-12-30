@@ -19,3 +19,11 @@ test('new shell is not activated until full precache and matching revision; navi
 });
 
 test('new heavy visual engines load only when needed, but haptics entry and core modules are present offline',()=>{for(const f of ['js/vendor/chest-model-viewer-v98/model-viewer.min.js','images/emerald/treasure-chest-v98.glb','js/vendor/card-renderer-v98/engine.mjs','js/vendor/rive-v98/rive.js','js/vendor/rive-v98/rive.wasm','js/vendor/rive-v98/rive_fallback.wasm','js/vendor/rive-v98/emerald-halo.riv']){assert.ok(fs.existsSync(f),f);assert.ok(!sw.includes(f),f+' must use normal on-demand cache');}assert.match(sw,/web-haptics-v98\/index.mjs/);});
+
+test('visible version labels match the released shell revision',()=>{
+ const version=html.match(/<meta name="kun-release" content="(\d+)">/)?.[1];
+ const labels=[...html.matchAll(/Kunmusliman v(\d+)/gi)].map(m=>m[1]);
+ assert.equal(version,'132');
+ assert.equal(labels.length,2);
+ assert.ok(labels.every(v=>v===version),'visible label must equal published revision');
+});
