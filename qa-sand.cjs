@@ -36,6 +36,16 @@ const srv=http.createServer((req,res)=>{
  await p.waitForSelector('.sand-links button');
  assert.equal(await p.evaluate(()=>window.flightShown),true);console.log('SAND flight OK');
  await p.screenshot({path:'/tmp/actual-home.png'});
+ for(const [index,route] of [[4,'hub-quran'],[2,'azkar'],[5,'zikr'],[3,'live-stories']]){
+   await p.click('.sand-links button:nth-child('+index+')');
+   await p.waitForSelector('#module-'+route+'.active');
+   await p.click('#backButton');await p.waitForSelector('.sand-links button');
+ }
+ for(const route of ['hub-quran','azkar','collection','settings','home']){
+   await p.click('.tab-item[data-tab="'+route+'"]');
+   await p.waitForSelector(route==='home'?'.sand-links button':'#module-'+route+'.active');
+ }
+ console.log('SAND 4 shortcuts and 5 tabs OK');
  const modules=await p.locator('.module-screen').evaluateAll(nodes=>nodes.map(e=>e.id.slice(7)));
  const before=await p.locator('#module-collection').count();
  const report=[];
