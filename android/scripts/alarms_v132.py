@@ -1,4 +1,5 @@
-import os,subprocess as sp,time,pathlib,datetime,json,xml.etree.ElementTree as ET,re,array,math,wave
+import os,subprocess as sp,time,pathlib,datetime,json,xml.etree.ElementTree as ET,re,array,math,wave,zipfile
+from audio_evidence_v132 import measure
 from zoneinfo import ZoneInfo
 out=pathlib.Path(os.environ['RUNNER_TEMP'])/'locked-proof';out.mkdir(exist_ok=True)
 pkg='com.kunmusliman.app'
@@ -64,8 +65,22 @@ shell('settings','put','secure','lock_screen_lock_after_timeout','0')
 if api=='35':
     shell('dumpsys','battery','unplug')
     shell('dumpsys','battery','set','level','10')
-    shell('cmd','power','set-mode','1')
-    assert shell('settings','get','global','low_power').strip()=='1'
+    shell('dumpsys','battery','set','status','3')
+    # The battery service posts changes asynchronously to PowerManager.
+    for _ in range(20):
+        battery=dump('battery-unplugged','battery')
+        if all(re.search(rf'{kind} powered:\s*false',battery,re.I) for kind in ('AC','USB','Wireless')):
+            break
+        time.sleep(1)
+    else: raise AssertionError('Emulated charger state did not become unplugged')
+    for _ in range(20):
+        shell('cmd','power','set-mode','1')
+        time.sleep(1)
+        low=shell('settings','get','global','low_power').strip()
+        dump('battery-saver-power','power')
+        if low=='1':break
+    else: raise AssertionError('Battery saver not enabled after verified unplug')
+    assert low=='1'
 
 shell('input','keyevent','KEYCODE_SLEEP');time.sleep(3)
 power=dump('before-power','power')
@@ -105,14 +120,20 @@ if wav.exists():
     except Exception as exc: print('WAV read failed:',type(exc).__name__)
 snapshots={str(d): bool(re.search(r'type:android.media.MediaPlayer.*state:started.*USAGE_NOTIFICATION.*mutedState:none',(out/f'audio-{d}.txt').read_text())) for d in [4,12,30,65,125,175,185,195]}
 rms=[round(math.sqrt(sum(v*v for v in x[i:i+chunk:8])/max(1,len(x[i:i+chunk:8]))),2) for i in range(0,len(x),chunk)]
-base=rms[:max(1,target-start-2)];threshold=max(20,max(base,default=0)*4)
-after=[i for i,v in enumerate(rms) if i>=max(0,target-start-2) and v>threshold]
-report={'api':api,'system_player':snapshots,'apk_sha':__import__('hashlib').sha256(pathlib.Path('candidate-qa.apk').read_bytes()).hexdigest(),'profile':{'34':'locked','35':'battery saver + doze','36':'reboot + airplane mode'}[api],'synthetic_schedule':True,'notification_posted':posted,'screen_stayed_asleep':stayed,'secure_keyguard':True,'capture_start_offset_seconds':start-target,'peak_rms':max(rms,default=0),'baseline_peak':max(base,default=0),'audio_active_seconds':len(after),'first_audio_offset':after[0]+start-target if after else None,'last_audio_offset':after[-1]+start-target if after else None,'rms_per_second':rms}
+# Compare the energy signature to the actual packaged Medina source, not a
+# time-shifted window of the signal itself. This also rejects unrelated sound.
+source=pathlib.Path(os.environ['RUNNER_TEMP'])/'medina-reference.m4a'
+with zipfile.ZipFile('candidate-qa.apk') as z:source.write_bytes(z.read('assets/site/azan/azan-6.m4a'))
+ref=array.array('h');ref.frombytes(sp.check_output(['ffmpeg','-v','error','-i',str(source),'-ac','2','-ar','48000','-f','s16le','-']))
+reference=[round(math.sqrt(sum(v*v for v in ref[i:i+96000:8])/max(1,len(ref[i:i+96000:8]))),2) for i in range(0,len(ref),96000)]
+source.unlink()
+evidence=measure(rms,reference)
+report={'api':api,'system_player':snapshots,'apk_sha':__import__('hashlib').sha256(pathlib.Path('candidate-qa.apk').read_bytes()).hexdigest(),'profile':{'34':'locked','35':'battery saver + doze','36':'reboot + airplane mode'}[api],'synthetic_schedule':True,'notification_posted':posted,'screen_stayed_asleep':stayed,'secure_keyguard':True,'capture_start_offset_seconds':start-target,**evidence,'reference_seconds':len(reference),'rms_per_second':rms}
 (out/'report.json').write_text(json.dumps(report,indent=2));print(json.dumps(report),flush=True)
 assert posted,'No scheduled selected-azan notification'
 assert stayed,'Device woke during observation'
-assert len(after)>=135,'Azan incomplete or no audible signal proven by emulator waveform'
-assert report['last_audio_offset']>=170,'Audio stopped prematurely'
-assert snapshots.get('175'),'No active notification player near end of azan'
+assert evidence['audio_proven'],'Captured output is not the full packaged Medina audio'
+assert snapshots.get('4') and snapshots.get('175'),'Notification player missing at start or near end'
+assert not snapshots.get('195'),'Notification player did not stop after the complete azan'
 print('Locked audio duration and end verified')
 

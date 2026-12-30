@@ -11,12 +11,12 @@ def snapshot():
  (out/'last-ui.xml').write_bytes(raw)
  try:return list(ET.fromstring(raw).iter('node'))
  except ET.ParseError:return []
-def find(labels,attempts=25,contains=False):
+def find(labels,attempts=25,contains=False,ids=()):
  for _ in range(attempts):
   for n in snapshot():
    if n.get('package')!=pkg: continue
    text=' '.join(filter(None,[n.get('text'),n.get('content-desc')]))
-   if any((label.casefold() in text.casefold() if contains else label.casefold()==text.strip().casefold()) for label in labels):
+   if (n.get('resource-id') in ids if ids else any((label.casefold() in text.casefold() if contains else label.casefold()==text.strip().casefold()) for label in labels)):
     b=list(map(int,re.findall(r'\d+',n.get('bounds',''))))
     if len(b)==4 and b[2]>b[0] and b[3]>b[1]:return b
   time.sleep(2)
@@ -29,10 +29,16 @@ sh('settings','put','system','haptic_feedback_enabled','1')
 sh('cmd','connectivity','airplane-mode','enable')
 try:
  sh('am','start','-W','-n',pkg+'/.MainActivity')
- guest=find(['Продолжить как гость'],25)
- assert guest,'Guest entry was not visible';tap(guest)
- confirm=find(['Продолжить как гость'],5)
- if confirm:tap(confirm)
+ guest=find([],25,ids=('kunEntryGuest','continueAsGuest'))
+ assert guest,'Guest entry was not visible';cap('entry');tap(guest)
+ confirm=find([],25,ids=('kunGuestContinue',))
+ assert confirm,'Guest warning confirmation was not visible';cap('guest-warning')
+ tap(confirm)
+ for _ in range(15):
+  if not find([],1,ids=('kunGuestContinue',)):break
+  time.sleep(1)
+ else:raise AssertionError('Guest confirmation dialog did not close after genuine touch')
+ cap('guest-after-confirmation')
  for labels in [['Забрать'],['Пропустить']]:
   b=find(labels,4)
   if b:tap(b)
