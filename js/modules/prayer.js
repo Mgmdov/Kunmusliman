@@ -11,10 +11,28 @@ const PL = {
   setText(t) { const el = PL.$('locationText'); if (el) el.textContent = t; }
 };
 
-function prayerSourceMode(){try{return localStorage.getItem('kunPrayerSourceModeV120')==='calculated'?'calculated':'auto';}catch(_){return 'auto';}}
+const PRAYER_SOURCE_MODE_KEY='kunPrayerSourceModeV133', LEGACY_PRAYER_SOURCE_MODE_KEY='kunPrayerSourceModeV120';
+let prayerSourceSessionOverride=null;
+function rememberPrayerSourceMode(mode){
+  prayerSourceSessionOverride=mode;
+  try{localStorage.setItem(PRAYER_SOURCE_MODE_KEY,mode);localStorage.setItem(LEGACY_PRAYER_SOURCE_MODE_KEY,mode);prayerSourceSessionOverride=null;return true;}catch(_){return false;}
+}
+function prayerSourceMode(){
+  if(prayerSourceSessionOverride)return prayerSourceSessionOverride;
+  try{
+    const current=localStorage.getItem(PRAYER_SOURCE_MODE_KEY);
+    if(current==='auto'||current==='calculated')return current;
+    // One-time migration: a location chosen using GPS must default to the
+    // available local timetable. A deliberately chosen manual city keeps its
+    // legacy calculation choice; subsequent explicit selections are preserved.
+    let saved=null;try{saved=JSON.parse(localStorage.getItem('prayerLocation')||'null');}catch(_){}
+    const mode=saved?.auto===true?'auto':localStorage.getItem(LEGACY_PRAYER_SOURCE_MODE_KEY)==='calculated'?'calculated':'auto';
+    rememberPrayerSourceMode(mode);return mode;
+  }catch(_){return 'auto';}
+}
 async function selectPrayerSource(mode){
   if(!['auto','calculated'].includes(mode))return {ok:false};
-  try{localStorage.setItem('kunPrayerSourceModeV120',mode);}catch(_){return {ok:false};}
+  rememberPrayerSourceMode(mode);
   const p=prayerState?.place;if(!p)return {ok:true};
   const ok=await fetchPrayerByCoords(p.lat,p.lng,p.city,p.country,p.auto,p.regionCode,{id:p.geoId,district:p.district,geoPolicy:p.geoPolicy});return {ok:ok===true};
 }
@@ -590,6 +608,9 @@ function autoLocate() {
       const match=await matchedPublicDistrict(pos.coords);
       if(request!==locationRequest)return;
       if(!match){PL.setText('Район не определён. Выберите город вручную.');return;}
+      // A successful explicit location request selects the local source; a
+      // failed or superseded GPS request never changes the saved preference.
+      rememberPrayerSourceMode('auto');
       setPlaceInputs(match.city,match.country);
       await fetchPrayerByCoords(match.lat,match.lng,match.city,match.country,true,match.regionCode,match);
     }finally{if(btn)btn.disabled=false;}

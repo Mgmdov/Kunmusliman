@@ -31,7 +31,7 @@ test('existing 5 city online Assolat is unchanged; explicit calculation does not
  const x=app(),old=x.c.fetch;let enabled=true;x.c.fetch=async url=>url.includes('assolat.ru')&&enabled?{ok:true,json:async()=>({city:'grozny',year:2026,month:12,data:data.datasets[0].rows.map(r=>({date:r.date,...r.times}))})}:old(url);
  await x.set(groz);a.equal(x.snap().source.kind,'official');a.equal(x.c.window.kunPrayerPushCity(),'grozny');
  x.el('asrSchoolSelect').value='1';await x.set(groz);a.equal(x.snap().source.kind,'calculated');a.equal(x.snap().timings.Dhuhr,'11:01');
- x.el('asrSchoolSelect').value='0';x.store.set('kunPrayerSourceModeV120','calculated');await x.set(groz);a.equal(x.snap().timings.Dhuhr,'11:01');
+ x.el('asrSchoolSelect').value='0';await x.c.window.KunPrayerScheduleUI.selectSource('calculated');a.equal(x.snap().timings.Dhuhr,'11:01');
 });
 test('five-city saved snapshot is local-only without implying matching backend schedule',async()=>{
  const x=app();await x.set(groz);a.equal(x.snap().source.kind,'official');a.match(x.snap().source.name,/региональный календарь/);a.equal(x.snap().source.backgroundUnavailable,true);a.equal(x.c.window.kunPrayerPushCity(),null);
