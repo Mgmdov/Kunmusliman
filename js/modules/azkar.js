@@ -248,6 +248,13 @@ function azkarVisible(){const module=document.getElementById('module-azkar');ret
 // Native-sized reading surface: the original category and settings buttons remain
 // intact (their existing event listeners still own them), but secondary tools are
 // tucked below the reader instead of occupying the first screen.
+function azkarExtraActive(){return document.querySelector('#azkarContent .az95-slide[data-index="'+azkarIndex+'"] .az-reading');}
+function azkarSyncExtra(){
+    const extra=document.getElementById('az97-reading-extras'),panel=azkarExtraActive();if(!extra)return;
+    extra.hidden=!azkarVisible();const all=extra.querySelector('#az97-extra-all'),auto=extra.querySelector('#az97-extra-auto');
+    if(all)all.disabled=!azkarVisible()||!panel||!!panel.querySelector('[data-az95-command="all"]')?.disabled;
+    if(auto){auto.checked=azkarAuto;auto.disabled=!azkarVisible()||!panel;}
+}
 function azkarMountChrome(){
     const module=document.getElementById('module-azkar'),content=document.getElementById('azkarContent');
     const tabs=module?.querySelector('.azkar-tabs');
@@ -262,6 +269,13 @@ function azkarMountChrome(){
     secondary.append(summary);
     const settings=document.getElementById('toggleArabicSize')?.parentElement;
     if(settings){settings.classList.add('az97-settings');secondary.append(settings);}
+    const extras=document.createElement('div');extras.className='az97-reading-extras';extras.id='az97-reading-extras';
+    const full=document.createElement('button');full.type='button';full.id='az97-extra-all';full.textContent='Все повторы прочитаны';full.setAttribute('aria-label','Отметить все повторы текущего азкара');
+    const autoLabel=document.createElement('label');autoLabel.className='az95-toggle';autoLabel.append(document.createTextNode('Автопереход '));const auto=document.createElement('input');auto.id='az97-extra-auto';auto.type='checkbox';auto.className='az95-auto';auto.checked=azkarAuto;autoLabel.append(auto);extras.append(full,autoLabel);secondary.append(extras);
+    full.addEventListener('click',()=>{const original=azkarExtraActive()?.querySelector('[data-az95-command="all"]');if(azkarVisible()&&original&&!original.disabled)original.click();azkarSyncExtra();});
+    auto.addEventListener('change',()=>{const original=azkarExtraActive()?.querySelector('.az95-auto');if(azkarVisible()&&original){original.checked=auto.checked;original.dispatchEvent(new Event('change',{bubbles:true}));}azkarSyncExtra();});
+    secondary.addEventListener('toggle',azkarSyncExtra);
+
     const links=document.createElement('div');links.className='az97-secondary-tabs';
     for(const t of [...tabs.querySelectorAll('.azkar-tab')])if(!['morning','evening'].includes(t.dataset.tab))links.append(t);
     secondary.append(links);segment.after(secondary);
@@ -288,7 +302,7 @@ function azkarControls(i,total) {
             <button type="button" class="az95-count-button" data-az95-command="repeat">Прочитал +1</button>
             <button type="button" class="az97-arrow" data-az95-command="next" aria-label="Следующий азкар" ${i===total-1?'disabled':''}>›</button>
         </div>
-        <div class="az95-actions">
+        <div class="az95-actions" hidden>
             <button type="button" data-az95-command="all">Все повторы прочитаны</button>
             <label class="az95-toggle">Автопереход <input type="checkbox" class="az95-auto" ${azkarAuto?'checked':''}></label>
         </div>
@@ -323,6 +337,7 @@ function azkarUI(){
         for(const button of panel.querySelectorAll('[data-az95-command="repeat"],[data-az95-command="all"]'))button.disabled=complete||!azkarScope.owner;
         set(panel.querySelector('[data-az95-command="repeat"]'),complete?'✓ Прочитано':'Прочитал +1');
     }
+    azkarSyncExtra();
 }
 function azkarFit(){
     const c=document.getElementById('azkarContent'),viewport=c?.querySelector('.az95-viewport'),slide=c?.querySelector('.az95-slide[data-index="'+azkarIndex+'"]');
@@ -393,7 +408,7 @@ document.getElementById('azkarContent')?.addEventListener('click',event=>{
         const managed=window.kunWalletManagedPractice,scope=azkarScope,idx=azkarIndex,time=scope.time,item=currentAzkarList[idx];if(!managed||!item||!managed.ready()||userData.azkarChecks?.[time]?.[idx])return;
         azkarLoadPartial();const target=azkarTarget(item),next=cmd==='all'?target:azkarRepetitions(time,idx,item)+1;
         if(next<target){azkarPartial[time][idx]=next;azkarSavePartial();azkarUI();return;}
-        button.disabled=true;return managed.azkar(time,[idx]).then(receipt=>{if(!receipt||!managed.active())return;delete azkarPartial[time][idx];azkarSavePartial();azkarUI();if(azkarAuto&&scope===azkarScope&&idx===azkarIndex&&idx<currentAzkarList.length-1)azkarGo(idx+1);}).finally(()=>{if(button.isConnected)button.disabled=false;});
+        button.disabled=true;return managed.azkar(time,[idx]).then(receipt=>{if(!receipt||!managed.active())return;delete azkarPartial[time][idx];azkarSavePartial();azkarUI();if(azkarAuto&&scope===azkarScope&&idx===azkarIndex&&idx<currentAzkarList.length-1)azkarGo(idx+1);}).finally(()=>{if(button.isConnected)button.disabled=false;azkarSyncExtra();});
     }
     const scope=azkarScope,idx=azkarIndex,result=azkarRecordRepeat(scope.time,idx,scope.owner,scope.date,cmd==='all');
     if(!result.changed){azkarUI();return;}
@@ -429,7 +444,7 @@ document.querySelectorAll('.azkar-tab').forEach(tab => {
             t.setAttribute('aria-pressed', t === tab ? 'true' : 'false');
         });
         const tabName = tab.dataset.tab;
-        const more=document.getElementById('az97-more');if(more&&['morning','evening'].includes(tabName))more.open=false;
+        const more=document.getElementById('az97-more');if(more&&['morning','evening'].includes(tabName))more.open=false;const readingExtras=document.getElementById('az97-reading-extras');if(readingExtras)readingExtras.hidden=!['morning','evening'].includes(tabName);
         document.getElementById('azkarContent').style.display = (tabName === 'morning' || tabName === 'evening') ? 'block' : 'none';
         document.getElementById('rulesContent').style.display = tabName === 'rules' ? 'block' : 'none';
         document.getElementById('questionsContent').style.display = tabName === 'questions' ? 'block' : 'none';

@@ -2,11 +2,8 @@
    Файлы лежат в папке azan/. Чтобы добавить запись — положить файл azan/azan-N.m4a и дописать её в AZAN_LIST. */
 (function () {
   const AZAN_LIST = [
-    { id: 'azan-1', name: 'Азан 1' },
-    { id: 'azan-2', name: 'Азан 2' },
-    { id: 'azan-3', name: 'Азан 3' },
-    { id: 'azan-4', name: 'Азан 4' },
-    { id: 'azan-5', name: 'Азан 5' }
+    { id: 'azan-1', name: 'Пение птиц' },
+    { id: 'azan-6', name: 'Медина · Мечеть Пророка ﷺ' }
   ];
   const KEY = 'azan_choice_v1';
   const sel = document.getElementById('azanSelect');
@@ -36,28 +33,33 @@
     return true;
   }
   const say = t => { if (hint) hint.textContent = t || ''; };
-  const choice = () => { try { return localStorage.getItem(KEY) || 'none'; } catch (e) { return 'none'; } };
+  const choice = () => { try { const saved=localStorage.getItem(KEY)||'none';return AZAN_LIST.some(a=>a.id===saved)?saved:'none'; } catch (e) { return 'none'; } };
 
   AZAN_LIST.forEach(a => { const o = document.createElement('option'); o.value = a.id; o.textContent = a.name; sel.appendChild(o); });
-  sel.value = AZAN_LIST.some(a => a.id === choice()) ? choice() : 'none';
+  sel.value = choice();
+  try { const saved=localStorage.getItem(KEY);if(saved&&saved!=='none'&&sel.value==='none'){localStorage.setItem(KEY,'none');say('Ранее выбранная запись больше недоступна. Выберите новый звук.');} } catch(e) {}
 
   function stop() { if (audio) { try { audio.pause(); } catch (e) {} audio = null; } if (stopBtn) stopBtn.hidden = true; }
 
   function play(id) {
     stop();
     if (!AZAN_LIST.some(a => a.id === id)) return;
-    audio = new Audio('azan/' + id + '.m4a');
-    audio.addEventListener('ended', stop);
-    audio.addEventListener('error', () => { say('Не удалось загрузить запись. Проверьте интернет.'); stop(); });
-    audio.play().then(() => { if (stopBtn) stopBtn.hidden = false; say(''); })
-      .catch(() => { say('Браузер не дал включить звук сам. Нажмите «Прослушать» — после этого азан будет звучать вовремя.'); stop(); });
+    const playing=audio=new Audio('azan/' + id + '.m4a');
+    // A previous element may settle its play() promise or emit an event after
+    // a rapid switch or Stop. It must not change the replacement's controls.
+    playing.addEventListener('ended', () => {if(audio===playing)stop();});
+    playing.addEventListener('error', () => {if(audio!==playing)return;say('Не удалось загрузить запись. Проверьте интернет.');stop();});
+    playing.play().then(() => {if(audio!==playing)return;if(stopBtn)stopBtn.hidden=false;say('');})
+      .catch(() => {if(audio!==playing)return;say('Браузер не дал включить звук сам. Нажмите «Прослушать» — после этого азан будет звучать вовремя.');stop();});
   }
 
   sel.addEventListener('change', () => {
+    stop();
+    if(sel.value!=='none'&&!AZAN_LIST.some(a=>a.id===sel.value))sel.value='none';
     try { localStorage.setItem(KEY, sel.value); } catch (e) {}
     say(sel.value === 'none' ? 'Азан выключен.' : 'Азан будет звучать в начало каждого намаза, пока приложение открыто.');
   });
-  testBtn && testBtn.addEventListener('click', () => { const id = choice() !== 'none' ? choice() : sel.value; if (id === 'none') { say('Сначала выберите запись.'); return; } play(id); });
+  testBtn && testBtn.addEventListener('click', () => { const id = sel.value; if (id === 'none') { say('Сначала выберите запись.'); return; } play(id); });
   stopBtn && stopBtn.addEventListener('click', stop);
 
   // Проверка раз в 5 секунд: наступило ли время намаза (в часовом поясе выбранного места)

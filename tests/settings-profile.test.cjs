@@ -40,8 +40,8 @@ test('copy sends the full current ID, not the shortened label or a prior session
  await f.ctx.copySettingsProfileId();
  assert.deepEqual(f.copies,['full-user-id-example']);
 });
-test('all existing settings controls remain accessible from Settings',()=>{
+test('general account settings retain their controls; home-only preferences have a separate contract',()=>{
  const section=index.slice(index.indexOf('id="module-settings"'),index.indexOf('src="js/modules/settings.js"'));
  assert.match(section,/class="kun-profile-card"/);
- for(const s of ['settingsNickInput','openAvatarPicker','openSettingsThemes','openSettingsData','openQA','reportBug','openGlassSettings','openNotifSettings','openKunLang','openLegal','signOutBtnSettings','deleteAccountBtn','loginBtnSettings','saveSettingsBtn','WhatsApp'])assert.ok(section.includes(s),s);
+ for(const s of ['settingsNickInput','openAvatarPicker','openSettingsThemes','openSettingsData','openQA','reportBug','openKunLang','openLegal','signOutBtnSettings','deleteAccountBtn','loginBtnSettings','saveSettingsBtn','WhatsApp'])assert.ok(section.includes(s),s);
 });

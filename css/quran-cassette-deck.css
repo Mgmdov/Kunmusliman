@@ -222,12 +222,11 @@ html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #kunCa
 #kunCassetteDeck .qd-photo-tape.skin-slate .qd-photo-tape-body{filter:saturate(.22) brightness(.96)}
 #kunCassetteDeck .qd-photo-tape.skin-olive .qd-photo-tape-body{filter:hue-rotate(-55deg) saturate(.75)}
 #kunCassetteDeck .qd-photo-tape.skin-plum .qd-photo-tape-body{filter:hue-rotate(130deg) saturate(.65)}
-#kunCassetteDeck .qd-photo-surah-label{
- position:absolute;left:22%;top:10%;width:55%;height:20%;display:grid;place-items:center;z-index:2;
+#kunCassetteDeck .qd-photo-reciter-label{
+ position:absolute;left:15%;top:10%;width:70%;height:20%;display:grid;place-items:center;z-index:2;box-sizing:border-box;padding:0 3px;
  background:linear-gradient(90deg,#e1cfa0 0,#efdfb4 10%,#f0e2ba 80%,#e0cca0 100%)!important;
- font:600 clamp(14px,5.25vw,27px)/1 'KFGQPC Hafs','Kun Amiri Quran',serif!important;color:#162721!important;-webkit-text-fill-color:currentColor!important;text-align:center;white-space:nowrap;overflow:hidden;opacity:1!important;
+ font:700 clamp(8px,2.65vw,15px)/1.07 Georgia,'Times New Roman',serif!important;color:#162721!important;-webkit-text-fill-color:currentColor!important;text-align:center;white-space:normal;overflow:hidden;text-wrap:balance;opacity:1!important;
 }
-#kunCassetteDeck .qd-photo-surah-label.original{visibility:hidden!important}
 #kunCassetteDeck .qd-photo-reel{
  position:absolute!important;top:33.2268%!important;left:18.54167%!important;width:18.3333%!important;height:28.115%!important;aspect-ratio:1;border:0!important;border-radius:50%;background:transparent!important;box-shadow:none!important;z-index:3;overflow:visible;
 }
@@ -250,10 +249,19 @@ html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #kunCa
 #kunCassetteDeck .qd-photo-mechanism[data-phase=ejecting] .qd-photo-slot{transform:translateY(-85%);opacity:1!important}
 #kunCassetteDeck.qd-playing .qd-photo-slot .qd-photo-reel i{animation-play-state:running!important}
 #kunCassetteDeck.qd-playing .qd-photo-slot .qd-photo-reel.right i{animation-duration:3.3s}
-#kunCassetteDeck .qd-photo-dial{position:absolute;z-index:5;left:78.125%;top:56.3151%;width:14.00463%;height:7.8776%;border-radius:50%;margin:0!important;cursor:pointer;--qd-volume-angle:0deg}
-#kunCassetteDeck .qd-dial-pointer{position:absolute;inset:0;border-radius:50%;background-image:url('../images/quran-cassette-reference.jpg');background-size:714.04959% 1269.42149%;background-position:90.847914% 61.130742%;transform:rotate(var(--qd-volume-angle));pointer-events:none;transition:transform .13s ease}
-#kunCassetteDeck #qdVolume{appearance:none;-webkit-appearance:none;position:absolute;inset:0;width:100%!important;height:100%!important;margin:0!important;background:transparent!important;opacity:0!important;cursor:pointer;z-index:1}
-#kunCassetteDeck .qd-photo-dial:focus-within{outline:2px solid #e8c06a;outline-offset:2px}
+#kunCassetteDeck .qd-photo-dial{position:absolute;z-index:5;left:78.125%;top:56.3151%;width:14.00463%;height:7.8776%;border-radius:50%;margin:0!important;cursor:grab;touch-action:none;user-select:none;--qd-volume-angle:120deg;--qd-volume-sweep:240deg;background:radial-gradient(circle,#111 0 57%,#3c3a36 59% 68%,#252321 70% 76%,#0b0b0b 78% 92%,#79756a 95%,#171715 98%);box-shadow:0 2px 4px #000b,inset 0 1px 2px #cfc7ad55}
+#kunCassetteDeck .qd-photo-volume-marks{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;overflow:visible}
+#kunCassetteDeck .qd-photo-volume-marks path{fill:none;stroke:#48a2ff;stroke-width:3.1;stroke-linecap:round;opacity:0;filter:drop-shadow(0 0 2.2px #2378ff);transition:opacity .1s}
+#kunCassetteDeck .qd-photo-volume-marks path.lit{opacity:1}
+@media(prefers-reduced-motion:reduce){#kunCassetteDeck .qd-photo-volume-marks path{transition:none}}
+#kunCassetteDeck .qd-dial-pointer{position:absolute;inset:13%;border-radius:50%;background:radial-gradient(circle,#595755 0 46%,transparent 56%),repeating-conic-gradient(#2c2b28 0deg,#a8a39b 3deg,#56534f 5deg,#282725 8deg);box-shadow:0 1px 5px #000,inset 0 0 0 1px #c6c1af66,inset 0 -3px 4px #0009;transform:rotate(var(--qd-volume-angle));pointer-events:none;transition:transform .10s ease-out}
+#kunCassetteDeck .qd-dial-pointer::after{content:'';position:absolute;width:7%;height:20%;left:46.5%;top:2%;border-radius:2px;background:#7dbaff;box-shadow:0 0 3px #72adff,0 0 7px #266dffcc}
+#kunCassetteDeck .qd-volume-percent{position:absolute;inset:29%;display:grid;place-items:center;z-index:2;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 42% 25%,#77756d,#474542 72%);box-shadow:inset 0 1px 1px #c3bfa555;white-space:nowrap;color:#fff4d4!important;font:700 clamp(7px,2.1vw,12px)/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000}
+#kunCassetteDeck #qdVolume{appearance:none;-webkit-appearance:none;position:absolute;inset:0;width:100%!important;height:100%!important;margin:0!important;background:transparent!important;opacity:0!important;cursor:grab;touch-action:none;pointer-events:none;z-index:3}
+#kunCassetteDeck .qd-photo-dial.qd-dial-dragging,#kunCassetteDeck .qd-dial-dragging #qdVolume{cursor:grabbing}
+#kunCassetteDeck .qd-dial-dragging .qd-dial-pointer{transition:none}
+#kunCassetteDeck .qd-photo-dial.qd-volume-device .qd-volume-note{position:absolute!important;top:104%;right:0;left:auto;width:max-content!important;max-width:118px;height:auto!important;clip:auto!important;clip-path:none!important;overflow:visible!important;margin:0!important;padding:4px 6px!important;border-radius:5px;background:#1a1917ee;color:#fff4d4!important;white-space:normal!important;text-align:center;font:600 10px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;pointer-events:none;z-index:7}
+#kunCassetteDeck .qd-photo-dial:not([data-pointer-focus]):has(#qdVolume:focus-visible){outline:1px dashed #69abff;outline-offset:3px}
 #kunCassetteDeck .qd-photo-keys{position:absolute;inset:0;z-index:6;pointer-events:none}
 #kunCassetteDeck .qd-photo-key{
  position:absolute!important;display:block!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;

@@ -617,7 +617,10 @@ body.em-design:is(.theme-light,.theme-dark) :is(#v47GlassSheet,#v47NotifSheet,#v
 body.em-design:is(.theme-light,.theme-dark) :is(#v47GlassSheet,#v47NotifSheet,#v47PickSheet) .premium-tools-back{font-size:0!important;display:grid;place-items:center;min-height:44px;min-width:44px;width:48px;padding:0!important}
 body.em-design:is(.theme-light,.theme-dark) :is(#v47GlassSheet,#v47NotifSheet,#v47PickSheet) .premium-tools-back::before{content:"";width:13px;height:13px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
 body.em-design:is(.theme-light,.theme-dark) #module-settings .kun-settings-account{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;margin:0 0 16px!important}
-body.em-design:is(.theme-light,.theme-dark) #module-settings .kun-settings-account>button{width:100%;text-align:left!important;border:0!important;border-bottom:1px solid var(--em-stroke)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;margin:0!important;padding:14px 0!important;min-height:48px!important}
+body.em-design:is(.theme-light,.theme-dark) #module-settings .kun-settings-account>button{width:100%;text-align:left!important;border:0!important;border-bottom:1px solid var(--em-stroke)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;margin:0!important;padding:14px 16px!important;min-height:48px!important}
+/* Account rows use their own readable text, not the white primary-action label. */
+body.em-design.theme-light #module-settings .kun-settings-account #loginBtnSettings{color:#795114!important}
+body.em-design.theme-dark #module-settings .kun-settings-account #loginBtnSettings{color:#dfbc76!important}
 body.em-design:is(.theme-light,.theme-dark) #module-settings .kun-settings-account>button:last-child{border-bottom:0!important}
 
 /* Cut out the microphone silhouette from the existing illustration; no scenic tile behind it. */
@@ -829,3 +832,73 @@ body.em-design .em-tahajjud-row[hidden]{display:none!important}.em-tahajjud-row{
 /* v131 audit: keep the existing gold chest action but restore 4.5:1 contrast
    for its 12px label on dark mobile surfaces. */
 body.em-design.theme-dark #chestSelectorOverlay .chest-card-select:not(.chest-locked-cost) .chest-cost-line{background:#805712!important}
+
+/* Approved inline prayer controls — isolated to this settings sheet. No artwork. */
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings{--em-paper:#fff;--em-panel:#f5f5f7;--em-ink:#17181b;--em-quiet:#64676d;--em-stroke:#dfe0e4;--em-green:#856528;--em-wash:#e8e9ec;--ps-glass:linear-gradient(145deg,#fafafc,#f0f1f3 54%,#f8f8fa);--ps-pill:#fff;--ps-track:#e5e6e9;--ps-highlight:#fff;--ps-shadow:0 6px 16px #2223310b,inset 0 1px 2px #fff}
+body.em-design.theme-dark #emPrayerSettings{--em-paper:#000;--em-panel:#1c1d20;--em-ink:#f6f6f8;--em-quiet:#b4b4bb;--em-stroke:#434449;--em-green:#dfbc76;--em-wash:#27282c;--ps-glass:linear-gradient(145deg,#25262a,#17181b 54%,#202124);--ps-pill:#2b2c30;--ps-track:#292a2e;--ps-highlight:#414247;--ps-shadow:0 6px 16px #0005,inset 0 1px 1px #ffffff18}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-navigation,body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-prayer-settings-header{background:var(--em-paper)!important;color:var(--em-ink)!important;background-image:none!important}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-prayer-settings-header{border:0!important;margin-bottom:12px!important}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-prayer-settings-back{width:42px!important;min-width:42px!important;height:42px!important;background:var(--ps-glass)!important;border:1px solid var(--em-stroke)!important;border-radius:50%!important;color:var(--em-ink)!important;box-shadow:var(--ps-shadow)!important}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings :is(.em-ps-root .em-ps-card,.em-ps-city-controls,.em-ps-city-selected){background:var(--ps-glass)!important;border:1px solid var(--em-stroke);box-shadow:var(--ps-shadow);border-radius:24px}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-root{gap:17px}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-root .em-ps-section-title{margin:0 10px -8px!important;font-weight:650;letter-spacing:1px}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings :is(.em-ps-root,.em-ps-city-box,.em-ps-city-selected) .em-ps-icon{width:26px;height:26px;flex:0 0 26px;background:transparent!important;color:var(--em-green)!important;border:0!important}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings :is(.em-ps-root,.em-ps-city-box,.em-ps-city-selected) .em-ps-icon svg{width:22px;height:22px}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-main .em-ps-inline-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 14px;border:0;border-bottom:1px solid var(--em-stroke);background:transparent!important;box-shadow:none!important;border-radius:0;color:var(--em-ink);text-align:left}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-main .em-ps-inline-row>strong{font:650 15px/1.3 system-ui,sans-serif;flex:1;min-width:0}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-root .em-ps-copy strong{font:650 15px/1.25 system-ui,sans-serif}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-root .em-ps-copy{gap:4px}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-root .em-ps-value{font-size:13px}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-root .em-ps-district{font-size:11px;color:var(--em-quiet)!important}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-pill{display:flex;gap:5px;align-items:center;justify-content:center;position:relative;min-height:42px;max-width:49%;min-width:0;padding:8px 12px;border:1px solid var(--em-stroke);border-radius:22px;background:var(--ps-pill);box-shadow:0 2px 6px #00000014;color:var(--em-ink);font:650 12px/1.25 system-ui;text-align:center;flex:0 1 auto}
+#emPrayerSettings .em-ps-method-pill>span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#emPrayerSettings .em-ps-method-pill #mazhabSelect{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;opacity:0!important;cursor:pointer;margin:0!important;padding:0!important}
+#emPrayerSettings .em-ps-method-pill:focus-within{outline:2px solid var(--em-green);outline-offset:2px}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-asr-inline{padding:0 14px 14px;border-bottom:1px solid var(--em-stroke)}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-main .em-ps-asr-title{padding:11px 0;min-height:50px;border:0}
+#emPrayerSettings .em-ps-segment{display:flex;gap:2px;padding:3px;border:1px solid var(--em-stroke);border-radius:24px;background:var(--ps-track);box-shadow:inset 0 1px 5px #00000012}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-segment-choice{flex:1;min-width:0;min-height:38px;padding:7px 3px;border:0!important;border-radius:22px!important;font:550 12px/1.2 system-ui,sans-serif;color:var(--em-quiet)!important;background:transparent!important;box-shadow:none!important}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-segment-choice[aria-pressed=true]{color:var(--em-ink)!important;background:var(--ps-highlight)!important;font-weight:700;box-shadow:0 2px 5px #00000015!important}
+#emPrayerSettings .em-ps-inline-azan{display:flex;align-items:center;position:relative;min-height:66px}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-inline-azan .em-ps-row{flex:1;padding-right:14px;min-width:0;border:0!important}
+#emPrayerSettings .em-ps-inline-azan .em-ps-row .em-ps-copy{padding-right:44px}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-inline-play{display:grid;place-items:center;position:absolute;right:43px;top:50%;transform:translateY(-50%);width:38px;height:38px;min-height:38px;padding:0!important;border:1px solid var(--em-stroke)!important;border-radius:50%!important;background:var(--ps-pill)!important;box-shadow:none!important}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-inline-play:disabled{opacity:.42}
+#emPrayerSettings .em-ps-inline-play:focus-visible,#emPrayerSettings .em-ps-segment-choice:focus-visible{outline:2px solid var(--em-green);outline-offset:2px}
+#emPrayerSettings .em-ps-inline-play .em-ps-icon svg{width:20px;height:20px}
+#emPrayerSettings .em-ps-inline-hint{margin:0 14px 12px;color:var(--em-quiet);font:400 12px/1.35 system-ui}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-root>.em-ps-card:not(.em-ps-main) .em-ps-row{min-height:64px;padding:12px 14px}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-city-box{display:flex;flex-direction:column;gap:16px;background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;margin:0!important}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-city-search{display:flex;gap:8px;align-items:center;min-height:48px;padding:4px 7px 4px 15px;background:var(--ps-glass);border:1px solid var(--em-stroke);border-radius:24px;box-shadow:var(--ps-shadow)}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-city-search #cityInput{flex:1;min-width:0;background:transparent!important;border:0!important;color:var(--em-ink)!important;font:400 15px system-ui!important;padding:7px 0!important;outline-offset:2px}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-city-search #cityInput::placeholder{color:var(--em-quiet)!important}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-city-search #searchCityBtn{min-width:70px!important;min-height:38px!important;border-radius:20px!important;background:var(--ps-pill)!important;color:var(--em-ink)!important;border:1px solid var(--em-stroke)!important;box-shadow:none!important;font:650 12px system-ui!important}
+#emPrayerSettings .em-ps-city-country,#emPrayerSettings .em-ps-city-locate{display:flex;align-items:center;gap:12px;min-height:64px;padding:13px 15px;color:var(--em-ink);width:100%;text-align:left;font:650 15px system-ui}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-city-country #countryFilter{margin-left:auto!important;width:50%!important;border:0!important;background:transparent!important;color:var(--em-quiet)!important;font:500 13px system-ui!important;padding:9px 5px!important;text-align:right}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-city-controls .em-ps-city-locate{border:0!important;border-top:1px solid var(--em-stroke)!important;border-radius:0!important;background:transparent!important;color:var(--em-ink)!important;box-shadow:none!important;min-height:64px!important;padding:13px 15px!important}
+#emPrayerSettings .em-ps-city-locate:disabled{opacity:.5}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-city-selected{display:flex;align-items:center;gap:12px;padding:14px;border:0;box-shadow:none;border-radius:0}
+#emPrayerSettings .em-ps-city-status,#emPrayerSettings .em-ps-city-credit{margin:0 8px;color:var(--em-quiet);font-size:12px;line-height:1.45}
+#emPrayerSettings .em-ps-city-credit a{color:var(--em-green)}
+@media (max-width:340px){#emPrayerSettings .em-ps-main .em-ps-inline-row{gap:8px!important;padding-left:10px!important;padding-right:10px!important}#emPrayerSettings .em-ps-pill{padding:7px 8px!important;max-width:47%!important}#emPrayerSettings .em-ps-segment-choice{font-size:11px!important}}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-root .em-ps-chevron{color:var(--em-quiet)!important}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-city-selected{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-city-search>.em-ps-icon{width:20px;height:20px;flex:0 0 20px;color:var(--em-quiet)!important}
+#emPrayerSettings .em-ps-city-country::after{content:'›';font-size:21px;color:var(--em-quiet);line-height:1}
+/* Same approved glass treatment for the nested prayer timing settings. */
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-panel[data-panel="time"] .em-ps-card{background:var(--ps-glass)!important;border:1px solid var(--em-stroke);box-shadow:var(--ps-shadow);border-radius:24px}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-panel:is([data-panel="source"],[data-panel="about"],[data-panel="correct"],[data-panel="dst"],[data-panel="asr"]) .em-ps-card{background:var(--ps-glass)!important;border:1px solid var(--em-stroke);box-shadow:var(--ps-shadow);border-radius:24px}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-panel[data-panel="time"] :is(.em-ps-row,.em-ps-night-row){gap:12px;min-height:65px;padding:13px 15px;background:transparent!important;color:var(--em-ink);box-shadow:none!important;border-radius:0}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-panel[data-panel="time"] .em-ps-icon{width:26px;height:26px;flex:0 0 26px;background:transparent!important;color:var(--em-green)!important;border:0}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-panel[data-panel="time"] .em-ps-icon svg{width:22px;height:22px}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-panel[data-panel="time"] .em-ps-chevron{color:var(--em-quiet)!important}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-panel[data-panel="time"] .em-ps-copy strong{font:650 15px/1.25 system-ui}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-panel[data-panel="time"] .em-ps-toggle{background:var(--ps-track)!important;border:1px solid var(--em-stroke)!important}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-panel[data-panel="time"] .em-ps-toggle:checked{background:var(--em-green)!important}
+/* Native sound dropdown and Play share the same row. The original listeners are retained. */
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-main .em-ps-azan-direct{gap:8px;align-items:center;border-bottom:0!important}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-azan-direct .em-ps-inline-play{position:static!important;transform:none!important;flex:0 0 38px}
+body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-azan-direct .em-ps-azan-pill{flex:0 1 auto;max-width:43%;min-width:0;padding-inline:10px}
+#emPrayerSettings .em-ps-method-pill #azanSelect{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;opacity:0!important;cursor:pointer;margin:0!important;padding:0!important}
+#emPrayerSettings .em-ps-azan-credits{align-self:flex-end;margin:-10px 11px 0!important;font:400 11px/1.3 system-ui;color:var(--em-green)!important}
+@media(max-width:340px){body.em-design:is(.theme-light,.theme-dark) #emPrayerSettings .em-ps-main .em-ps-azan-direct{gap:6px;padding-inline:9px}#emPrayerSettings .em-ps-azan-direct>strong{font-size:13px!important}}

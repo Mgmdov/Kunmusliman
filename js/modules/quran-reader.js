@@ -89,13 +89,38 @@ var MAX_CACHED_PAGES=60;
 // ---------- хранилище ----------
 function lsGet(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}
-function gs(){return lsGet('qr_s')||{};}
+// These local values survive upgrades and interrupted writes. Treat their shape
+// as untrusted; keep legitimate records, ignore invalid ones, and never inject
+// a persisted string into numeric markup or a link.
+function qrRecord(v){return v&&typeof v==='object'&&!Array.isArray(v)?v:{};}
+function qrPageNumber(v){return Number.isInteger(v)&&v>=1&&v<=604;}
+function qrSurahAyah(s,a){return Number.isInteger(s)&&s>=1&&s<=114&&Number.isInteger(a)&&a>=1&&a<=S[s-1].c;}
+function qrPageList(k){var v=lsGet(k);return Array.isArray(v)?Array.from(new Set(v.filter(qrPageNumber))):[];}
+function qrSurahPages(){var v=qrRecord(lsGet('qr_sp')),out={};for(var i=1;i<=114;i++)if(qrPageNumber(v[i]))out[i]=v[i];return out;}
+function qrLast(){var v=qrRecord(lsGet('qr_last'));return qrPageNumber(v.p)&&qrSurahAyah(v.s,v.a)?{p:v.p,s:v.s,a:v.a}:null;}
+function gs(){return qrRecord(lsGet('qr_s'));}
 function ss(o){lsSet('qr_s',o);}
-function setting(k,d){var s=gs();return s[k]===undefined?d:s[k];}
+function setting(k,d){
+  var s=gs(),v=s[k];if(v===undefined)return d;
+  if(k==='fs'||k==='rusize'){var lo=k==='fs'?20:14,hi=k==='fs'?60:26;return typeof v==='number'&&Number.isFinite(v)?Math.max(lo,Math.min(hi,Math.round(v))):d;}
+  if(k==='sp')return [1,1.25,1.5,.85].includes(v)?v:d;
+  var choices={mode:['medina','mushaf','tr'],readerTheme:['auto','light','dark'],readerColor:['auto','emerald','gold','contrast'],spacing:['1.75','2.05','2.35','2.7']};
+  if(Object.hasOwn(choices,k))return choices[k].includes(v)?v:d;
+  if(k==='tr')return typeof v==='string'&&Object.hasOwn(EDITIONS,v)?v:d;
+  if(k==='rec')return RECS.some(function(r){return r.id===v;})?v:d;
+  if(k==='fi'||k==='medinaFont')return FONTS.some(function(f){return f.id===v;})||k==='medinaFont'&&v==='medina'?v:d;
+  if(['auto','automark','follow','showar','showtr','tajweed','translit','tafsir','medinaLens'].includes(k))return typeof v==='boolean'?v:d;
+  return v;
+}
 function putSetting(k,v){var s=gs();s[k]=v;ss(s);}
-function getBM(){var b=lsGet('qr_bm');return Array.isArray(b)?b:[];}
+function getBM(){
+  if(typeof st!=='undefined'&&st.context==='group')return [];
+  var b=lsGet('qr_bm'),seen=new Set();if(!Array.isArray(b))return [];
+  return b.filter(function(x){if(!x||!qrSurahAyah(x.s,x.a)||x.p!==undefined&&x.p!==0&&!qrPageNumber(x.p))return false;var key=x.s+':'+x.a;if(seen.has(key))return false;seen.add(key);return true;}).map(function(x){return {s:x.s,a:x.a,p:x.p||0,n:typeof x.n==='string'?x.n:surahName(x.s),t:Number.isFinite(x.t)?x.t:0};});
+}
 function isBM(s,a){return getBM().some(function(b){return b.s===s&&b.a===a;});}
 function toggleBM(s,a,p){
+  if(typeof st!=='undefined'&&st.context==='group')return false;
   var b=getBM(),i=b.findIndex(function(x){return x.s===s&&x.a===a;});
   if(i>=0){b.splice(i,1);lsSet('qr_bm',b);return false;}
   b.push({s:s,a:a,p:p||0,n:(S[s-1]||{}).r||'',t:Date.now()});lsSet('qr_bm',b);return true;
@@ -108,7 +133,7 @@ function an(n){var d=['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];return 
 function p3(n){return ('00'+n).slice(-3);}
 function fontCss(){var id=setting('mode','medina')==='medina'?setting('medinaFont','medina'):setting('fi','hafs');var f=FONTS.filter(function(x){return x.id===id;})[0]||FONTS[0];return f.c;}
 function rec(){var id=setting('rec','ar.alafasy');return RECS.filter(function(r){return r.id===id;})[0]||RECS[0];}
-function autoMarkAllowed(){return !P.deck&&window.kunWalletLegacyMutationAllowed?.()!==false&&st.context!=='juma'&&P.context!=='juma'&&!rec().full&&!rec().clip;}
+function autoMarkAllowed(){return !P.deck&&window.kunWalletLegacyMutationAllowed?.()!==false&&st.context!=='juma'&&P.context!=='juma'&&st.context!=='group'&&P.context!=='group'&&!rec().full&&!rec().clip;}
 var DIAC=/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF]/g;
 const RULES={h:['Хамзат аль-васл','Особенность соединения','tj-h'],s:['Непроизносимая буква','Буква не читается в данном соединении','tj-s'],l:['Лям шамсийя','Слияние звука лям','tj-l'],n:['Мадд естественный','Продление на два счёта','tj-n'],p:['Мадд допустимый','Продление по правилу','tj-p'],m:['Мадд обязательный','Удлинение по правилу','tj-m'],o:['Мадд необходимый','Удлинение по правилу','tj-o'],q:['Калькала','Отчётливый отрыв звука','tj-q'],i:['Иклаб','Преобразование звука нун в мим','tj-i'],f:['Ихфа шафави','Губное скрытие','tj-f'],w:['Идгам шафави','Губное слияние','tj-w'],g:['Гунна','Носовой звук','tj-g'],a:['Идгам с гунной','Слияние с носовым звуком','tj-a'],u:['Идгам без гунны','Слияние без носового звука','tj-u'],d:['Идгам мутаджанисайн','Слияние однородных букв','tj-d'],c:['Ихфа шафави','Губное скрытие с мим','tj-c'],b:['Идгам мутақарибайн','Слияние близких букв','tj-b']};
 function colorUnits(t,tag=''){const units=[];for(const c of String(t)){if(/\p{M}/u.test(c)||c==='ـ'||c==='ٲ'){if(units.length){units[units.length-1].text+=c;if(tag&&!units[units.length-1].tag)units[units.length-1].tag=tag}else units.push({text:c,letter:'',tag});continue}const letter=/\p{L}/u.test(c)?c.replace(/ٱ/g,'ا').replace(/ى/g,'ي'):'';units.push({text:c,letter,tag})}return units}
@@ -159,7 +184,7 @@ function qrValidateRemotePage(page,data,edition){
 }
 function qrValidateCachedModel(page,m){
   var bounds=qrPageBounds(page);if(!bounds||!m||m.page!==page||!Array.isArray(m.ayahs)||!m.ayahs.length)return false;
-  var first=m.ayahs[0].n,last=m.ayahs[m.ayahs.length-1].n;
+  var first=m.ayahs[0]?.n,last=m.ayahs[m.ayahs.length-1]?.n;if(!Number.isInteger(first)||!Number.isInteger(last))return false;
   // Old records without an edition are tolerated only when all supplied identities agree with this page.
   // Current cache always includes edition and must contain the entire canonical page.
   if(first<bounds[0]||last>bounds[1]||(typeof m.edition==='string'&&(first!==bounds[0]||last!==bounds[1])))return false;
@@ -188,11 +213,16 @@ function loadSupplemental(m){
     if(setting('tafsir',false))eds.push('ru.kuliev-alsaadi');
     if(setting('showtr',true)&&setting('tr','ru.kuliev')!==(m.edition||'ru.kuliev'))eds.push(setting('tr','ru.kuliev'));
   }
+  if(!eds.length)return;
   Promise.all(eds.map(function(ed){return extraEdition(m.page,ed).then(function(map){return [ed,map]})})).then(function(rows){
     if(token!==supplementalEpoch||st.data!==m||st.view!=='page')return;
     m.extras=m.extras||{};
-    rows.forEach(function(row){if(row[1])m.extras[row[0]]=row[1];});
-    renderPage(null,true);
+    var added=false;rows.forEach(function(row){if(row[1]){m.extras[row[0]]=row[1];added=true;}});
+    if(!added)return;
+    // Do not discard the just-restored ayah focus when optional colors or
+    // translations repaint the page before its initial scroll has happened.
+    var focused=body()?.querySelector('.qr-ay.focus');
+    renderPage(focused?{s:+focused.dataset.s,a:+focused.dataset.a}:null,true);
   });
 }
 function extraText(m,a,ed){return m.extras&&m.extras[ed]&&m.extras[ed][a.s+':'+a.a]||'';}
@@ -202,7 +232,7 @@ function applyReaderPrefs(){var o=overlay();if(!o)return;o.dataset.readerTheme=r
 function cacheSave(m){
   mem[m.page]=m;
   var ok=lsSet('qrp_'+m.page,m);
-  var idx=lsGet('qr_pidx')||[];
+  var idx=qrPageList('qr_pidx');
   idx=idx.filter(function(x){return x!==m.page;});idx.push(m.page);
   while(idx.length>MAX_CACHED_PAGES){try{localStorage.removeItem('qrp_'+idx.shift());}catch(e){}}
   if(!ok){while(idx.length>5&&!lsSet('qrp_'+m.page,m)){try{localStorage.removeItem('qrp_'+idx.shift());}catch(e){}}}
@@ -299,17 +329,21 @@ function getReaderPage(page){
 function ensureTranslation(m){
   if(m.localReadOnly)return Promise.reject(Error('translation unavailable offline'));
   if(m.hasTr)return Promise.resolve(m);
+  var ed=setting('tr','ru.kuliev');
   return fetchTranslation(m.page).then(function(tr){
+    // Unlike the initial page load, this request arrives later, after the
+    // user may have changed editions. Never attach a mismatched translation.
+    if(ed!==setting('tr','ru.kuliev')||!qrValidateRemotePage(m.page,tr,ed))throw Error('invalid Quran translation identity');
     var ru={};tr.ayahs.forEach(function(a){ru[a.number]=a.text;});
     m.ayahs.forEach(function(a){a.ru=ru[a.n]||a.ru;});
-    m.hasTr=true;m.edition=tr.edition&&tr.edition.identifier||setting('tr','ru.kuliev');cacheSave(m);return m;
+    m.hasTr=true;m.edition=ed;cacheSave(m);return m;
   });
 }
-window.khatmSurahStart = n => (lsGet('qr_sp')||{})[n] || SP[n-1] || 1;
+window.khatmSurahStart = n => qrSurahPages()[n] || SP[n-1] || 1;
 function resolveSurahPage(n){
-  var c=lsGet('qr_sp')||{};
+  var c=qrSurahPages();
   if(c[n])return Promise.resolve(c[n]);
-  return apiGet('/ayah/'+n+':1').then(function(d){c[n]=d.page;lsSet('qr_sp',c);return d.page;}).catch(function(){return SP[n-1]||1;});
+  return apiGet('/ayah/'+n+':1').then(function(d){if(!qrPageNumber(d?.page))throw Error('invalid Quran page');c[n]=d.page;lsSet('qr_sp',c);return d.page;}).catch(function(){return SP[n-1]||1;});
 }
 
 // ---------- состояние ----------
@@ -365,8 +399,8 @@ function buildShell(){
 function closeQR(fromPop){
   cleanupMedina();
   st.navTok++;supplementalEpoch++;
-  if(st.context!=='juma'&&(window.kunWalletLegacyMutationAllowed?.()!==false||window.kunWalletManagedReader?.group===true&&window.kunWalletManagedReader?.active()))window.returnToGroupKhatm?.();
-  if(!(au&&P.i>=0&&!au.paused))stopAudio();
+  if(st.context==='group'){window.returnToGroupKhatm?.();stopAudio();st.group=null;st.context='main';}
+  else if(!(au&&P.i>=0&&!au.paused))stopAudio();
   document.body.classList.remove('qr-open');
   var o=overlay();
   if(o){o.classList.add('closing');setTimeout(function(){if(o.parentNode)o.remove();renderMini();},250);}
@@ -381,7 +415,7 @@ window.addEventListener('popstate',function(){
   if(!overlay())return;
   histPushed=false;
   if(st.sheet){closeSheet();try{history.pushState({qr:1},'');histPushed=true;}catch(e){}return;}
-  if(st.view==='page'&&st.context==='juma'){closeQR(true);return;}
+  if(st.view==='page'&&(st.context==='juma'||st.context==='group')){closeQR(true);return;}
   if(st.view==='page'){showHome();try{history.pushState({qr:1},'');histPushed=true;}catch(e){}return;}
   closeQR(true);
 });
@@ -403,7 +437,7 @@ function renderTop(){
   var juz=m&&m.ayahs[0]?m.ayahs[0].j:'';
   var mode=setting('mode','medina');
   t.innerHTML='<div class="qr-headline">'+back+
-    '<div class="qr-top-title"><b>'+esc(names.join(' · ')||'Коран')+'</b><small>Джуз '+esc(juz)+' · стр. '+st.page+(st.context==='juma'?' · вне хатма':'')+'</small></div>'+
+    '<div class="qr-top-title"><b>'+esc(names.join(' · ')||'Коран')+'</b><small>Джуз '+esc(juz)+' · стр. '+st.page+(st.context==='juma'?' · вне хатма':st.context==='group'?' · групповой хатм':'')+'</small></div>'+
     '<span class="qr-page-badge">'+st.page+'</span></div>';
   updateMiniStatus();
 }
@@ -413,19 +447,21 @@ function renderBottom(){
   if(st.view!=='page'){b.innerHTML='';b.hidden=true;return;}
   b.hidden=false;
   if(st.data?.localReadOnly){b.innerHTML='<button data-act="read" aria-label="Офлайн: отметка прочтения недоступна" class="qr-read-quick" disabled><span>Офлайн</span></button>';return;}
-  var managed=window.kunWalletLegacyMutationAllowed?.()===false, managedReader=window.kunWalletManagedReader;
-  var state=managed&&st.context==='main'?managedReader?.readerState({page:st.page,model:st.loadedTok===st.navTok?st.data:null,context:st.context}):null;
-  var rp=st.context==='juma'?(st.jumaPages||[]):managed?[]:(lsGet('qr_readpages')||[]),kp=st.context==='juma'||managedReader?.group===true?0:khatmPage(),done=rp.indexOf(st.page)>=0 && (kp!==st.page || window.checkKhatmCooldown?.());
-  if(state)done=state.done;
-  var group=st.context==='juma'||managed?false:window.groupKhatmNeedsPage?.(st.page);
-  var label=group&&done?'✓ Зачесть в группе':done?'✓ Страница прочитана':(kp===st.page?'✓ Прочитал страницу · хатм +1':'✓ Прочитал страницу');
-  var readTitle=state?.group?(done?'Зачтено в группе':'Зачесть в группе'):group&&done?'В группу':done?'Прочитано':'Прочитал';
-  b.innerHTML='<button data-act="read" aria-label="'+esc(label)+'" class="qr-read-quick '+(done&&!group?'done':'')+'">'+miniIcon('check')+'<span>'+esc(readTitle)+'</span></button>';
-  if(managed&&st.context==='main'){var read=b.querySelector('[data-act="read"]');if(read)read.disabled=!state?.ready||state.done;}
+  var managed=window.kunWalletLegacyMutationAllowed?.()===false, managedReader=window.kunWalletManagedReader, group=st.context==='group';
+  var input={page:st.page,model:st.loadedTok===st.navTok?st.data:null,context:st.context,group:st.group};
+  var state=managed&&(st.context==='main'&&!managedReader?.group||group&&managedReader?.group)
+    ?managedReader?.readerState(input):!managed&&group?window.groupKhatmReaderState?.(st.page,st.group):null;
+  var rp=st.context==='juma'?(st.jumaPages||[]):managed||group?[]:qrPageList('qr_readpages'),kp=st.context==='main'&&!managedReader?.group?khatmPage():0;
+  var done=state?state.done:rp.includes(st.page)&&(kp!==st.page||window.checkKhatmCooldown?.());
+  var label=group?(done?'Зачтено в группе':'Зачесть в группе'):done?'✓ Страница прочитана':(kp===st.page?'✓ Прочитал страницу · хатм +1':'✓ Прочитал страницу');
+  var readTitle=group?(done?'Зачтено в группе':'Зачесть в группе'):done?'Прочитано':'Прочитал';
+  b.innerHTML='<button data-act="read" aria-label="'+esc(label)+'" class="qr-read-quick '+(done?'done':'')+'">'+miniIcon('check')+'<span>'+esc(readTitle)+'</span></button>';
+  if(group||managed&&st.context==='main'){var read=b.querySelector('[data-act="read"]');if(read)read.disabled=!state?.ready||state.done||st.loadedTok!==st.navTok||st.data?.page!==st.page;}
+
 }
 function readingActions(){
   if(st.view!=='page')return '';
-  var kp=st.context==='juma'?0:khatmPage(),a=P.i>=0&&P.q[P.i],playing=a&&au&&!au.paused&&!clipWaiting;
+  var kp=st.context==='main'?khatmPage():0,a=P.i>=0&&P.q[P.i],playing=a&&au&&!au.paused&&!clipWaiting;
   return '<h3 class="qr-setting-title">Страница</h3><div class="qr-setting-group qr-settings-page-actions">'+
     '<div class="qr-page-actions-nav">'+
     '<button data-act="prev" class="qr-btn ghost" aria-label="Предыдущая страница" '+(st.page<=1?'disabled':'')+'>'+miniIcon('back')+'</button>'+
@@ -433,7 +469,7 @@ function readingActions(){
     '<button data-act="next" class="qr-btn ghost" aria-label="Следующая страница" '+(st.page>=604?'disabled':'')+'>'+miniIcon('chevron')+'</button></div>'+
     '<button class="qr-btn ghost" data-act="play"'+(st.data?.localReadOnly?' disabled':'')+'>'+miniIcon(playing?'pause':'play')+' '+(playing?'Пауза':a?'Воспроизвести':'Слушать')+'</button>'+
     '<button class="qr-btn ghost" data-act="home">'+miniIcon('list')+' Оглавление</button>'+
-    '<button class="qr-btn ghost" data-act="open-bookmarks">'+miniIcon('bookmark')+' Закладки</button>'+
+    (st.context==='group'?'':'<button class="qr-btn ghost" data-act="open-bookmarks">'+miniIcon('bookmark')+' Закладки</button>')+
     '<button class="qr-btn ghost" data-act="tajweed">Таджвид</button>'+
     (kp&&kp!==st.page?'<button class="qr-btn ghost" data-act="goto-khatm">Позиция хатма · стр. '+kp+'</button>':'')+
     '<button class="qr-btn ghost" data-act="close">Выйти из Корана</button></div>';
@@ -441,7 +477,7 @@ function readingActions(){
 // ---------- главный экран ----------
 function showHome(){
   cleanupMedina();if(body())body().classList.remove('qr-medina-body');
-  if(st.context==='juma'){closeQR(false);return;}
+  if(st.context==='juma'||st.context==='group'){closeQR(false);return;}
   st.navTok++;supplementalEpoch++;
   if(overlay())overlay().classList.remove('qr-focus');
   st.view='home';st.sheet=null;
@@ -450,11 +486,11 @@ function showHome(){
 }
 function renderHome(){
   var b=body();if(!b)return;
-  var last=lsGet('qr_last'),h='';
+  var last=qrLast(),h='';
   var k=window.userData?.khatm,managed=window.kunWalletManagedReader;
   if(st.context==='main'&&managed?.group!==true&&window.kunWalletLegacyMutationAllowed?.()===false&&k?.currentPage&&window.userData?.walletKhatmState)last={p:k.currentPage,s:k.currentSura,a:k.currentAyah};
-  if(last&&last.p){
-    h+='<button class="qr-continue" data-act="open-page" data-p="'+last.p+'"><span>Продолжить чтение</span><b>'+esc(surahName(last.s))+' · аят '+last.a+'</b><small>страница '+last.p+'</small></button>';
+  if(last&&qrPageNumber(last.p)&&qrSurahAyah(last.s,last.a)){
+    h+='<button class="qr-continue" data-act="goto-ayah" data-p="'+last.p+'" data-s="'+last.s+'" data-a="'+last.a+'"><span>Продолжить чтение</span><b>'+esc(surahName(last.s))+' · аят '+last.a+'</b><small>страница '+last.p+'</small></button>';
   }
   var kp=khatmPage();
   if(kp)h+='<button class="qr-khatm-card" data-act="open-page" data-p="'+kp+'">📖 Мой хатм: страница '+kp+' из 604 <i>Открыть</i></button>';
@@ -467,7 +503,7 @@ function renderHome(){
 function unlockedSurahs(){var u=window.userData&&window.userData.unlockedSurahs;return Array.isArray(u)?u:[];}
 function surahListHtml(q){
   q=(q||'').trim().toLowerCase();
-  var m=q.match(/^(\d{1,3})\s*[:.\s]\s*(\d{1,3})$/),h='',un=unlockedSurahs(),cache=lsGet('qr_sp')||{};
+  var m=q.match(/^(\d{1,3})\s*[:.\s]\s*(\d{1,3})$/),h='',un=unlockedSurahs(),cache=qrSurahPages();
   if(m){
     var s=+m[1],a=+m[2];
     if(s>=1&&s<=114&&a>=1&&a<=S[s-1].c)h+='<button class="qr-item qr-item-go" data-act="goto-ayah" data-s="'+s+'" data-a="'+a+'"><span class="qr-num">'+s+':'+a+'</span><span class="qr-item-main"><b>Перейти к аяту</b><small>'+esc(surahName(s))+', аят '+a+'</small></span></button>';
@@ -502,11 +538,12 @@ function showLoading(text){
 function showError(p,e){
   cleanupMedina();if(body())body().classList.remove('qr-medina-body');
   var b=body();if(!b)return;
-  var cached=(lsGet('qr_pidx')||[]).length;
+  var cached=qrPageList('qr_pidx').length;
   b.innerHTML='<div class="qr-error"><div class="qr-error-ico">✦</div><div>Не удалось загрузить страницу '+p+'</div><small>'+(e&&e.message==='network'?'Нет соединения с сервером Корана.':esc(e&&e.message||''))+(cached?' Уже прочитанные страницы ('+cached+') доступны без интернета.':'')+'</small><button class="qr-btn" data-act="retry" data-p="'+p+'">Повторить</button><button class="qr-btn ghost" data-act="home">К оглавлению</button></div>';
 }
 function has(m,f){return m.ayahs.some(function(a){return a.s===f.s&&a.a===f.a;});}
 function go(p,opts){
+  if(medinaState?.lens)dismissMedinaLens(medinaState,true);
   opts=opts||{};
   p=Math.max(1,Math.min(604,p|0));
   if(!opts.keepAudio&&!(P.i>=0&&P.q[P.i]&&P.q[P.i].full))stopAudio();
@@ -533,7 +570,7 @@ function go(p,opts){
   }).catch(function(e){if(tok===st.navTok){if(opts.carryMedina&&medinaState){medinaState.busy=false;medinaState.carry=null;clearBookCurl(medinaState);toast('Не удалось загрузить страницу');}else showError(p,e);}});
 }
 function saveLast(m,f){
-  if(st.context==='juma'||window.kunWalletLegacyMutationAllowed?.()===false)return;
+  if(st.context==='juma'||st.context==='group'||window.kunWalletLegacyMutationAllowed?.()===false)return;
   var a=f&&has(m,f)?f:m.ayahs[0];
   lsSet('qr_last',{p:m.page,s:a.s,a:a.a,t:Date.now()});
 }
@@ -554,8 +591,90 @@ function medinaFlowHtml(m){
   });
   return h+(open?'</p>':'');
 }
+// Magnify the exact visible Medinan plate, without another data request,
+// custom-element re-render, text conversion, or any reading/reward callbacks.
+function medinaLensGeometry(source,x,y,size,zoom,outer,sampleY=y){
+  return {left:x-outer/2,top:y-outer-22,tx:size/2-(x-source.left)*zoom,ty:size/2-(sampleY-source.top)*zoom};
+}
+// Sample one rendered line earlier while the floating glass stays above the
+// actual finger. Only sampling is bounded to the real page, not lens placement.
+function medinaLensSampleY(source,rect,y,fixed){
+  var rows=Array.from(source.querySelectorAll(fixed?'quran-madina-html-line':'.qr-flow'));
+  var gap=0;
+  if(fixed){
+    var centers=rows.map(function(row){var r=row.getBoundingClientRect();return r.top+r.height/2;});
+    if(centers.length>1){
+      var nearest=centers.reduce(function(best,center,i){return Math.abs(center-y)<Math.abs(centers[best]-y)?i:best;},0);
+      gap=nearest>0?centers[nearest]-centers[nearest-1]:centers[1]-centers[0];
+    }
+  }else if(rows.length){
+    var distance=function(row){var r=row.getBoundingClientRect();return Math.max(r.top-y,0,y-r.bottom);};
+    var line=rows.reduce(function(best,row){return distance(row)<distance(best)?row:best;},rows[0]);
+    gap=parseFloat(getComputedStyle(line).lineHeight)*(rect.height/source.offsetHeight);
+  }
+  if(!Number.isFinite(gap)||gap<0)gap=0;
+  return Math.max(rect.top,Math.min(rect.bottom,y-gap));
+}
+function medinaLensSource(state){
+  var panel=state.track.querySelector('.qr-medina-panel[data-page="'+state.page+'"]');
+  if(!panel||panel.getAttribute('aria-hidden')==='true')return null;
+  var source=panel.querySelector(state.fixed?'quran-madina-html':'.qr-medina-flow');
+  if(!source||!source.offsetWidth||!source.offsetHeight||state.fixed&&!source.querySelector('quran-madina-html-line')||!source.childNodes.length)return null;
+  return source;
+}
+function dismissMedinaLens(state,suppress){
+  var lens=state.lens;if(!lens)return;state.lens=null;clearTimeout(lens.timer);
+  if(lens.frame)cancelAnimationFrame(lens.frame);
+  if(lens.node)lens.node.remove();
+  if(lens.active){if(suppress)state.suppress=performance.now()+350;state.drag=null;try{if(state.stage.hasPointerCapture?.(lens.id))state.stage.releasePointerCapture(lens.id);}catch(_){}}
+}
+function moveMedinaLens(state,x,y){
+  var l=state.lens;if(!l?.active)return;l.x=x;l.y=y;
+  if(l.frame)return;
+  l.frame=requestAnimationFrame(function(){
+    l.frame=0;if(state.lens!==l||medinaState!==state||!l.source.isConnected)return;
+    var r=l.source.getBoundingClientRect(),size=l.size,z=l.zoom;
+    var sampleY=medinaLensSampleY(l.source,r,l.y,state.fixed);
+    var g=medinaLensGeometry(r,l.x,l.y,size,z,l.node.offsetWidth,sampleY);
+    l.node.style.transform='translate3d('+g.left+'px,'+g.top+'px,0)';
+    l.copy.style.transform='translate3d('+g.tx+'px,'+g.ty+'px,0) scale('+(r.width/l.source.offsetWidth*z)+','+(r.height/l.source.offsetHeight*z)+')';
+  });
+}
+function beginMedinaLens(state,e){
+  if(!setting('medinaLens',true)||window.getSelection?.()?.isCollapsed===false)return;
+  if(e.pointerType!=='touch'&&e.pointerType!=='pen'||!e.target.closest?.('.qr-medina-fit')||e.target.closest('button,a,input,select,textarea,[role="button"],[data-act]'))return;
+  var source=medinaLensSource(state);if(!source)return;
+  var r=source.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;
+  var l={id:e.pointerId,x:e.clientX,y:e.clientY,source,active:false,node:null,frame:0};state.lens=l;
+  l.timer=setTimeout(function(){
+    if(!setting('medinaLens',true)||medinaState!==state||state.lens!==l||state.busy||st.sheet||state.drag?.active||medinaLensSource(state)!==source)return dismissMedinaLens(state,false);
+    var bounds=state.stage.getBoundingClientRect(),size=Math.floor(Math.min(174,bounds.width-8,bounds.height-8));if(size<80)return dismissMedinaLens(state,false);
+    var lens=document.createElement('div'),copy=document.createElement('div'),computed=getComputedStyle(source);
+    // A neutral host holding cloned *rendered* line nodes, not a second
+    // <quran-madina-html> element (whose connectedCallback would fetch/render).
+    lens.className='qr-medina-lens';lens.setAttribute('aria-hidden','true');lens.inert=true;
+    copy.className='qr-medina-lens-copy'+(state.fixed?' qr-medina-lens-fixed':' qr-medina-flow');
+    copy.setAttribute('dir','rtl');copy.setAttribute('lang','ar');copy.inert=true;
+    copy.style.cssText=source.style.cssText;copy.style.setProperty('position','absolute','important');
+    copy.style.setProperty('margin','0','important');copy.style.setProperty('top','0','important');copy.style.setProperty('left','0','important');copy.style.setProperty('right','auto','important');
+    copy.style.boxSizing=computed.boxSizing;copy.style.width=computed.width;copy.style.height=computed.height;
+    copy.style.display=computed.display;copy.style.flexDirection=computed.flexDirection;copy.style.alignItems=computed.alignItems;copy.style.justifyContent=computed.justifyContent;
+    copy.style.fontFamily=computed.fontFamily;copy.style.fontSize=computed.fontSize;copy.style.fontWeight=computed.fontWeight;copy.style.lineHeight=computed.lineHeight;copy.style.color=computed.color;
+    copy.style.direction=computed.direction;copy.style.letterSpacing=computed.letterSpacing;copy.style.whiteSpace=computed.whiteSpace;
+    copy.style.setProperty('--medina-line-gap',computed.getPropertyValue('--medina-line-gap'));
+    copy.style.setProperty('--medina-flow-line',computed.getPropertyValue('--medina-flow-line'));
+    source.childNodes.forEach(function(n){copy.appendChild(n.cloneNode(true));});
+    copy.querySelectorAll('[id]').forEach(function(n){n.removeAttribute('id');});
+    copy.querySelectorAll('.qr-ay').forEach(function(n){n.classList.remove('qr-ay');n.classList.add('qr-lens-ay');n.removeAttribute('data-n');n.removeAttribute('data-s');n.removeAttribute('data-a');});
+    lens.style.width=size+'px';lens.style.height=size+'px';lens.appendChild(copy);overlay().appendChild(lens);
+    l.active=true;l.node=lens;l.copy=copy;l.size=size;l.zoom=1.8;state.drag=null;
+    try{state.stage.setPointerCapture(l.id);}catch(_){}
+    moveMedinaLens(state,l.x,l.y);
+  },440);
+}
 function cleanupMedina(){
   if(!medinaState)return;
+  dismissMedinaLens(medinaState,true);medinaState.lensAbort?.abort();
   medinaState.observer&&medinaState.observer.disconnect();
   medinaState.resize&&medinaState.resize.disconnect();
   if(medinaState.timer)clearTimeout(medinaState.timer);
@@ -570,7 +689,7 @@ function renderMedina(focus){
     if(Math.abs(old.page-st.page)===1&&old.carry===st.page){
       // Promote the exact neighbouring DOM node; don't detach/remount the visible page.
       var delta=st.page-old.page;
-      clearBookCurl(old);
+      dismissMedinaLens(old,true);clearBookCurl(old);
       old.track.style.transition='none';
       if(delta===1){old.track.lastElementChild.remove();old.track.prepend(old.panel(st.page+1));}
       else{old.track.firstElementChild.remove();old.track.append(old.panel(st.page-1));}
@@ -640,12 +759,18 @@ function renderMedina(focus){
   document.fonts&&document.fonts.ready.then(fit);
   state.sync();
   state.ready=function(p){var tile=track.querySelector('.qr-medina-panel[data-page="'+p+'"]');return !!tile&&(fixed?!!tile.querySelector('quran-madina-html-line'):tile.dataset.ready==='true');};
+  state.lensAbort=new AbortController();
+  document.addEventListener('pointerdown',function(e){if(state.lens&&e.pointerId!==state.lens.id){dismissMedinaLens(state,true);state.drag=null;}},{capture:true,signal:state.lensAbort.signal});
+  document.addEventListener('selectionchange',function(){if(state.lens&&window.getSelection?.()?.isCollapsed===false)dismissMedinaLens(state,true);},{signal:state.lensAbort.signal});
   stage.addEventListener('pointerdown',function(e){
     if(state.busy||st.sheet||e.button!==0||!e.isPrimary)return;
     state.drag={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),dx:0,active:false};
+    beginMedinaLens(state,e);
   });
   stage.addEventListener('pointermove',function(e){
+    if(state.lens?.active){if(e.pointerId===state.lens.id){if(e.cancelable)e.preventDefault();moveMedinaLens(state,e.clientX,e.clientY);}return;}
     var d=state.drag;if(!d||d.id!==e.pointerId)return;var dx=e.clientX-d.x,dy=e.clientY-d.y;
+    if(state.lens&&Math.hypot(dx,dy)>8)dismissMedinaLens(state,false);
     if(!d.active){
       if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){state.drag=null;return;}
       if(Math.abs(dx)<9||Math.abs(dx)<Math.abs(dy)*1.25)return;
@@ -659,6 +784,7 @@ function renderMedina(focus){
     drawBookCurl(state,d.delta,Math.min(1,travel/stage.clientWidth),d.yRatio);
   });
   function release(e,cancel){
+    if(state.lens?.id===e.pointerId){var wasActive=state.lens.active;dismissMedinaLens(state,wasActive);if(wasActive)return;}
     var d=state.drag;if(!d||d.id!==e.pointerId)return;state.drag=null;if(!d.active)return;state.suppress=performance.now()+350;
     var travel=Math.max(0,d.dx*d.delta),v=travel/Math.max(1,performance.now()-d.t),enough=travel>stage.clientWidth*.22||travel>45&&v>.4;
     if(!cancel&&enough&&st.page+d.delta>=1&&st.page+d.delta<=604)medinaMove(d.delta);
@@ -666,6 +792,11 @@ function renderMedina(focus){
   }
   stage.addEventListener('pointerup',function(e){release(e,false);});
   stage.addEventListener('pointercancel',function(e){release(e,true);});
+  stage.addEventListener('lostpointercapture',function(e){if(state.lens?.id===e.pointerId)release(e,true);});
+  stage.addEventListener('touchmove',function(e){if(state.lens?.active&&e.touches.length===1&&e.cancelable)e.preventDefault();},{passive:false});
+  stage.addEventListener('touchstart',function(e){if(e.touches.length>1&&state.lens){dismissMedinaLens(state,true);state.drag=null;}},{passive:true});
+  stage.addEventListener('scroll',function(){if(state.lens)dismissMedinaLens(state,true);},true);
+  stage.addEventListener('contextmenu',function(e){if(state.lens?.active){if(state.fixed){e.preventDefault();e.stopPropagation();}else dismissMedinaLens(state,true);}},true);
   stage.addEventListener('click',function(e){if(state.busy||performance.now()<state.suppress){e.preventDefault();e.stopPropagation();}},true);
 }
 // Existing three preloaded plates; neighbour moves underneath the currently
@@ -708,7 +839,7 @@ function animateBookCurl(s,delta,goal,duration,callback){
 function medinaMove(delta){
   var s=medinaState;if(!s||s.page!==st.page)return false;
   if(s.busy||s.page+delta<1||s.page+delta>604)return true;
-  s.busy=true;var target=s.page+delta;
+  dismissMedinaLens(s,true);s.busy=true;var target=s.page+delta;
   var revert=function(){if(medinaState!==s)return;animateBookCurl(s,delta,0,180,function(){clearBookCurl(s);s.busy=false;s.carry=null;toast('Страница ещё загружается. Попробуйте снова.');});};
   getReaderPage(target).then(function(model){
     if(medinaState!==s)return;
@@ -776,27 +907,34 @@ function closeSheet(){
   setTimeout(function(){if(!st.sheet)w.hidden=true;},200);
 }
 function findAyah(s,a){return st.data&&st.data.ayahs.filter(function(x){return x.s===s&&x.a===a;})[0];}
+function sheetTranslation(m,ay,ed){return (m.edition||'ru.kuliev')===ed?ay.ru||'':extraText(m,ay,ed);}
 function ayahSheet(s,a){
   if(st.data?.localReadOnly){toast('Без интернета: перевод и действия с аятом недоступны');return;}
   var ay=findAyah(s,a);if(!ay)return;
-  var bm=isBM(s,a);
+  var bm=isBM(s,a),m=st.data,ed=setting('tr','ru.kuliev'),ru=sheetTranslation(m,ay,ed);
   openSheet(
     '<div class="qr-sheet-h"><b>'+esc(surahName(s))+'</b><span>аят '+a+' · стр. '+st.page+'</span></div>'+
     '<div class="qr-sheet-ar" style="font-family:'+fontCss()+'">'+esc((a===1&&s!==1)?stripBismillah(ay.t):ay.t)+'</div>'+
-    '<div class="qr-sheet-ru" id="qrSheetRu">'+(ay.ru?esc(ay.ru):'Загрузка перевода…')+'</div>'+
+    '<div class="qr-sheet-ru" id="qrSheetRu">'+(ru?esc(ru):'Загрузка перевода…')+'</div>'+
     '<div class="qr-sheet-btns">'+
       '<button data-act="play-from" data-s="'+s+'" data-a="'+a+'">'+miniIcon('play')+(rec().full?' Слушать суру с начала':' Слушать отсюда')+'</button>'+
-      '<button data-act="bm" data-s="'+s+'" data-a="'+a+'">'+(bm?'★ Убрать закладку':'☆ Закладка')+'</button>'+
+      (st.context==='group'?'':'<button data-act="bm" data-s="'+s+'" data-a="'+a+'">'+(bm?'★ Убрать закладку':'☆ Закладка')+'</button>')+
       '<button data-act="copy" data-s="'+s+'" data-a="'+a+'">⧉ Копировать</button>'+
       '<button data-act="share" data-s="'+s+'" data-a="'+a+'">⇪ Поделиться</button>'+
     '</div>'
   );
-  if(!ay.ru&&st.data)ensureTranslation(st.data).then(function(){var t=$('qrSheetRu'),y=findAyah(s,a);if(t&&y)t.textContent=y.ru||'Перевод недоступен';}).catch(function(){var t=$('qrSheetRu');if(t)t.textContent='Перевод недоступен без интернета';});
+  if(!ru){
+    var t=$('qrSheetRu');
+    function current(){return st.sheet&&st.data===m&&$('qrSheetRu')===t&&setting('tr','ru.kuliev')===ed;}
+    var ready=!m.hasTr?ensureTranslation(m):extraEdition(m.page,ed).then(function(map){if(!map)throw Error('translation unavailable');m.extras=m.extras||{};m.extras[ed]=map;});
+    ready.then(function(){if(current())t.textContent=sheetTranslation(m,ay,ed)||'Перевод недоступен';}).catch(function(){if(current())t.textContent='Перевод недоступен без интернета';});
+  }
 }
 function ayahText(s,a){
   if(st.data?.localReadOnly)return '';
   var ay=findAyah(s,a);if(!ay)return '';
-  return ((a===1&&s!==1)?stripBismillah(ay.t):ay.t)+' ﴿'+an(a)+'﴾\n'+(ay.ru?ay.ru+'\n':'')+'— '+surahName(s)+', '+s+':'+a;
+  var ru=sheetTranslation(st.data,ay,setting('tr','ru.kuliev'));
+  return ((a===1&&s!==1)?stripBismillah(ay.t):ay.t)+' ﴿'+an(a)+'﴾\n'+(ru?ru+'\n':'')+'— '+surahName(s)+', '+s+':'+a;
 }
 function copyText(t){
   if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t);
@@ -812,6 +950,7 @@ function settingsSheet(){
     '<div class="qr-settings-head"><span></span><b>Настройки чтения</b><button data-act="sheet-close" class="qr-btn ghost">Готово</button></div>'+
     (st.view==='page'&&st.data?.localReadOnly?'<p class="qr-medina-note">Без интернета доступен только оригинальный Мединский мусхаф. Перевод, аудио и отметка прочтения будут доступны после загрузки страницы онлайн.</p><button class="qr-btn ghost" data-act="retry" data-p="'+st.page+'">Обновить онлайн</button>':'')+
     '<h3 class="qr-setting-title">Режим чтения</h3><div class="qr-medina-modes qr-setting-group"><button data-act="mode-medina" class="'+(mode==='medina'?'on':'')+'"><b>Мединский мусхаф</b><small>604 страницы · оригинальные строки</small><span>✓</span></button><button data-act="mode-mushaf" class="'+(mode==='mushaf'?'on':'')+'"><b>Обычный мусхаф</b><small>Гибкий арабский текст</small><span>✓</span></button><button data-act="mode-tr" class="'+(mode==='tr'?'on':'')+'"><b>По аятам</b><small>Арабский текст и перевод</small><span>✓</span></button></div>'+
+    (st.view==='page'?'<div class="qr-set qr-setting-group qr-settings-rows">'+toggleRow('Лупа','medinaLens',true,'set-lens')+'<p class="qr-audio-scope">Удерживайте палец на странице Мединского мусхафа, чтобы увеличить текст.</p></div>':'')+
     '<h3 class="qr-setting-title">Текст</h3><div class="qr-set qr-setting-group"><label>Шрифт</label><div class="qr-chips">'+(mode==='medina'?[{id:'medina',n:'Мединский оригинал'}].concat(FONTS):FONTS).map(function(f){return '<button data-act="set-font" data-id="'+f.id+'" class="'+(fi===f.id?'on':'')+'">'+f.n+'</button>';}).join('')+'</div></div>'+
     '<div class="qr-set qr-setting-group qr-size-group"><label>Арабский текст <span id="qrFsv">'+fs+'</span></label><div class="qr-size-control"><button data-act="size-step" data-d="-2" aria-label="Уменьшить арабский шрифт">A−</button><input type="range" min="20" max="60" value="'+fs+'" data-act="set-size" aria-label="Размер арабского текста"><button data-act="size-step" data-d="2" aria-label="Увеличить арабский шрифт">A+</button></div><label>Перевод <span id="qrRusv">'+setting('rusize',17)+'</span></label><input type="range" min="14" max="26" value="'+setting('rusize',17)+'" data-act="set-rusize" aria-label="Размер перевода"></div>'+
     '<h3 class="qr-setting-title">Перевод</h3><div class="qr-set qr-setting-group qr-settings-rows">'+toggleRow('Показывать перевод','showtr',true,'set-display')+
@@ -967,12 +1106,25 @@ function prefetchClip(){
 // until a reserve is ready. Never play two recitations or switch mid-surah.
 var deckWatch=null,deckAttempt=0;
 var deckResumePending=null, deckResumeLastWrite=0;
-function deckResumeRead(id,s){try{var map=JSON.parse(localStorage.getItem('qr_deck_resume_v1')||'{}'),v=map[id+':'+s];return v&&Number.isFinite(v.elapsed)&&v.elapsed>0&&Number.isFinite(v.duration)&&v.duration>=v.elapsed&&Number.isInteger(v.source)?v:null;}catch(e){return null;}}
+function validDeckResume(key,v){
+  var cut=key.lastIndexOf(':'),id=key.slice(0,cut),s=Number(key.slice(cut+1)),urls=Object.hasOwn(DECK_FULL_SOURCES,id)?DECK_FULL_SOURCES[id]:null;
+  return cut>0&&String(s)===key.slice(cut+1)&&Number.isInteger(s)&&s>=1&&s<=114&&urls&&v&&Number.isFinite(v.elapsed)&&v.elapsed>0&&Number.isFinite(v.duration)&&v.duration>=v.elapsed&&Number.isInteger(v.source)&&v.source>=0&&v.source<urls.length;
+}
+function deckResumeMap(){
+  var raw=qrRecord(lsGet('qr_deck_resume_v1')),map=Object.create(null);
+  Object.keys(raw).forEach(function(k){if(validDeckResume(k,raw[k])){var v=raw[k];map[k]={elapsed:v.elapsed,duration:v.duration,source:v.source,at:Number.isFinite(v.at)?v.at:0};}});
+  return map;
+}
+function deckResumeRead(id,s){var key=id+':'+s,v=qrRecord(lsGet('qr_deck_resume_v1'))[key];return validDeckResume(key,v)?v:null;}
 function deckResumeSave(force,finished){
   if(!P.deck||P.i<0||!P.q[P.i]||!au)return;
-  var key=rec().id+':'+P.q[P.i].s,t=Number(au.currentTime),d=Number(au.duration);
+  // Save the identity of the loaded media, not the next reciter selected in
+  // reader settings. Otherwise a transition writes the old seconds onto a
+  // different recording of the same surah.
+  var key=(P.recordingReciter||rec().id)+':'+P.q[P.i].s,t=Number(au.currentTime),d=Number(au.duration);
   if(!finished&&(au.ended||deckResumePending||!Number.isFinite(t)||!Number.isFinite(d)||d<=0||t<0||t>d||(!force&&Date.now()-deckResumeLastWrite<750)))return;
-  try{var map=JSON.parse(localStorage.getItem('qr_deck_resume_v1')||'{}');if(finished||t===0)delete map[key];else map[key]={elapsed:t,duration:d,source:P.urlIdx,at:Date.now()};var keys=Object.keys(map).sort(function(a,b){return (map[b].at||0)-(map[a].at||0)});keys.slice(120).forEach(function(k){delete map[k]});localStorage.setItem('qr_deck_resume_v1',JSON.stringify(map));deckResumeLastWrite=Date.now();}catch(e){}
+  var map=deckResumeMap();if(finished||t===0)delete map[key];else{var value={elapsed:t,duration:d,source:P.urlIdx,at:Date.now()};if(validDeckResume(key,value))map[key]=value;}
+  var keys=Object.keys(map).sort(function(a,b){return map[b].at-map[a].at;});keys.slice(120).forEach(function(k){delete map[k]});if(lsSet('qr_deck_resume_v1',map))deckResumeLastWrite=Date.now();
 }
 function deckResumeApply(a){var pending=deckResumePending;if(!pending||pending.a!==a||pending.attempt!==deckAttempt||!P.deck||au!==a)return;
   if(!Number.isFinite(a.duration)||a.duration<=0)return;
@@ -1076,7 +1228,7 @@ function playIndex(i,urlIdx,retry,hold,forceDirect,recovered,restore){
   clearDeckWatch();deckAttempt++;clearClipRetry();if(!retry)clipAttempts=0;miniAudioFailed=false;miniAudible=false;P.deckHold=!!(P.deck&&hold);
   if(P.deck&&!hold)window.KunDeckAmbience?.prime();
   var a=ensureAudio(forceDirect);
-  P.i=i;P.urlIdx=urlIdx||0;
+  P.i=i;P.urlIdx=urlIdx||0;P.recordingReciter=P.deck?rec().id:null;
   deckResumePending=P.deck&&restore&&restore.source===P.urlIdx?{a:a,attempt:deckAttempt,elapsed:restore.elapsed}:null;
   a.src=audioUrls(P.q[i])[P.urlIdx];
   if(deckResumePending)deckResumeApply(a);
@@ -1110,7 +1262,7 @@ function nextAyah(manual){
       getPage(np).then(function(m){
         if(epoch!==playEpoch||sleepDue())return;
         P.q=m.ayahs.slice();P.page=np;
-        if(!o){st.page=np;st.data=m;if(P.context!=='juma')saveLast(m);}
+        if(!o){st.page=np;st.data=m;if(P.context!=='juma'&&P.context!=='group')saveLast(m);}
         playIndex(0,0);
         if(np<604)getPage(np+1).catch(function(){});
       }).catch(function(){if(epoch===playEpoch)stopAudio();});
@@ -1119,7 +1271,7 @@ function nextAyah(manual){
 }
 function prevAyah(){if(sleepDue()||P.i<0)return;var a=P.q[P.i];if(P.deck&&a&&a.full){moveDeckSurah(-1,!!(au&&au.paused));return;}if(a&&a.full){startSurah(Math.max(1,a.s-1));return;}if(P.i>0)playIndex(P.i-1,0);else if(P.i===0)playIndex(0,0);}
 function stopAudio(finished){
-  if(finished!==true)deckResumeSave(true);deckResumePending=null;playEpoch++;clearDeckWatch();clearClipRetry();clipAttempts=0;lastPrefetch='';miniAudioFailed=false;miniAudible=false;clearSleep();P.q=[];P.i=-1;P.context='main';P.deck=false;P.deckHold=false;
+  if(finished!==true)deckResumeSave(true);deckResumePending=null;playEpoch++;clearDeckWatch();clearClipRetry();clipAttempts=0;lastPrefetch='';miniAudioFailed=false;miniAudible=false;clearSleep();P.q=[];P.i=-1;P.context='main';P.deck=false;P.deckHold=false;P.recordingReciter=null;
   if(au){au.pause();au.removeAttribute('src');try{au.load();}catch(e){}}
   try{if('mediaSession' in navigator){navigator.mediaSession.metadata=null;navigator.mediaSession.playbackState='none';}}catch(e){}
   markPlaying();renderPlayer();
@@ -1417,15 +1569,18 @@ document.addEventListener('keydown',function(e){
   if(e.key==='Escape'&&(sleepMenuOpen||miniExpanded)){if(sleepMenuOpen){sleepMenuOpen=false;renderMini();}else $('qrMini')?.kunMiniPresent(false);}
 });
 function openFromMini(){
-  if(P.context!=='juma'&&window.kunWalletLegacyMutationAllowed?.()===false&&!window.kunWalletManagedReader?.active()){window.kunWalletManagedNavigation?.entry('reader');return;}
+  if(st.context==='group'&&overlay())return;
+  if(P.context==='group'){if(st.context==='group'&&overlay())return;stopAudio();return;}
+  if(P.context!=='juma'&&window.kunWalletLegacyMutationAllowed?.()===false&&(!window.kunWalletManagedReader?.active()||window.kunWalletManagedReader?.group)){window.kunWalletManagedNavigation?.entry('reader');return;}
   if(P.deck){openDeckPlaybackReader();return;}
   var pg=P.page;st.context=P.context||'main';buildShell();
   go(pg,{keepAudio:true}).then(function(){markPlaying();renderPlayer();});
 }
 window.quranListen=function(page){
-  P.deck=false;st.context='main';P.context='main';
+  if(st.context==='group'&&overlay())return;
+  deckResumeSave(true);deckResumePending=null;P.deck=false;st.context='main';P.context='main';
   var epoch=++playEpoch;
-  var lp=lsGet('qr_last')||{},p=Math.max(1,Math.min(604,(page|0)||lp.p||1));
+  var lp=qrLast()||{},p=Math.max(1,Math.min(604,(page|0)||lp.p||1));
   toast('Загружаю страницу '+p+'…');
   getPage(p).then(function(m){
     if(epoch!==playEpoch||sleepDue())return;
@@ -1465,14 +1620,15 @@ function moveDeckSurah(delta,hold,finished){
   if(!finished&&!au?.ended)deckResumeSave(true);deckResumePending=null;deckResumeLast(rec().id,s);playEpoch++;P.page=SP[s-1]||1;P.q=[{s:s,a:0,n:0,full:true}];playIndex(0,0,false,hold);return true;
 }
 function openDeckPlaybackReader(){
-  if(window.kunWalletLegacyMutationAllowed?.()===false&&!window.kunWalletManagedReader?.active()){window.kunWalletManagedNavigation?.entry('reader');return;}
+  if(window.kunWalletLegacyMutationAllowed?.()===false&&(!window.kunWalletManagedReader?.active()||window.kunWalletManagedReader?.group)){window.kunWalletManagedNavigation?.entry('reader');return;}
+  if(st.context==='group'&&overlay())return;
   var a=P.i>=0&&P.q[P.i];
   if(!a){window.openQuranReader();return;}
   st.context='main';buildShell();
-  var epoch=playEpoch,s=a.s,ay=Math.max(1,a.a||1);
+  var epoch=playEpoch,token=++st.navTok,s=a.s,ay=Math.max(1,a.a||1);
   apiGet('/ayah/'+s+':'+ay).then(function(d){
-    if(overlay()&&epoch===playEpoch)go(d.page||P.page,{keepAudio:true,focus:{s:s,a:ay}}).then(function(){markPlaying();renderPlayer();});
-  }).catch(function(){if(overlay()&&epoch===playEpoch)go(P.page,{keepAudio:true,focus:{s:s,a:ay}}).then(function(){markPlaying();renderPlayer();});});
+    if(qrNavigationCurrent(token)&&epoch===playEpoch)go(d.page||P.page,{keepAudio:true,focus:{s:s,a:ay}}).then(function(){markPlaying();renderPlayer();});
+  }).catch(function(){if(qrNavigationCurrent(token)&&epoch===playEpoch)go(P.page,{keepAudio:true,focus:{s:s,a:ay}}).then(function(){markPlaying();renderPlayer();});});
 }
 window.KunQuranDeckAudio=Object.freeze({
   catalog:function(){return {reciters:RECS.map(function(r){return {id:r.id,name:r.n,clip:!!r.clip,fullSurah:!!DECK_FULL_SOURCES[r.id]};}),surahs:S.map(function(x){return {number:x.n,name:x.r,arabic:x.a,ayahs:x.c};})};},
@@ -1500,16 +1656,19 @@ function markRead(auto,pg){
   if(window.kunWalletLegacyMutationAllowed?.()===false){
     var managedReader=window.kunWalletManagedReader;
     if(auto||!managedReader?.active()||st.view!=='page'||!overlay()||overlay().classList.contains('closing')||!(st.loadedTok===st.navTok)||st.data?.page!==p||pg&&pg!==st.page)return;
-    var input={page:p,model:st.data,context:st.context,auto:false},state=managedReader.readerState(input);
+    if(!!managedReader.group!==(st.context==='group'))return;
+    var input={page:p,model:st.data,context:st.context,group:st.group,auto:false},state=managedReader.readerState(input);
     if(!state.ready||state.done)return;
     Promise.resolve(managedReader.readPage(input)).then(function(ok){if(overlay()&&st.page===p&&managedReader===window.kunWalletManagedReader){toast(ok?'Страница подтверждена сервером':'Не удалось подтвердить · синхронизируйте профиль');renderBottom();}}).catch(function(){if(overlay())renderBottom();});return;
   }
-  var rp=lsGet('qr_readpages')||[];
-  // Личная отметка не заменяет задание, полученное позднее в группе.
-  var group=window.groupKhatmNeedsPage?.(p);
-  if(group)window.groupKhatmOnPage(p).then(function(){if(st.page===p)renderBottom();});
+  if(st.context==='group'||(auto&&P.context==='group')){
+    if(auto||st.view!=='page'||!overlay()||overlay().classList.contains('closing')||st.loadedTok!==st.navTok||st.data?.page!==p||p!==st.page)return;
+    var scope=st.group;if(!window.groupKhatmReaderState?.(p,scope)?.ready)return;
+    Promise.resolve(window.groupKhatmOnPage?.(p,scope)).then(function(){if(st.context==='group'&&st.group===scope&&st.page===p)renderBottom();});return;
+  }
+  var rp=qrPageList('qr_readpages');
   var atKhatm=khatmPage()===p,cool=window.checkKhatmCooldown?.();
-  if(rp.indexOf(p)>=0 && (!atKhatm || cool)){if(!auto&&!group)toast('Эта страница уже отмечена');return;}
+  if(rp.indexOf(p)>=0 && (!atKhatm || cool)){if(!auto)toast('Эта страница уже отмечена');return;}
   if(rp.indexOf(p)<0){rp.push(p);lsSet('qr_readpages',rp);}
   try{
     if(atKhatm&&!cool&&typeof window.advanceKhatmPages==='function'){window.advanceKhatmPages(1);toast('Страница '+p+' прочитана · хатм +1');}
@@ -1531,13 +1690,19 @@ function onClick(e){
     case 'home':showHome();break;
     case 'settings':settingsSheet();break;
     case 'verse-actions':ayahSheet(+d.s,+d.a);break;
-    case 'open-bookmarks':st.tab='bm';showHome();break;
+    case 'open-bookmarks':if(st.context!=='group'){st.tab='bm';showHome();}break;
     case 'tajweed':tajweedSheet();break;
     case 'toggle-tajweed':putSetting('tajweed',!setting('tajweed',true));if(st.data){renderPage(null,true);loadSupplemental(st.data)}tajweedSheet();break;
     case 'set-display':if(['showar','showtr','tajweed','translit','tafsir'].indexOf(d.key)<0)break;if(d.key==='showar'&&setting('showar',true)){putSetting('mode','tr');putSetting('showtr',true)}if(d.key==='showtr'&&setting('showtr',true)&&!setting('showar',true))putSetting('showar',true);putSetting(d.key,!setting(d.key,d.key==='showar'||d.key==='showtr'||d.key==='tajweed'));refreshSettings(true);break;
     case 'set-theme':if(['light','dark'].indexOf(d.id)>=0){putSetting('readerTheme',d.id);refreshSettings(false)}break;
     case 'set-color':if(['auto','emerald','gold','contrast'].indexOf(d.id)>=0){putSetting('readerColor',d.id);refreshSettings(false)}break;
     case 'set-follow':putSetting('follow',!setting('follow',true));refreshSettings(false);break;
+    case 'set-lens':{
+      if(st.view!=='page')break;
+      var enabled=!setting('medinaLens',true);putSetting('medinaLens',enabled);
+      if(!enabled&&medinaState?.lens){dismissMedinaLens(medinaState,true);medinaState.drag=null;}
+      settingsSheet();break;
+    }
     case 'size-step':putSetting('fs',Math.max(20,Math.min(60,+setting('fs',40)+Number(d.d))));refreshSettings(false);break;
     case 'focus-mode':if(st.view==='page'){closeSheet();overlay().classList.remove('qr-focus');}else toast('Сначала откройте страницу');break;
     case 'exit-focus':overlay().classList.remove('qr-focus');break;
@@ -1554,7 +1719,7 @@ function onClick(e){
     case 'next':if(st.sheet)closeSheet();if(st.data?.localReadOnly||setting('mode','medina')==='medina'){if(!medinaMove(1))go(st.page+1);break;}if(st.view==='page'&&st.data&&autoMarkAllowed()&&setting('automark',true))markRead(true);go(st.page+1);break;
     case 'jump':jumpSheet();break;
     case 'jump-go':{var v=parseInt(($('qrJump')||{}).value,10);if(v>=1&&v<=604){closeSheet();go(v);}else toast('Введите номер от 1 до 604');break;}
-    case 'goto-khatm':go(khatmPage());break;
+    case 'goto-khatm':if(st.context==='main')go(khatmPage());break;
     case 'retry':go(+d.p);break;
     case 'read':if(st.data&&st.data.page===st.page&&!body().querySelector('.qr-loading,.qr-error'))markRead();break;
     case 'mode-medina':case 'mode-mushaf':case 'mode-tr':{
@@ -1579,12 +1744,12 @@ function onClick(e){
     case 'pl-sleep':setSleep(Number(d.minutes));closeSheet();break;
     case 'pl-stop':stopAudio();break;
     case 'pl-speed':{var sp=setting('sp',1),sq=[1,1.25,1.5,0.85],ni=(sq.indexOf(sp)+1)%sq.length;putSetting('sp',sq[ni]);if(au)au.playbackRate=sq[ni];renderPlayer();break;}
-    case 'bm':{if(st.data?.localReadOnly)break;var on=toggleBM(+d.s,+d.a,st.page);closeSheet();toast(on?'Закладка добавлена':'Закладка удалена');if(st.data)renderPage();break;}
+    case 'bm':{if(st.context==='group'||st.data?.localReadOnly)break;var on=toggleBM(+d.s,+d.a,st.page);closeSheet();toast(on?'Закладка добавлена':'Закладка удалена');if(st.data)renderPage();break;}
     case 'copy':if(st.data?.localReadOnly)break;copyText(ayahText(+d.s,+d.a)).then(function(){closeSheet();toast('Скопировано');}).catch(function(){toast('Не удалось скопировать');});break;
     case 'share':{if(st.data?.localReadOnly)break;var tx=ayahText(+d.s,+d.a);if(navigator.share){navigator.share({text:tx}).catch(function(){});}else copyText(tx).then(function(){toast('Скопировано');}).catch(function(){});break;}
     case 'set-font':if(FONTS.some(function(f){return f.id===d.id;})||d.id==='medina'&&setting('mode','medina')==='medina'){putSetting(setting('mode','medina')==='medina'?'medinaFont':'fi',d.id);refreshSettings(false);}break;
     case 'set-auto':putSetting('auto',!setting('auto',true));settingsSheet();break;
-    case 'clear-cache':{(lsGet('qr_pidx')||[]).forEach(function(p){try{localStorage.removeItem('qrp_'+p);}catch(x){}});lsSet('qr_pidx',[]);mem={};extraMem={};toast('Сохранённые страницы удалены');break;}
+    case 'clear-cache':{qrPageList('qr_pidx').forEach(function(p){try{localStorage.removeItem('qrp_'+p);}catch(x){}});lsSet('qr_pidx',[]);mem={};extraMem={};toast('Сохранённые страницы удалены');break;}
   }
 }
 function onInput(e){
@@ -1609,22 +1774,27 @@ function onChange(e){
     settingsSheet();
   }
 }
+function qrNavigationCurrent(token){var o=overlay();return token===st.navTok&&o&&!o.classList.contains('closing');}
 function openSurah(n){
+  if(!qrSurahAyah(n,1))return;
+  var token=++st.navTok;
   st.view='page';renderTop();renderBottom();showLoading();
-  resolveSurahPage(n).then(function(p){go(p,{focus:{s:n,a:1}});});
+  resolveSurahPage(n).then(function(p){if(qrNavigationCurrent(token))go(p,{focus:{s:n,a:1}});});
 }
 function gotoAyah(s,a,p){
-  if(p){go(p,{focus:{s:s,a:a}});return;}
+  if(!qrSurahAyah(s,a))return;
+  if(qrPageNumber(p)){go(p,{focus:{s:s,a:a}});return;}
+  var token=++st.navTok;
   st.view='page';renderTop();renderBottom();showLoading();
-  apiGet('/ayah/'+s+':'+a).then(function(d){go(d.page,{focus:{s:s,a:a}});}).catch(function(){go(SP[s-1]||1,{focus:{s:s,a:a}});});
+  apiGet('/ayah/'+s+':'+a).then(function(d){if(!qrPageNumber(d?.page))throw Error('invalid Quran page');if(qrNavigationCurrent(token))go(d.page,{focus:{s:s,a:a}});}).catch(function(){if(qrNavigationCurrent(token))go(SP[s-1]||1,{focus:{s:s,a:a}});});
 }
 
 // ---------- публичный вход ----------
-window.openFridayQuran=function(){stopAudio();st.context='juma';st.jumaPages=[];buildShell();renderMini();openSurah(18);};
+window.openFridayQuran=function(){if(st.context==='group')window.returnToGroupKhatm?.();st.group=null;stopAudio();st.context='juma';st.jumaPages=[];buildShell();renderMini();openSurah(18);};
 window.openQuranReader=function(arg){
-  if(window.kunWalletLegacyMutationAllowed?.()===false&&!window.kunWalletManagedReader?.active()){window.kunWalletManagedNavigation?.entry('reader');return;}
-  st.context='main';
-  if(P.context==='juma'&&P.i>=0)stopAudio();
+  if(window.kunWalletLegacyMutationAllowed?.()===false&&(!window.kunWalletManagedReader?.active()||window.kunWalletManagedReader?.group)){window.kunWalletManagedNavigation?.entry('reader');return;}
+  if(st.context==='group')window.returnToGroupKhatm?.();st.group=null;st.context='main';
+  if((P.context==='juma'||P.context==='group')&&P.i>=0)stopAudio();
   if(arg===undefined&&P.deck&&P.i>=0){openDeckPlaybackReader();return;}
   buildShell();
   renderMini();
@@ -1632,6 +1802,12 @@ window.openQuranReader=function(arg){
   if(typeof arg==='number'&&arg>=1&&arg<=114){openSurah(arg);return;}
   showHome();
 };
-window.openQuranPage=function(p){if(window.kunWalletLegacyMutationAllowed?.()===false&&!window.kunWalletManagedReader?.active()){window.kunWalletManagedNavigation?.entry('reader');return;}st.context='main';if(P.context==='juma'&&P.i>=0)stopAudio();buildShell();go(+p||1);};
+window.openQuranPage=function(p){if(window.kunWalletLegacyMutationAllowed?.()===false&&(!window.kunWalletManagedReader?.active()||window.kunWalletManagedReader?.group)){window.kunWalletManagedNavigation?.entry('reader');return;}if(st.context==='group')window.returnToGroupKhatm?.();st.group=null;st.context='main';if((P.context==='juma'||P.context==='group')&&P.i>=0)stopAudio();buildShell();go(+p||1);};
+window.openGroupQuranPage=function(p,scope){
+  if(!qrPageNumber(p)||!scope||typeof scope.uid!=='string')return false;
+  if(window.kunWalletLegacyMutationAllowed?.()===false){if(!window.kunWalletManagedReader?.active()||!window.kunWalletManagedReader.group)return false;}
+  else if(!window.groupKhatmReaderState?.(p,scope)?.ready)return false;
+  stopAudio();st.context='group';st.group=scope;buildShell();go(p);return true;
+};
 console.log('📖 Коран v4 (страницы мусхафа, перевод, аудио)');
 })();

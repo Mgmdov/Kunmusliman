@@ -1,0 +1,11 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const src=fs.readFileSync('js/modules/v47-features.js','utf8'),code=src.slice(src.indexOf("  var N_KEY = 'kun_notif_v1';"),src.indexOf('  function init()'));
+const now=Date.parse('2026-12-30T06:00:00+03:00');
+function fixture({permission,hidden=false,on=false,lead=0}={}){const data=new Map([['kun_notif_v1',{on,lead}]]),messages=[],nodes={},clock={now};function $(id){return nodes[id]||=( {id,value:String(lead),checked:on,disabled:false,textContent:'',handlers:{},addEventListener(n,f){this.handlers[n]=f}} );}
+const window={kunNotify:m=>messages.push(m)};if(permission)window.Notification={permission,requestPermission:()=>Promise.resolve(permission)};
+const ctx=vm.createContext({window,Notification:window.Notification,document:{hidden},navigator:{},Date:class extends Date{static now(){return clock.now}},prayerEvents:()=>[{key:'Fajr',name:'Фаджр',at:now+lead*60000}],lsGet:(k,v)=>data.get(k)||v,lsSet:(k,v)=>data.set(k,v),sheet:()=>({}),$});
+vm.runInContext(code,ctx);return {ctx,window,nodes,$,data,messages,clock};}
+test('foreground control remains usable without the browser Notification API',()=>{const f=fixture();f.window.openNotifSettings();a.equal(f.$('nOn').disabled,false);f.$('nOn').checked=true;f.$('nOn').handlers.change.call(f.$('nOn'));a.equal(f.data.get('kun_notif_v1').on,true);a.match(f.$('nStat').textContent,/Включено/);});
+test('foreground reminder works when system permission denied and is delivered once',()=>{const f=fixture({permission:'denied',on:true,lead:5});f.ctx.tick();f.ctx.tick();a.equal(f.messages.length,1);a.match(f.messages[0],/Фаджр.*5 мин/);});
+test('hidden page does not consume reminder; opening during the event window delivers once',()=>{const f=fixture({hidden:true,on:true});f.ctx.tick();a.equal(f.messages.length,0);a.equal(f.data.has('kun_notif_fired'),false);f.ctx.document.hidden=false;f.ctx.tick();a.equal(f.messages.length,1);});
+test('off remains off; existing background delivery guard suppresses duplicate notifications',()=>{const f=fixture();f.ctx.tick();a.equal(f.messages.length,0);f.data.set('kun_notif_v1',{on:true,lead:0});f.window.kunPrayerPush={enabled:()=>true};f.ctx.tick();a.equal(f.messages.length,0);});

@@ -11,15 +11,22 @@ function collectionOwnedCardIds() {
     ].filter(id => typeof id === 'string' && id.length > 0));
 }
 
+// Managed progress is display-only, from the latest validated server snapshot.
+// Legacy achievement award conditions remain personal and are never changed here.
+function displayedKhatmAchievementCount(){
+    const combined=window.kunWalletLegacyMutationAllowed?.()===false?window.KunWalletBrowser?.khatmAchievementProgress?.(userData):null;
+    return Number.isSafeInteger(combined)&&combined>=0?combined:(userData.khatm?.completedKhatms||0);
+}
+
 // ========== БАЗОВЫЕ ДОСТИЖЕНИЯ (ВСЕ ТВОИ + НОВЫЕ) ==========
 let BASE_ACHIEVEMENTS = [
     // ===== ТВОИ СУЩЕСТВУЮЩИЕ =====
     { id: 'firstPage', category: 'khatm', title: '📖 Первая страница', desc: 'Прочитать 1 страницу', icon: '📖', xp: 50, check: () => (userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0) >= 1, current: () => Math.min(userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0, 1), target: 1 },
     { id: 'juz1', category: 'khatm', title: '📚 Первый джуз', desc: 'Прочитать 20 страниц', icon: '📚', xp: 100, check: () => (userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0) >= 20, current: () => Math.min(userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0, 20), target: 20 },
     { id: 'halfQuran', category: 'khatm', title: '🌓 Половина Корана', desc: 'Прочитать 302 страницы', icon: '🌓', xp: 300, check: () => (userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0) >= 302, current: () => Math.min(userData.khatm?.totalPagesRead || userData.khatm?.readPages || 0, 302), target: 302 },
-    { id: 'khatm1', category: 'khatm', title: '🕋 Первый Хатм', desc: 'Завершить Коран 1 раз', icon: '🕋', xp: 500, check: () => (userData.khatm?.completedKhatms || 0) >= 1, current: () => Math.min(userData.khatm?.completedKhatms || 0, 1), target: 1 },
-    { id: 'khatm5', category: 'khatm', title: '📖 5 Хатмов', desc: 'Завершить 5 раз', icon: '📖', xp: 1000, check: () => (userData.khatm?.completedKhatms || 0) >= 5, current: () => Math.min(userData.khatm?.completedKhatms || 0, 5), target: 5 },
-    { id: 'khatm10', category: 'khatm', title: '🌟 10 Хатмов', desc: 'Завершить 10 раз', icon: '🌟', xp: 2000, check: () => (userData.khatm?.completedKhatms || 0) >= 10, current: () => Math.min(userData.khatm?.completedKhatms || 0, 10), target: 10 },
+    { id: 'khatm1', category: 'khatm', title: '🕋 Первый Хатм', desc: 'Завершить Коран 1 раз', icon: '🕋', xp: 500, check: () => (userData.khatm?.completedKhatms || 0) >= 1, current: () => Math.min(displayedKhatmAchievementCount(), 1), target: 1 },
+    { id: 'khatm5', category: 'khatm', title: '📖 5 Хатмов', desc: 'Завершить 5 раз', icon: '📖', xp: 1000, check: () => (userData.khatm?.completedKhatms || 0) >= 5, current: () => Math.min(displayedKhatmAchievementCount(), 5), target: 5 },
+    { id: 'khatm10', category: 'khatm', title: '🌟 10 Хатмов', desc: 'Завершить 10 раз', icon: '🌟', xp: 2000, check: () => (userData.khatm?.completedKhatms || 0) >= 10, current: () => Math.min(displayedKhatmAchievementCount(), 10), target: 10 },
     { id: 'zikr100', category: 'zikr', title: '📿 100 зикров', desc: 'Совершить 100 зикров', icon: '📿', xp: 50, check: () => (userData.totalZikrOverall || 0) >= 100, current: () => Math.min(userData.totalZikrOverall || 0, 100), target: 100 },
     { id: 'zikr1000', category: 'zikr', title: '🌟 1 000 зикров', desc: 'Совершить 1 000 зикров', icon: '🌟', xp: 150, check: () => (userData.totalZikrOverall || 0) >= 1000, current: () => Math.min(userData.totalZikrOverall || 0, 1000), target: 1000 },
     { id: 'zikr10000', category: 'zikr', title: '⚡ 10 000 зикров', desc: 'Совершить 10 000 зикров', icon: '⚡', xp: 500, check: () => (userData.totalZikrOverall || 0) >= 10000, current: () => Math.min(userData.totalZikrOverall || 0, 10000), target: 10000 },
@@ -46,9 +53,9 @@ let BASE_ACHIEVEMENTS = [
     { id: 'salawat10000', category: 'salawat', title: '🌹🌹 10 000 салаватов', desc: 'Прочитать 10 000 салаватов', icon: '🌹🌹', xp: 1000, check: () => (userData.totalSalawat || 0) >= 10000, current: () => Math.min(userData.totalSalawat || 0, 10000), target: 10000 },
     { id: 'salawat50000', category: 'salawat', title: '🌹🌹🌹 50 000 салаватов', desc: 'Прочитать 50 000 салаватов', icon: '🌹🌹🌹', xp: 2500, check: () => (userData.totalSalawat || 0) >= 50000, current: () => Math.min(userData.totalSalawat || 0, 50000), target: 50000 },
     { id: 'salawat100000', category: 'salawat', title: '🏆 100 000 салаватов', desc: 'Прочитать 100 000 салаватов', icon: '🏆', xp: 5000, check: () => (userData.totalSalawat || 0) >= 100000, current: () => Math.min(userData.totalSalawat || 0, 100000), target: 100000 },
-    { id: 'khatm20', category: 'khatm', title: '📖📖 20 Хатмов', desc: 'Завершить 20 раз', icon: '📖📖', xp: 3000, check: () => (userData.khatm?.completedKhatms || 0) >= 20, current: () => Math.min(userData.khatm?.completedKhatms || 0, 20), target: 20 },
-    { id: 'khatm50', category: 'khatm', title: '👑 50 Хатмов', desc: 'Завершить 50 раз', icon: '👑', xp: 5000, check: () => (userData.khatm?.completedKhatms || 0) >= 50, current: () => Math.min(userData.khatm?.completedKhatms || 0, 50), target: 50 },
-    { id: 'khatm100', category: 'khatm', title: '🏆 100 Хатмов', desc: 'Завершить 100 раз', icon: '🏆', xp: 10000, check: () => (userData.khatm?.completedKhatms || 0) >= 100, current: () => Math.min(userData.khatm?.completedKhatms || 0, 100), target: 100 },
+    { id: 'khatm20', category: 'khatm', title: '📖📖 20 Хатмов', desc: 'Завершить 20 раз', icon: '📖📖', xp: 3000, check: () => (userData.khatm?.completedKhatms || 0) >= 20, current: () => Math.min(displayedKhatmAchievementCount(), 20), target: 20 },
+    { id: 'khatm50', category: 'khatm', title: '👑 50 Хатмов', desc: 'Завершить 50 раз', icon: '👑', xp: 5000, check: () => (userData.khatm?.completedKhatms || 0) >= 50, current: () => Math.min(displayedKhatmAchievementCount(), 50), target: 50 },
+    { id: 'khatm100', category: 'khatm', title: '🏆 100 Хатмов', desc: 'Завершить 100 раз', icon: '🏆', xp: 10000, check: () => (userData.khatm?.completedKhatms || 0) >= 100, current: () => Math.min(displayedKhatmAchievementCount(), 100), target: 100 },
     { id: 'stars1000', category: 'stars', title: '⭐ 1000 звёзд', desc: 'Накопить 1000 звёзд', icon: '⭐', xp: 3000, check: () => (userData.stars?.totalStars || 0) >= 1000, current: () => Math.min(userData.stars?.totalStars || 0, 1000), target: 1000 },
     { id: 'stars2500', category: 'stars', title: '💫 2500 звёзд', desc: 'Накопить 2500 звёзд', icon: '💫', xp: 5000, check: () => (userData.stars?.totalStars || 0) >= 2500, current: () => Math.min(userData.stars?.totalStars || 0, 2500), target: 2500 },
     { id: 'stars5000', category: 'stars', title: '👑 5000 звёзд', desc: 'Накопить 5000 звёзд', icon: '👑', xp: 10000, check: () => (userData.stars?.totalStars || 0) >= 5000, current: () => Math.min(userData.stars?.totalStars || 0, 5000), target: 5000 },

@@ -11,7 +11,9 @@ const PAID=make([10,25,50,0,25,0,100,0],[15,14,27,5,14,5,12,8],'paid');
 window.FATH_WHEEL_FREE_PRIZES=FREE;window.FATH_WHEEL_PAID_PRIZES=PAID;
 window.FATH_WHEEL_PRIZES=PAID; // compatibility only: all production calls pass explicit mode
 window.FATH_WHEEL_COST=40;window.FATH_PAID_PER_DAY=3;window.FATH_FREE_STARS_PER_DAY=5;
-const day=(ts)=>window.kunLocalDay?window.kunLocalDay(ts):new Date(ts===undefined?Date.now():ts).toDateString();
+const day=(ts)=>{if(window.kunLocalDay)return window.kunLocalDay(ts);const d=new Date(ts===undefined?Date.now():ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const isDay=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d);
+const rolledBack=s=>isDay(s?.day)&&day()<s.day;
 window.fathOwner=function(){
  if(window.kunWalletLegacyMutationAllowed?.()===false)return window.kunWalletManagedEconomy?.owner()||null;
  const u=window._currentUser;
@@ -43,9 +45,12 @@ window.fathState=function(){
   if(migrated){window.saveData?.();erase('fath_bonus_spins');}
  }
  const s=u.fathWheel;
- if(s.day!==day()){s.day=day();s.freeUsed=false;s.paid=0;s.freeStars=0;}
+ // Retain the newest recorded local day through rollback. On a real timezone
+ // change this conservatively delays new spins until that date is reached.
+ if(s.day!==day()&&!rolledBack(s)){s.day=day();s.freeUsed=false;s.paid=0;s.freeStars=0;}
  s.claims ||= {};return s;
 };
+window.fathClockBlocked=()=>window.kunWalletLegacyMutationAllowed?.()!==false&&rolledBack(window.fathState());
 window.fathFreeStarsRemaining=function(){const s=window.fathState();return s?Math.max(0,window.FATH_FREE_STARS_PER_DAY-(Number(s.freeStars)||0)):0;};
 window.fathPrizes=function(mode){
  if(mode==='paid'||mode==='poor'||mode==='limit')return PAID;
@@ -71,7 +76,7 @@ window.fathMarkPaid=()=>{const s=window.fathState();if(!s||s.paid>=window.FATH_P
 window.fathPrepareSpin=function(mode){
  if(window.kunWalletLegacyMutationAllowed?.()===false)return null;
  const s=window.fathState(),u=window.userData;
- if(!s||s.pending||!['free','bonus','paid'].includes(mode))return null;
+ if(!s||rolledBack(s)||s.pending||!['free','bonus','paid'].includes(mode))return null;
  const balance=Number(u.stars?.totalStars)||0;
  if(mode==='free'&&!window.canSpinFathFree()||mode==='bonus'&&(window.canSpinFathFree()||window.fathBonusSpins()<1)||
     mode==='paid'&&(window.canSpinFathFree()||window.fathBonusSpins()>0||s.paid>=window.FATH_PAID_PER_DAY||balance<window.FATH_WHEEL_COST))return null;

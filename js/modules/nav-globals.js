@@ -134,7 +134,7 @@ async function syncAllDataFromGitHub() {
         });
         
         // СОХРАНЯЕМ карточки в localStorage
-        localStorage.setItem('all_collection_cards', JSON.stringify(ALL_COLLECTION_CARDS));
+        try { localStorage.setItem('all_collection_cards', JSON.stringify(ALL_COLLECTION_CARDS)); } catch (e) { console.warn('Каталог карточек доступен без локального кэша:', e?.name); }
         console.log('🎴 Карточки сохранены, всего:', ALL_COLLECTION_CARDS.length);
     }
     

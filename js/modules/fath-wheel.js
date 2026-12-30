@@ -64,6 +64,7 @@ window.fathBack=function(){
 function fathMode() {
   const stars = parseInt(((window.userData && window.userData.stars) || {}).totalStars || 0);
   if (!window.fathState()) return {mode:'loading',stars};
+  if (window.fathClockBlocked?.()) return {mode:'clock',stars};
   if (window.canSpinFathFree()) return { mode: 'free', stars };
   if (window.fathBonusSpins() > 0) return { mode: 'bonus', stars };
   if (window.fathPaidToday() >= window.FATH_PAID_PER_DAY) return { mode: 'limit', stars };
@@ -81,6 +82,7 @@ function refreshFathUI() {
   let hint = '';
   const bonus = window.fathBonusSpins();
   if (m.mode === 'loading') {hint='Профиль загружается';btn='<button class="fath-btn-disabled" disabled>Подождите</button>'; }
+  else if (m.mode === 'clock') { hint='Дата устройства раньше последнего учтённого дня. Проверьте часы.'; btn='<button class="fath-btn-disabled" disabled>Проверьте дату</button>'; }
   else if (m.mode === 'free') { hint = 'Бесплатная попытка сегодня'; btn = '<button class="fath-btn-primary" id="fathSpinBtn" onclick="spinFathWheel()">Крутить · бесплатно</button>'; }
   else if (m.mode === 'bonus') { hint = 'Бонусных попыток: ' + bonus; btn = '<button class="fath-btn-primary" id="fathSpinBtn" onclick="spinFathWheel()">Крутить · бонусный</button>'; }
   else if (m.mode === 'paid') { hint = 'Платных попыток сегодня: ' + window.fathPaidToday() + ' / ' + window.FATH_PAID_PER_DAY; btn = `<button class="fath-btn-primary" id="fathSpinBtn" onclick="spinFathWheel()">Крутить · ${window.FATH_WHEEL_COST} ★</button>`; }

@@ -1,4 +1,14 @@
 // ========== КАЛЕНДАРЬ ПОСТА С МЕТКАМИ ==========
+// Calendar dates are civil dates, not instants parsed as UTC.
+window.kunFastingDate = function(key) {
+  if(typeof key!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(key))return null;
+  var [year,month,day]=key.split('-').map(Number);
+  var d=new Date(year,month-1,day,12);
+  return d.getFullYear()===year&&d.getMonth()===month-1&&d.getDate()===day?d:null;
+};
+window.kunFastingIsWhiteDay = function(d) {
+  try { return [13,14,15].includes(window.kunHijriDate?.(d)?.d); } catch(e) { return false; }
+};
 
 window.openFastingCalendar = function() {
   var existing = document.getElementById('fastingCalendarOverlay');
@@ -7,6 +17,7 @@ window.openFastingCalendar = function() {
   var now = new Date();
   var currentMonth = now.getMonth();
   var currentYear = now.getFullYear();
+  window._fastingCalYear=currentYear; window._fastingCalMonth=currentMonth;
 
   var overlay = document.createElement('div');
   overlay.id = 'fastingCalendarOverlay';
@@ -91,14 +102,14 @@ function renderFastingCalendar(year, month) {
     var isPast = dateStr < today;
     var dayOfWeek = new Date(year, month, d).getDay();
     var isMonThu = (dayOfWeek === 1 || dayOfWeek === 4);
-    var isWhiteDay = (d === 13 || d === 14 || d === 15);
+    var isWhiteDay = window.kunFastingIsWhiteDay(new Date(year,month,d,12));
 
     var bgColor = isFasted ? '#34C759' : isToday ? '#007AFF' : 'rgba(0,0,0,0.03)';
     var textColor = isFasted || isToday ? '#fff' : isPast ? '#aaa' : 'inherit';
     var border = isToday && !isFasted ? '2px solid #007AFF' : isFasted ? '2px solid #2DA44E' : '2px solid transparent';
     var dotHtml = '';
     if (isMonThu && !isFasted) dotHtml = '<div style="width:4px;height:4px;border-radius:50%;background:#FF9500;margin:1px auto 0;"></div>';
-    if (isWhiteDay && !isFasted) dotHtml = '<div style="width:4px;height:4px;border-radius:50%;background:#007AFF;margin:1px auto 0;"></div>';
+    if (isWhiteDay && !isFasted) dotHtml += '<div style="width:4px;height:4px;border-radius:50%;background:#007AFF;margin:1px auto 0;"></div>';
 
     html += '<div onclick="toggleFastingDay(\'' + dateStr + '\')" style="text-align:center;padding:8px 0;border-radius:10px;background:' + bgColor + ';color:' + textColor + ';border:' + border + ';cursor:pointer;font-size:14px;font-weight:500;min-height:38px;">';
     html += d;
@@ -113,13 +124,15 @@ function renderFastingCalendar(year, month) {
   html += '<div style="display:flex;gap:16px;justify-content:center;margin-top:16px;flex-wrap:wrap;">';
   html += '<div style="display:flex;align-items:center;gap:4px;font-size:11px;color:#8E8E93;"><div style="width:10px;height:10px;border-radius:50%;background:#34C759;"></div> Постился</div>';
   html += '<div style="display:flex;align-items:center;gap:4px;font-size:11px;color:#8E8E93;"><div style="width:10px;height:10px;border-radius:50%;background:#FF9500;"></div> Пн/Чт (сунна)</div>';
-  html += '<div style="display:flex;align-items:center;gap:4px;font-size:11px;color:#8E8E93;"><div style="width:10px;height:10px;border-radius:50%;background:#007AFF;"></div> Белые дни (13-15)</div>';
+  html += '<div style="display:flex;align-items:center;gap:4px;font-size:11px;color:#8E8E93;"><div style="width:10px;height:10px;border-radius:50%;background:#007AFF;"></div> Белые дни (13–15 по хиджре)</div>';
   html += '</div>';
 
+  html += '<p style="font-size:11px;color:#8E8E93;text-align:center;">Даты по хиджре расчётные; сверяйте с местным исламским календарём.</p>';
   return html;
 }
 
 window.toggleFastingDay = function(dateStr) {
+  if(!window.kunFastingDate(dateStr))return;
   if(window.kunWalletLegacyMutationAllowed?.()===false){const m=window.kunWalletManagedPractice;if(!m?.ready()||dateStr!==m.day())return;const marked=!window.userData?.fasting?.days?.some(d=>d.date===dateStr);return m.fasting('sunnah',dateStr,{marked}).then(r=>{if(r&&m.active()){const e=document.getElementById('fastingCalendarContent');if(e)e.innerHTML=renderFastingCalendar(window._fastingCalYear,window._fastingCalMonth);window.updateFastingUI?.();}});}
   if (!window.userData) return;
   var _t = window.kunLocalDay ? window.kunLocalDay() : new Date().toISOString().slice(0,10);
@@ -140,7 +153,8 @@ window.toggleFastingDay = function(dateStr) {
 
   // Перерендер
   var parts = dateStr.split('-');
-  document.getElementById('fastingCalendarContent').innerHTML = renderFastingCalendar(parseInt(parts[0]), parseInt(parts[1]) - 1);
+  var content=document.getElementById('fastingCalendarContent'); if(content)content.innerHTML = renderFastingCalendar(parseInt(parts[0]), parseInt(parts[1]) - 1);
+  window.updateFastingUI?.();
 };
 
 // Добавляем кнопку календаря в модуль поста

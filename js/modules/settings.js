@@ -400,7 +400,7 @@ document.getElementById('fixAllImagesBtn')?.addEventListener('click', async () =
         });
         
         // СОХРАНЯЕМ карточки в localStorage
-        localStorage.setItem('all_collection_cards', JSON.stringify(ALL_COLLECTION_CARDS));
+        try { localStorage.setItem('all_collection_cards', JSON.stringify(ALL_COLLECTION_CARDS)); } catch (e) { console.warn('Каталог карточек доступен без локального кэша:', e?.name); }
         saveUserData();
         if (typeof renderCollection === 'function') renderCollection();
         updateCollectionBadge();

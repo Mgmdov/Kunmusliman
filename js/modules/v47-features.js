@@ -17,16 +17,22 @@
 
   /* ================= Виджеты ================= */
   var W_KEY = 'kun_widgets_v1', H_KEY = 'kun_home_hide_v1';
-  function hcfg() { return Object.assign({ all: false, prayer: false, day: false, xp: false, next: false, coll: false }, lsGet(H_KEY, {})); }
+  function hcfg() { var raw=lsGet(H_KEY, {}); var h=Object.assign({ all:false, prayer:false,day:true,xp:true,next:false,coll:true },raw); if(raw.optInV!==1){h.day=true;h.xp=true;h.coll=true;} return h; }
   /* v60: «Следующий намаз» и «Моя коллекция» скрываются по отдельности. Переносим старые настройки (общий v47 и переключатели wNext/wColl). */
   function migrateWidgetHide() {
-    var raw = lsGet(H_KEY, {}); if (raw.mig === 2) return;
-    var w = lsGet(W_KEY, {});
-    if (raw.v47) { raw.next = true; raw.coll = true; }
-    if (w.next === false) raw.next = true;
-    if (w.coll === false) raw.coll = true;
-    delete raw.v47; raw.mig = 2; lsSet(H_KEY, raw);
-    if (w.next === false || w.coll === false) lsSet(W_KEY, Object.assign(w, { next: true, coll: true }));
+    var raw = lsGet(H_KEY, {});
+    if (raw.mig !== 2) {
+      var w = lsGet(W_KEY, {});
+      if (raw.v47) { raw.next = true; raw.coll = true; }
+      if (w.next === false) raw.next = true;
+      if (w.coll === false) raw.coll = true;
+      delete raw.v47; raw.mig = 2;
+      if (w.next === false || w.coll === false) lsSet(W_KEY, Object.assign(w, { next: true, coll: true }));
+    }
+    // One-time upgrade: opt in again to these three widgets, even if an old build
+    // stored the formerly automatic visible defaults. Never clear card selection.
+    if (raw.optInV !== 1) { raw.day=true;raw.xp=true;raw.coll=true;raw.optInV=1; }
+    lsSet(H_KEY, raw);
   }
   function applyHide() {
     var h = hcfg(), b = document.body; if (!b) return;
@@ -104,7 +110,7 @@
     var old = $(id); if (old) old.remove();
     var el = document.createElement('section');
     el.id = id; el.className = 'premium-tools-overlay v47-sheet-wrap'; el.setAttribute('role', 'dialog');
-    el.innerHTML = '<div class="premium-tools-sheet v47-sheet"><header><button type="button" class="premium-tools-back" data-close>‹ Назад</button><h2>' + esc(title) + '</h2><span></span></header>' + body + '</div>';
+    el.innerHTML = '<div class="premium-tools-sheet v47-sheet"><header><button type="button" class="premium-tools-back" aria-label="Назад" data-close><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6 8 12l6 6"/></svg></button><h2>' + esc(title) + '</h2><span></span></header>' + body + '</div>';
     el.addEventListener('click', function (e) { if (e.target === el || e.target.closest('[data-close]')) el.remove(); });
     document.body.appendChild(el); return el;
   }
@@ -115,14 +121,14 @@
       '<h3 class="v47-h">Виджеты на главном экране</h3><div class="v47-group">' +
       '<label class="v47-row"><span>Скрыть дополнительные виджеты<small>Следующий намаз остаётся сверху</small></span><input type="checkbox" id="hAll" ' + (hcfg().all ? 'checked' : '') + '></label>' +
       '<label class="v47-row"><span>Скрыть расписание намазов<small>Следующий намаз остаётся сверху</small></span><input type="checkbox" id="hPrayer" ' + (hcfg().prayer ? 'checked' : '') + '></label>' +
-      '<label class="v47-row"><span>Скрыть «Мой день»</span><input type="checkbox" id="hDay" ' + (hcfg().day ? 'checked' : '') + '></label>' +
-      '<label class="v47-row"><span>Скрыть уровень и опыт</span><input type="checkbox" id="hXp" ' + (hcfg().xp ? 'checked' : '') + '></label>' +
+      '<label class="v47-row"><span>Показывать «Мой день»</span><input type="checkbox" id="hDay" ' + (!hcfg().day ? 'checked' : '') + '></label>' +
+      '<label class="v47-row"><span>Показывать уровень и опыт</span><input type="checkbox" id="hXp" ' + (!hcfg().xp ? 'checked' : '') + '></label>' +
       '<label class="v47-row"><span>Скрыть обратный отсчёт<small>Название и время следующего намаза остаются сверху</small></span><input type="checkbox" id="hNext" ' + (hcfg().next ? 'checked' : '') + '></label>' +
-      '<label class="v47-row"><span>Скрыть «Мою коллекцию»<small>Виджет с тремя карточками</small></span><input type="checkbox" id="hColl" ' + (hcfg().coll ? 'checked' : '') + '></label>' +
-      '<button type="button" class="v47-btn" onclick="openCardWidgetPicker()">Выбрать 3 карточки для виджета</button></div>');
+      '<label class="v47-row"><span>Показывать «Мою коллекцию»<small>Виджет с тремя карточками</small></span><input type="checkbox" id="hColl" ' + (!hcfg().coll ? 'checked' : '') + '></label>' +
+      '</div>');
         $('kunLiquidGlassToggle').addEventListener('change',function(e){window.kunSetLiquidGlass?.(e.target.checked);});
         $('kunHaptics98Toggle').addEventListener('change',function(e){window.kunSetHaptics98?.(e.target.checked);});
-        var hu = function () { lsSet(H_KEY, Object.assign(lsGet(H_KEY, {}), { all: $('hAll').checked, prayer: $('hPrayer').checked, day: $('hDay').checked, xp: $('hXp').checked, next: $('hNext').checked, coll: $('hColl').checked })); applyHide(); };
+        var hu = function () { lsSet(H_KEY, Object.assign(lsGet(H_KEY, {}), { optInV:1, all: $('hAll').checked, prayer: $('hPrayer').checked, day: !$('hDay').checked, xp: !$('hXp').checked, next: $('hNext').checked, coll: !$('hColl').checked })); applyHide(); };
     ['hAll', 'hPrayer', 'hDay', 'hXp', 'hNext', 'hColl'].forEach(function (i) { $(i).addEventListener('change', hu); });
   };
   window.openCardWidgetPicker = function () {
@@ -145,16 +151,15 @@
   var N_KEY = 'kun_notif_v1';
   function ncfg() { return Object.assign({ on: false, lead: 10 }, lsGet(N_KEY, {})); }
   function notify(title, body) {
+    // This setting controls an in-app banner, never the operating-system permission.
     try {
-      if (!('Notification' in window) || Notification.permission !== 'granted') return false;
-      var opts = { body: body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'kun-prayer' };
-      if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function (r) { r.showNotification(title, opts); }).catch(function () { new Notification(title, opts); });
-      else new Notification(title, opts);
+      if (document.hidden || typeof window.kunNotify !== 'function') return false;
+      window.kunNotify(title + ' · ' + body);
       return true;
     } catch (e) { return false; }
   }
   function tick() {
-    var c = ncfg(); if (!c.on || window.kunPrayerPush?.enabled() || (typeof backgroundPrayerActive==='function'&&backgroundPrayerActive())) return;
+    var c = ncfg(); if (!c.on || document.hidden || window.kunPrayerPush?.enabled() || (typeof backgroundPrayerActive==='function'&&backgroundPrayerActive())) return;
     var now = Date.now(), fired = lsGet('kun_notif_fired', {});
     Object.keys(fired).forEach(function (k) {
       if (!(fired[k] > now - 864e5)) delete fired[k];
@@ -162,28 +167,26 @@
     prayerEvents().forEach(function (p) {
       var t = p.at - c.lead * 6e4, id = p.key + p.at;
       if (now >= t && now < t + 90e3 && !fired[id]) {
-        fired[id] = p.at;
-        notify(c.lead ? 'Скоро намаз ' + p.name : 'Время намаза: ' + p.name, c.lead ? 'Через ' + c.lead + ' мин. Да примет Аллах!' : 'Пора вставать на намаз.');
+        if (notify(c.lead ? 'Скоро намаз ' + p.name : 'Время намаза: ' + p.name, c.lead ? 'Через ' + c.lead + ' мин. Да примет Аллах!' : 'Пора вставать на намаз.')) fired[id] = p.at;
       }
     });
     lsSet('kun_notif_fired', fired);
   }
   window.openNotifSettings = function () {
-    var c = ncfg(), perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+    var c = ncfg();
     var el = sheet('v47NotifSheet', 'Уведомления',
-      '<div class="v47-group"><label class="v47-row"><span>На открытом экране<small id="nStat"></small></span><input type="checkbox" id="nOn" ' + (c.on ? 'checked' : '') + '></label>' +
-      '<div class="v47-row"><span>За сколько напомнить</span><select id="nLead">' + [0, 5, 10, 15, 30].map(function (m) { return '<option value="' + m + '"' + (m === c.lead ? ' selected' : '') + '>' + (m ? 'за ' + m + ' мин' : 'в момент намаза') + '</option>'; }).join('') + '</select></div>' +
-      '<button type="button" class="v47-btn" id="nTest">Отправить пробное уведомление</button></div>' +
-      '<div class="v47-group" id="kpRow" hidden><button type="button" class="v47-btn" id="kpToggle">Включить фоновые напоминания</button><small id="kpStatus" role="status"></small><p>Проба на твоём устройстве. После включения действует семь дней, звук системный.</p></div>' +
-      '<p class="v47-note">На iPhone для фоновых напоминаний открой веб-приложение с экрана «Домой».</p>');
-    var stat = function () { $('nStat').textContent = perm === 'unsupported' ? 'Не поддерживается этим браузером' : perm === 'denied' ? 'Запрещено в настройках iOS' : perm === 'granted' ? 'Разрешено' : 'Нужно разрешение'; };
+      '<div class="v47-group"><label class="v47-row notif-row"><span><strong>На открытом экране</strong><small>Напоминание только пока приложение открыто.</small><small id="nStat" role="status"></small></span><input type="checkbox" id="nOn" aria-describedby="nStat" ' + (c.on ? 'checked' : '') + '></label>' +
+      '<div class="v47-row notif-row"><span><strong>За сколько напомнить</strong></span><select id="nLead" aria-label="За сколько напомнить">' + [0, 5, 10, 15, 30].map(function (m) { return '<option value="' + m + '"' + (m === c.lead ? ' selected' : '') + '>' + (m ? 'за ' + m + ' мин' : 'в момент намаза') + '</option>'; }).join('') + '</select></div>' +
+      '</div>' +
+      '<div class="v47-group" id="kpRow" hidden><button type="button" class="v47-btn" id="kpToggle">Включить фоновые напоминания</button><small id="kpStatus" role="status"></small><p>Пробный режим на 7 дней. Звук уведомлений системный.</p></div>' +
+      '<div class="v47-note notif-help"><strong>На заблокированном экране</strong><p>На iPhone: Safari → Поделиться → На экран «Домой». Откройте приложение и разрешите уведомления. После подключения фоновых напоминаний звучит системный сигнал, не полный азан.</p></div>');
+    var stat = function () { $('nStat').textContent = ncfg().on ? 'Включено' : 'Выключено'; };
     stat();
     $('nOn').addEventListener('change', function () {
-      var on = this.checked, self = this;
-      var save = function () { lsSet(N_KEY, Object.assign(ncfg(), { on: on })); };
-      if (on && 'Notification' in window && Notification.permission !== 'granted') {
-        Notification.requestPermission().then(function (p) { perm = p; stat(); if (p !== 'granted') { self.checked = false; on = false; } save(); });
-      } else save();
+      lsSet(N_KEY, Object.assign(ncfg(), { on: this.checked }));
+      this.checked = ncfg().on;
+      stat();
+      if (this.checked) tick();
     });
     window.kunPrayerPush?.bind(el, function () { return +$('nLead').value; });
     $('nLead').addEventListener('change', async function () {
@@ -192,10 +195,6 @@
         if (window.kunPrayerPush && !await window.kunPrayerPush.change(desired)) { this.value = before; return; }
         lsSet(N_KEY, Object.assign(ncfg(), { lead: desired }));
       } finally { this.disabled = false; }
-    });
-    $('nTest').addEventListener('click', function () {
-      var go = function () { if (!notify('Kunmusliman', 'Уведомления работают ✓') && typeof showNotification === 'function') showNotification('Сначала разрешите уведомления'); };
-      if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(function (p) { perm = p; stat(); go(); }); else go();
     });
   };
 

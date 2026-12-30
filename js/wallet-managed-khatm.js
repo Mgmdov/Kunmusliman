@@ -8,6 +8,22 @@ const SURAH_TOTALS=[0,7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,
 const offsets=SURAH_TOTALS.map((_,s)=>SURAH_TOTALS.slice(0,s).reduce((a,b)=>a+b,0));
 function ordinal(s,a){return range(s,114)&&range(a,SURAH_TOTALS[s])?offsets[s]+a:0;}
 function validReaderPage(page,model){if(!range(page,604)||model?.page!==page||!Array.isArray(model.ayahs))return false;const first=ordinal(...PAGE_FIRST[page]),end=page===604?offsets[114]+SURAH_TOTALS[114]+1:ordinal(...PAGE_FIRST[page+1]);return model.ayahs.length===end-first&&model.ayahs.every((v,i)=>ordinal(v?.s,v?.a)===first+i);}
+// Legacy coverage rewards share the same pinned canonical page geometry.
+ // Do not infer completion from an API's untrusted numberOfAyahs or cached
+ // partial page. The cache stores metadata only, never replacement text.
+ function validCoverageRows(page,rows){
+  return Array.isArray(rows)&&validReaderPage(page,{page,ayahs:rows.map(r=>({s:r?.surah,a:r?.ayah}))})&&rows.every(r=>r.total===SURAH_TOTALS[r.surah]);
+ }
+ function coverageRowsFromRemote(page,data){
+  if(!range(page,604)||data?.number!==page||data.edition?.identifier!=='quran-uthmani'||!Array.isArray(data.ayahs))return null;
+  const rows=[];
+  for(const a of data.ayahs){
+   const s=a?.surah?.number,n=a?.numberInSurah,total=a?.surah?.numberOfAyahs;
+   if(a?.page!==page||ordinal(s,n)!==a?.number||typeof a.text!=='string'||!a.text.trim())return null;
+   rows.push({surah:s,ayah:n,total});
+  }
+  return validCoverageRows(page,rows)?rows:null;
+ }
 function createController({session,profile,alive=()=>true,onView=()=>{}}){
  let blocked=true,busy=false,closed=false,error='';
  const current=()=>!closed&&alive(),state=()=>profile.walletKhatmState,khatm=()=>profile.khatm;
@@ -20,7 +36,7 @@ function createController({session,profile,alive=()=>true,onView=()=>{}}){
   if(!ready()||busy)return false;busy=true;error='';emit();
   try{const r=(await session.submitQuran(req))?.receipt;if(!current())return false;if(!r||r.kind!==req.kind||!valid())throw Error('invalid-wallet-receipt');
    if(req.kind==='khatmCommand'&&(r.round!==state().round||r.version!==state().version||r.version!==req.command.version+1))throw Error('invalid-wallet-receipt');
-   if(req.kind==='khatmCommand'&&req.command.kind==='reset'&&(khatm().readPages!==0||khatm().currentPage!==1||khatm().currentSura!==1||khatm().currentAyah!==1||!Array.isArray(state().activePages)||state().activePages.length!==0||!Array.isArray(state().confirmedSurahs)||state().confirmedSurahs.length!==0))throw Error('invalid-wallet-reset-receipt');
+   if(req.kind==='khatmCommand'&&req.command.kind==='reset'&&(khatm().readPages!==0||khatm().currentPage!==1||khatm().currentSura!==1||khatm().currentAyah!==1||!Array.isArray(state().activePages)||state().activePages.length!==0||!Array.isArray(khatm().confirmedSurahs)||khatm().confirmedSurahs.length!==0))throw Error('invalid-wallet-reset-receipt');
    if(req.kind==='attestQuranCoverage'&&(!Array.isArray(r.newCards)||!uint(r.added)||r.attested!==true))throw Error('invalid-wallet-receipt');
    return true;
   }catch(e){if(current()){blocked=true;error=e.message||'wallet-unavailable';}return false;}finally{if(current()){busy=false;emit();}}
@@ -69,5 +85,5 @@ function mount({host,auth,gate,gateToken,profile,isProfileCurrent=()=>true,initi
  root.addEventListener('offline',cleanup,opt);root.addEventListener('pagehide',cleanup,opt);timer=setInterval(()=>{if(!alive())cleanup()},250);
  controller.refresh().then(ok=>{if(ok&&alive()&&initialEntry==='reader')root.openQuranReader?.();});return Object.freeze({dispose:cleanup});
 }
-return Object.freeze({createController,mount,validReaderPage});
+return Object.freeze({createController,mount,validReaderPage,validCoverageRows,coverageRowsFromRemote});
 });

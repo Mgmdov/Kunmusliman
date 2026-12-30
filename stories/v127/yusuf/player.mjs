@@ -116,7 +116,7 @@ export function createYusufStoryPlayer({episode,frame,onState=()=>{},recitation}
   if(disposed)return false;
   frameReady=!!timeline();if(!frameReady){message='История загружается. Нажмите «Включить чтение», когда она откроется.';emit();return false;}
   if(running())return true;
-  if(!translation&&!translationFailure){message='Загружается выбранный перевод Корана. Нажмите «Включить чтение», когда он откроется.';emit();return false;}
+  if(!translation){message=translationFailure?'Точный перевод недоступен. Повторите загрузку.':'Загружается выбранный перевод Корана. Нажмите «Включить чтение», когда он откроется.';emit();return false;}
   if(phase==='ended'){return replay();}
   if(phase==='paused'){
    if(pausedFrom==='transitioning'){phase='transitioning';message='Следующий аят';last=null;emit();schedule();return true;}
@@ -136,7 +136,7 @@ export function createYusufStoryPlayer({episode,frame,onState=()=>{},recitation}
  function toggle(){return running()?pause():start();}
  function replay(){const wasSilent=mode==='silent';stop();return wasSilent?silent():start();}
  function silent(){
-  if(disposed||!timeline()){emit();return false;}
+  if(disposed||!timeline()||!translation){emit();return false;}
   stopSource();mode='silent';if(phase==='ended')index=0;
   elapsed=position=transitionElapsed=tailTime=0;duration=readTime();complete=true;phase='playing';message='Чтение без звука';last=null;emit();schedule();return true;
  }
