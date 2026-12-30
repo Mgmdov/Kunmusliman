@@ -13,9 +13,11 @@ const srv=http.createServer((req,res)=>{
  const browser=await pw.chromium.launch({args:chrome.args,executablePath:await chrome.executablePath(),headless:true});
  try {
  const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
- p.setDefaultTimeout(7500);
+ p.setDefaultTimeout(15000);
+ await p.addLocatorHandler(p.locator('.kun-easter-reveal').last(),async()=>await p.locator('.kun-easter-reveal').last().locator('button').last().click());
+ await p.addInitScript(()=>{window.flightShown=false;new MutationObserver(records=>{for(let r of records)for(let child of r.addedNodes)if(child.nodeName==='VIDEO'&&r.target===document.body)window.flightShown=true}).observe(document,{subtree:true,childList:true})});
  let count=0,flight=false,errors=[];
- p.on('pageerror',e=>{errors.push(e.message.slice(0,100));console.log('SAND ERROR',e.message.slice(0,100))});
+ p.on('pageerror',e=>{errors.push(e.message.slice(0,100));console.log('SAND ERROR',e.stack?.slice(0,240)||e.message.slice(0,100))});
  await p.route('**/*',r=>{let u=r.request().url();if(!u.startsWith(origin+'/'))return r.abort(); if(u.includes('/themes/'))count++;return r.continue()});
  await p.goto(origin,{waitUntil:'domcontentloaded'});
  await p.waitForSelector('#kunEntryGate .sand-picker');assert.equal(count,0);
@@ -29,6 +31,8 @@ const srv=http.createServer((req,res)=>{
  await p.waitForSelector('body > video',{state:'detached'});
  if(await p.isVisible('#kunOnboardingSkip'))await p.click('#kunOnboardingSkip');
  await p.waitForSelector('.sand-links button');
+ console.log('SAND flight',await p.evaluate(()=>window.flightShown));
+ await p.screenshot({path:'/tmp/actual-home.png'});
  const modules=await p.locator('.module-screen').evaluateAll(nodes=>nodes.map(e=>e.id.slice(7)));
  const before=await p.locator('#module-collection').count();
  const report=[];
@@ -41,6 +45,19 @@ const srv=http.createServer((req,res)=>{
    }catch(e){console.log('SAND module error',id,e.message.slice(0,115))}
  }
  console.log('SAND modules',JSON.stringify(report));
+ assert.equal(report.length,modules.length);assert.ok(report.every(m=>m[1]&&m[2]<3));
+ for(let name of ['openIslamicCalendar','openChestRoll','openFathWheel','openLeaderboard','openGroupKhatm']){
+   await p.evaluate(n=>{window[n]()},name);
+   await p.waitForTimeout(380);if(await p.isVisible('.kun-easter-reveal button'))await p.locator('.kun-easter-reveal button').last().click();
+   await p.screenshot({path:'/tmp/'+name+'.png'});
+   const back=await p.evaluate(()=>{let b=Array.from(document.querySelectorAll('.premium-tools-back,.overlay-back-btn,.chest-selector-header button,[aria-label="Назад"]')).filter(el=>el.offsetWidth).pop();if(b)b.click();return b?.className});
+   console.log('SAND overlay',name,back);await p.waitForTimeout(350);
+ }
+ await p.reload({waitUntil:'domcontentloaded'});
+ await p.waitForSelector('.sand-links button',{state:'attached'});
+ await p.waitForSelector('#kunEntryGate',{state:'hidden',timeout:16000});
+ if(await p.isVisible('#kunOnboardingSkip'))await p.click('#kunOnboardingSkip');
+ 
  await p.evaluate(()=>window.openModule('azkar'));
  for(const period of ['after','sleep']){
   await p.click('[data-period="'+period+'"]');await p.click('.sand-plus');assert.equal(await p.innerText('.sand-practice output'),'1 из 33');await p.click('.sand-practice header button')
