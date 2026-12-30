@@ -173,7 +173,7 @@
     if(bridgeFixture()?.hasPending()){el.innerHTML='<div class="gk-empty">Нужно подтвердить предыдущую операцию. Не отмечайте страницу повторно.</div><button class="gk-btn" id="gkRetry">Повторить синхронизацию</button>'; $('gkRetry').onclick=async()=>{if(await bridgeFixture().retry())showList();else toast(bridgeFixture()?.report()||'Не удалось подтвердить операцию');};return;}
     el.innerHTML = '<div class="gk-actions"><button class="gk-btn" id="gkNew">' + gkIcon('add') + ' Создать группу</button><button class="gk-btn gk-ghost" id="gkJoin">' + gkIcon('key') + ' Войти по коду</button></div><div id="gkList"><div class="gk-empty">Загрузка…</div></div>' +
       '<p class="gk-note">Создайте группу до 30 человек: приложение само разделит 604 страницы Корана между участниками. Прочитанные страницы отмечайте внутри группы. Личный прогресс сохраняется отдельно.</p>';
-    const bridge=bridgeFixture();if(bridge&&!bridge.ready()){$('gkNew').disabled=true;$('gkNew').title='Новые группы пока недоступны; существующие группы сохранены.';}
+    const bridge=bridgeFixture();if(bridge&&!bridge.ready()){$('gkNew').disabled=true;$('gkNew').title='Новые группы пока недоступны; существующие группы сохранены.';const message=me()?.emailVerified===false?'Подтвердите электронную почту, чтобы создать новую группу. Ваши старые группы доступны для просмотра.':'Новые группы пока недоступны. Ваши старые группы доступны для просмотра.';$('gkList').insertAdjacentHTML('beforebegin','<p class="gk-note">'+esc(message)+'</p>');}
     $('gkNew').onclick = showCreate; $('gkJoin').onclick = function () { var c = prompt(T('Код группы:')); if (c) joinGroup(c.trim()); };
     var uid = me().uid, ticket = viewId;
     watchGroups();
@@ -346,7 +346,7 @@
     var done = totalDone(g), pct = progress(g);
     var left = Math.max(0, Math.ceil((new Date(g.deadline) - Date.now()) / 864e5));
     var h = '<div class="gk-hero"><div class="gk-hero-t"><b>' + esc(publicText(g.name,'Хатм')) + '</b><small>Код: <span class="gk-code">' + esc(g.code) + '</span></small><small>' + n + '/' + (g.maxMembers || MAXM) + ' участников' + (g.status === 'active' ? ' · осталось ' + left + ' дн' : '') + '</small></div>' + ring(pct) + '</div>';
-    if(managed()&&g.status==='done')h+='<div class="gk-actions"><button class="gk-btn" id="gkReward">' + gkIcon('check') + ' Проверить награду группы</button></div>';
+    if(managed()&&g.status==='done')h+='<div class="gk-actions"><button class="gk-btn" id="gkReward">' + gkIcon('check') + (bridgeFixture()?.bridgeProduction?' Проверить завершение':' Проверить награду группы') + '</button></div>';
     if (g.status !== 'open') h += '<div class="gk-note">Прочитано ' + done + ' из 604 стр.' + (g.archivedDone?.length ? ' · из них до выхода участников ' + g.archivedDone.length : '') + '</div>';
     if (g.status === 'done') h += done === TP ? '<div class="gk-banner">' + gkIcon('check') + '<span>Хатм завершён всей группой! Да примет Аллах.</span></div>' : '<div class="gk-note">Завершение Хатма не подтверждено: не все страницы учтены.</div>';
     if (g.status === 'open') {
