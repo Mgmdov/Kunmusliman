@@ -31,7 +31,7 @@ const srv=http.createServer((req,res)=>{
  await p.waitForSelector('body > video',{state:'detached'});
  if(await p.isVisible('#kunOnboardingSkip'))await p.click('#kunOnboardingSkip');
  await p.waitForSelector('.sand-links button');
- console.log('SAND flight',await p.evaluate(()=>window.flightShown));
+ assert.equal(await p.evaluate(()=>window.flightShown),true);console.log('SAND flight OK');
  await p.screenshot({path:'/tmp/actual-home.png'});
  const modules=await p.locator('.module-screen').evaluateAll(nodes=>nodes.map(e=>e.id.slice(7)));
  const before=await p.locator('#module-collection').count();
