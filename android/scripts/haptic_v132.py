@@ -29,9 +29,21 @@ sh('settings','put','system','haptic_feedback_enabled','1')
 sh('cmd','connectivity','airplane-mode','enable')
 try:
  sh('am','start','-W','-n',pkg+'/.MainActivity')
+ # A real app launch renders the animated intro over the entry pane.
+ # WebView accessibility exposes controls underneath it; the first touch
+ # intentionally dismisses the intro, never activating those controls.
+ cap('launch-splash')
+ size=re.findall(r'(?:Physical|Override) size:\s*(\d+)x(\d+)',sh('wm','size'))[-1]
+ w,h=map(int,size)
+ sh('input','tap',str(w//2),str(h//3));time.sleep(3)
  guest=find([],25,ids=('kunEntryGuest','continueAsGuest'))
  assert guest,'Guest entry was not visible';cap('entry');tap(guest)
- confirm=find([],25,ids=('kunGuestContinue',))
+ confirm=find([],5,ids=('kunGuestContinue',))
+ if not confirm:
+  still_guest=find([],3,ids=('kunEntryGuest','continueAsGuest'))
+  if still_guest:
+   cap('entry-after-splash');tap(still_guest)
+   confirm=find([],15,ids=('kunGuestContinue',))
  assert confirm,'Guest warning confirmation was not visible';cap('guest-warning')
  tap(confirm)
  for _ in range(15):
@@ -46,7 +58,7 @@ try:
  if quran:tap(quran)
  deck=find(['Магнитофон'],15,contains=True)
  assert deck,'Cassette player entry not visible';tap(deck)
- dial=find(['Громкость'],15,contains=True)
+ dial=find([],10,ids=('qdVolume',)) or find(['Громкость'],15)
  assert dial,'Volume dial not visible'
  cap('before-dial')
  x,y,x2,y2=dial;cx=(x+x2)//2;cy=(y+y2)//2;r=max(3,min(x2-x,y2-y)//3)
@@ -66,5 +78,6 @@ try:
  assert total>=2,'No multiple Android native detent calls from real touch'
  assert accepted>=1,'Android did not accept feedback; emulator/setting must be reviewed'
 finally:
+ cap('last-screen');(out/'final-log.txt').write_bytes(adb('logcat','-d','-s','KunHaptic:D','AndroidRuntime:E','*:S',check=False))
  sh('cmd','connectivity','airplane-mode','disable',check=False)
  sh('pm','clear',pkg,check=False)

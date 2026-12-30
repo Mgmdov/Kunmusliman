@@ -151,6 +151,21 @@ jobs:
           name: v132-native-volume-haptics
           path: ${{ runner.temp }}/haptic-proof/
           retention-days: 7
+      - name: Verify upgrade from exact public 1.5 and native offline reader
+        if: always() && matrix.api == 34
+        run: |
+          set -euxo pipefail
+          curl -fsSL --retry 2 --max-time 120 'https://github.com/Mgmdov/Kunmusliman/releases/download/android-v1.5/KunMusliman-1.5.apk' -o v15-official.apk
+          printf '%s  %s\n' 7a8351c063129711d46a0b8c0ebd3b387f085ec0a1ad1a040694b2531eaca3e6 v15-official.apk | sha256sum -c
+          java -jar candidate/apksigner.jar verify --print-certs v15-official.apk | grep -i c50447790255b3533823392fc7c7d5d5da4d099ebf125a483b2e2d7598222cf1
+          java -jar candidate/apksigner.jar sign --ks "$RUNNER_TEMP/qa-signing.p12" --ks-key-alias qa --ks-pass pass:only-rehearsal --out v15-qa.apk v15-official.apk
+          python android/scripts/upgrade_v132.py
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.api == 34
+        with:
+          name: v132-upgrade-evidence
+          path: ${{ runner.temp }}/proof/
+          retention-days: 7
       - name: Scheduled azan on locked emulator with measured audio signal
         if: ${{ !cancelled() }}
         run: python android/scripts/alarms_v132.py
