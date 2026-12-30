@@ -200,7 +200,7 @@ function refinePrayerAndFriday(){
   else for(const [id,label] of [['cityInput','Город и геопозиция'],['mazhabSelect','Метод расчёта'],['asrSchoolSelect','Мазхаб для Асра'],['azanBox','Звук азана']]){
    const el=d.getElementById(id);if(!el)continue;const node=id==='cityInput'?el.closest('.pl-box'):el,group=make('div','em-prayer-setting-group'),h=make('h3','em-prayer-setting-label');h.textContent=label;group.append(h,node);sheet.append(group);
   }
-  const notif=make('button','em-prayer-notifications em-ps-notification');notif.type='button';notif.textContent='Уведомления о намазе ›';notif.addEventListener('click',()=>{dismiss();if(typeof root.openNotifSettings==='function')root.openNotifSettings();});if(navigation)navigation.appendRoot(notif);else sheet.append(notif);
+  // System notification settings remain in the main profile settings; no duplicate link here.
   overlay.append(sheet);d.body.append(overlay);const gear=d.getElementById('kunPrayerSettingsEntry');if(!gear)return;
   gear.setAttribute('aria-controls',overlay.id);gear.setAttribute('aria-expanded','false');
   const scrollLock=createPrayerModalScrollLock(overlay,sheet);let returnFocus=null;
@@ -268,7 +268,7 @@ function refineReferenceComposition(){
   const fields=[d.getElementById('settingsEmail')?.closest('.kun-profile-detail'),d.getElementById('settingsIdDisplay')?.closest('.kun-profile-detail'),q('.kun-profile-stats',profile)];
   for(const field of fields)if(field)details.append(field);
   profile.append(details);
-  const login=d.getElementById('loginBtnSettings');if(login){const row=make('div','em-profile-login');row.append(login);profileHead.insertAdjacentElement('afterend',row);}
+  // Keep the original login button in account management alongside the member-only actions.
   const avatar=d.getElementById('settingsAvatarDisplay');if(avatar){const set=()=>{const isDefault=avatar.textContent.trim()==='👤';avatar.classList.toggle('em-default-avatar',isDefault);if(isDefault)avatar.dataset.emArt='x-guest';else delete avatar.dataset.emArt;};set();new MutationObserver(set).observe(avatar,{childList:true,subtree:true,characterData:true});}
  }
  const settings=q('#module-settings .kun-settings-group');if(settings){
@@ -300,7 +300,7 @@ function boot(){
  prayer.tabIndex=0;prayer.setAttribute('role','button');prayer.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();prayer.click();}});
  const widgetHost=d.getElementById('v47Widgets');if(widgetHost){const widgetAnchor=q('.home-hub-grid',home)||hero;widgetAnchor.insertAdjacentElement('afterend',widgetHost);}
  const grid=q('.home-hub-grid',home),xp=q('.xp-bar',home),streak=d.getElementById('homeStreakBadge'),day=q('.premium-day-chip',home);
- if(grid){for(const node of [day,xp,streak&&streak.parentElement])if(node)home.appendChild(node);}
+ if(grid)hero.after(...[day,xp,streak&&streak.parentElement].filter(Boolean));
  for(const el of d.querySelectorAll('.home-hub-grid .icon-item,.hub-action')){
   const name=artFor(el),icon=q('.icon-circle,.hub-action-icon',el);if(name&&icon)icon.dataset.emArt=name;
  }

@@ -420,7 +420,7 @@ function initializeAllCollectionCards() {
 window.ALL_COLLECTION_CARDS = initializeAllCollectionCards();
 
 // Сохраняем в localStorage
-localStorage.setItem('all_collection_cards', JSON.stringify(window.ALL_COLLECTION_CARDS));
+try { localStorage.setItem('all_collection_cards', JSON.stringify(window.ALL_COLLECTION_CARDS)); } catch (e) { console.warn('Каталог карточек доступен без локального кэша:', e?.name); }
 
 console.log('✅ ALL_COLLECTION_CARDS готов, всего:', window.ALL_COLLECTION_CARDS.length);
 
@@ -428,7 +428,7 @@ console.log('✅ ALL_COLLECTION_CARDS готов, всего:', window.ALL_COLLE
 function getAllCollectionCards() {
     if (!window.ALL_COLLECTION_CARDS || window.ALL_COLLECTION_CARDS.length === 0) {
         window.ALL_COLLECTION_CARDS = initializeAllCollectionCards();
-        localStorage.setItem('all_collection_cards', JSON.stringify(window.ALL_COLLECTION_CARDS));
+        try { localStorage.setItem('all_collection_cards', JSON.stringify(window.ALL_COLLECTION_CARDS)); } catch (e) { console.warn('Каталог карточек доступен без локального кэша:', e?.name); }
     }
     return window.ALL_COLLECTION_CARDS;
 }
@@ -609,6 +609,7 @@ const TOTAL_PAGES = 604;
         if (document.getElementById('authModal')?.style.display !== 'flex' && document.getElementById('kunOnboarding')?.style.display !== 'flex') document.body.style.overflow = '';
     }
     function signalEntryReady() {
+        if(currentUser?.uid !== auth.currentUser?.uid || !!currentUser?.isAnonymous !== !!auth.currentUser?.isAnonymous) return;
         if (window.kunWalletLegacyMutationAllowed?.() === false) {
             // General rollout authenticates and opens protected navigation on
             // normal entry. Keep the retry screen only when server readiness fails.
@@ -626,6 +627,16 @@ const TOTAL_PAGES = 604;
         window.__kunEntryReady = true;
         window.dispatchEvent(new Event('kun:entry-ready'));
     }
+    function setAuthTabMode(mode) {
+        for (const [id, name] of [['loginTabBtn','login'],['registerTabBtn','register']]) {
+            const button = document.getElementById(id);
+            if (!button) continue;
+            const active = name === mode;
+            button.classList.toggle('secondary', !active);
+            button.setAttribute('aria-pressed', String(active));
+            button.style.removeProperty('background');
+        }
+    }
     function openAuthModal() { hideEntryGate(); document.getElementById('authModal').style.display = 'flex'; }
     function closeAuthModal() {
         document.getElementById('authModal').style.display = 'none';
@@ -633,25 +644,56 @@ const TOTAL_PAGES = 604;
         document.getElementById('loginForm').style.display = 'block';
         document.getElementById('registerForm').style.display = 'none';
         document.getElementById('forgotPasswordForm').style.display = 'none';
+        setAuthTabMode('login');
         if (!localStorage.getItem(ENTRY_CHOICE_KEY)) showEntryGate();
         else if (document.getElementById('kunOnboarding')?.style.display !== 'flex') document.body.style.overflow = '';
     }
+    let guestSwitchPending = false;
     window.startKunGuestEntry = async function() {
         if(typeof walletAppRehearsal!=='undefined'&&walletAppRehearsal)return;
-        localStorage.setItem(ENTRY_CHOICE_KEY, 'guest');
+        if (guestSwitchPending || (typeof emailEntryPending!=='undefined'&&emailEntryPending) ||
+            (typeof googleEntryPending!=='undefined'&&googleEntryPending) || window.kunDeletingAccount) return;
+        guestSwitchPending = true;
+        const previousChoice = localStorage.getItem(ENTRY_CHOICE_KEY);
         const guestBtn = document.getElementById('kunEntryGuest');
+        const priorText = guestBtn?.textContent;
+        const priorDisabled = guestBtn?.disabled;
         if (guestBtn) { guestBtn.disabled = true; guestBtn.textContent = 'Подключаем гостевой режим…'; }
-        if (currentUser?.isAnonymous) {
-            await loadUserData();
-            signalEntryReady();
-            return;
+        const restoreChoice = () => {
+            if (localStorage.getItem(ENTRY_CHOICE_KEY) !== 'guest') return;
+            if (previousChoice === null) localStorage.removeItem(ENTRY_CHOICE_KEY);
+            else localStorage.setItem(ENTRY_CHOICE_KEY, previousChoice);
+        };
+        try {
+            const u = auth.currentUser;
+            if (u?.isAnonymous) {
+                currentUser = u;
+                selectProfile(u);
+                localStorage.setItem(ENTRY_CHOICE_KEY, 'guest');
+                await loadUserData();
+                if (auth.currentUser?.uid === u.uid && auth.currentUser?.isAnonymous === true) signalEntryReady();
+                return;
+            }
+            if (u) {
+                await window.kunPrayerPush?.beforeSignOut();
+                if (auth.currentUser?.uid !== u.uid) return;
+                // The observer starts anonymous entry after a successful logout.
+                localStorage.setItem(ENTRY_CHOICE_KEY, 'guest');
+                await auth.signOut();
+                return;
+            }
+            localStorage.setItem(ENTRY_CHOICE_KEY, 'guest');
+            if (!await signInAnonymously() && auth.currentUser && !auth.currentUser.isAnonymous) restoreChoice();
+        } catch (e) {
+            restoreChoice();
+            const status = document.getElementById('authModal')?.style?.display === 'flex' ?
+                document.getElementById('authError') : document.getElementById('kunEntryStatus');
+            if (status) status.textContent = 'Не удалось переключиться в гостевой режим. Попробуйте ещё раз.';
+            console.warn('Не удалось переключить аккаунт в гостевой режим', e);
+        } finally {
+            guestSwitchPending = false;
+            if (guestBtn) { guestBtn.disabled = priorDisabled; guestBtn.textContent = priorText; }
         }
-        if (currentUser && !currentUser.isAnonymous) {
-            await window.kunPrayerPush?.beforeSignOut();
-            try { await auth.signOut(); } catch (e) { console.warn('Не удалось переключить аккаунт в гостевой режим', e); }
-            return;
-        }
-        await signInAnonymously();
     };
     document.getElementById('kunEntryEmail')?.addEventListener('click', openAuthModal);
     // GUEST_WARNING_START
@@ -661,6 +703,9 @@ const TOTAL_PAGES = 604;
     function requestKunGuestEntry(event) {
         if(typeof walletAppRehearsal!=='undefined'&&walletAppRehearsal)return;
         event?.preventDefault?.();
+        if ((typeof emailEntryPending!=='undefined'&&emailEntryPending) ||
+            (typeof googleEntryPending!=='undefined'&&googleEntryPending) ||
+            (typeof guestSwitchPending!=='undefined'&&guestSwitchPending)) return;
         const dialog = document.getElementById('kunGuestWarning');
         if (!dialog || dialog.open) return;
         guestWarningOrigin = document.activeElement;
@@ -712,7 +757,7 @@ const TOTAL_PAGES = 604;
     }
     async function startGoogleEntry(buttonId, statusId) {
         if(typeof walletAppRehearsal!=='undefined'&&walletAppRehearsal)return;
-        if (googleEntryPending || window.kunDeletingAccount) return;
+        if (googleEntryPending || (typeof emailEntryPending!=='undefined'&&emailEntryPending) || window.kunDeletingAccount) return;
         const status = document.getElementById(statusId);
         const buttons = [buttonId, 'kunEntryGoogle', 'kunModalGoogle', 'kunEntryGuest', 'kunEntryEmail', 'loginBtn', 'registerBtn']
             .filter((id,i,all) => all.indexOf(id) === i)
@@ -753,20 +798,36 @@ const TOTAL_PAGES = 604;
     document.getElementById('kunEntryGoogle')?.addEventListener('click', () => startGoogleEntry('kunEntryGoogle','kunEntryStatus'));
     document.getElementById('kunModalGoogle')?.addEventListener('click', () => startGoogleEntry('kunModalGoogle','authError'));
 
+    let anonymousEntryPending = false;
     async function signInAnonymously() {
-        if(typeof walletAppRehearsal!=='undefined'&&walletAppRehearsal)return;
+        if(typeof walletAppRehearsal!=='undefined'&&walletAppRehearsal)return false;
+        if (anonymousEntryPending || auth.currentUser && !auth.currentUser.isAnonymous ||
+            (typeof emailEntryPending!=='undefined'&&emailEntryPending) || window.kunDeletingAccount) return false;
+        anonymousEntryPending = true;
         localStorage.setItem(ENTRY_CHOICE_KEY, 'guest');
         try {
-            loadLocalBackup();
             const result = await auth.signInAnonymously();
-            currentUser = result.user;
+            if (!result?.user || result.user.isAnonymous !== true || auth.currentUser?.uid !== result.user.uid ||
+                auth.currentUser?.isAnonymous !== true) return false;
+            currentUser = auth.currentUser;
+            selectProfile(currentUser);
             closeAuthModal();
+            return true;
         } catch (error) {
             console.error('Ошибка гостевого входа:', error);
-            offlineGuest = !currentUser;
+            // A delayed failed anonymous request must not open another user's
+            // profile as an offline guest. Only a genuinely signed-out SDK may.
+            if (auth.currentUser) return false;
+            currentUser = null;
+            selectProfile(null);
+            offlineGuest = true;
             loadLocalBackup();
+            closeAuthModal();
             updateAllUI();
             signalEntryReady();
+            return true;
+        } finally {
+            anonymousEntryPending = false;
         }
     }
     
@@ -775,6 +836,63 @@ const TOTAL_PAGES = 604;
     function compareKhatm(a = {}, b = {}) {
         return (a.completedKhatms || 0) - (b.completedKhatms || 0) ||
             (a.resetAt || 0) - (b.resetAt || 0);
+    }
+    // Per-round credits survive explicit restart and stale-device sync.
+    // The active progress belongs to the newest reset; the reward union
+    // belongs to the whole reading round, regardless of reset timestamp.
+    function mergeLegacyKhatmState(a={},b={},preferLocal=false) {
+        a ||= {}; b ||= {};
+        const cmp=compareKhatm(a,b), selected=(cmp>0||(!cmp&&((a.readPages||0)>(b.readPages||0)||preferLocal&&(a.readPages||0)===(b.readPages||0))))?a:b;
+        const out={...selected}, round=Number(out.completedKhatms)||0;
+        const ids=(v,max)=>[...new Set((Array.isArray(v)?v:[]).filter(n=>Number.isInteger(n)&&n>=1&&n<=max))];
+        if(!cmp)out.confirmedSurahs=ids([...(a.confirmedSurahs||[]),...(b.confirmedSurahs||[])],114);
+        out.totalPagesRead=Math.max(a.totalPagesRead||0,b.totalPagesRead||0,round*604+(out.readPages||0));
+        const sameRound=[a,b].filter(k=>(Number(k.completedKhatms)||0)===round), existing=sameRound.filter(k=>k.rewardLedger?.version===1&&k.rewardLedger.round===round);
+        if(existing.length){
+            const pages=[],surahs=[];
+            let uncertain=false;
+            for(const k of sameRound){
+                const r=k.rewardLedger;
+                if(r?.version===1&&r.round===round){
+                    pages.push(...ids(r.pages,604));surahs.push(...ids(r.surahs,114));
+                    if(r.uncertainPages!==false)uncertain=true;
+                }else if((Number(k.readPages)||0)>0||(Number(k.totalPagesRead)||0)>round*604||k.resetAt)uncertain=true;
+                surahs.push(...ids(k.confirmedSurahs,114));
+            }
+            const current=sameRound.filter(k=>(Number(k.resetAt)||0)===(Number(out.resetAt)||0));
+            const chosenActive=selected.rewardLedger?.activePages;
+            let activePages=Array.isArray(chosenActive)&&ids(chosenActive,604).length===(Number(out.readPages)||0)?ids(chosenActive,604):null;
+            if(activePages===null&&!out.readPages)activePages=[];
+            if(activePages!==null&&current.length>1){
+                for(const k of current){
+                    const r=k.rewardLedger;
+                    if(!k.readPages)continue;
+                    if(r?.version!==1||r.round!==round||!Array.isArray(r.activePages)||ids(r.activePages,604).length!==(Number(k.readPages)||0)){activePages=null;uncertain=true;break;}
+                    activePages=ids([...activePages,...r.activePages],604);
+                }
+            }
+            // Keep the selected device's progress if aggregate-only data
+            // prevents reconstruction; never replace the reward union.
+            if(activePages!==null&&activePages.length!==Number(out.readPages||0))out.readPages=activePages.length;
+            out.totalPagesRead=Math.max(out.totalPagesRead,round*604+(out.readPages||0));
+            out.rewardLedger={version:1,round,pages:ids(pages,604),surahs:ids(surahs,114),activePages,uncertainPages:uncertain||activePages===null};
+        }
+        return out;
+    }
+    function adoptLegacyKhatmState(current, incoming, preferLocal=false) {
+        const merged=mergeLegacyKhatmState(current,incoming,preferLocal);
+        const newer=compareKhatm(merged,current||{})>0;
+        if(newer && Number(merged.resetAt||0)>Number(current?.resetAt||0)){
+            // Reset read markers from the superseded local round; preserve
+            // user-created bookmarks (qr_bm) and all recorded reward receipts.
+            try{
+                localStorage.setItem('qr_readpages',JSON.stringify(merged.rewardLedger?.activePages||[]));
+                localStorage.setItem('qr_last',JSON.stringify({p:merged.currentPage||1,s:merged.currentSura||1,a:merged.currentAyah||1,t:Date.now()}));
+            }catch(_){}
+        }
+        // Do not invalidate an in-flight lookup of the same selected page.
+        // Old async requests already check object identity on a newer position.
+        return current&&!newer&&current.currentPage===merged.currentPage?Object.assign(current,merged):merged;
     }
     const AVATAR_PRICES = Object.freeze({'kun-avatar-sapphire':5000, 'kun-avatar-obsidian':7500});
     function avatarReceipts(profile) {
@@ -882,14 +1000,7 @@ const TOTAL_PAGES = 604;
         userData.streakData = mergeStreakData(local.streakData,cloud.streakData);
         userData.streakWoodenChests = mergeStreakWoodenChests(local.streakWoodenChests,cloud.streakWoodenChests);
         delete userData.email;
-        const a = local.khatm || {}, b = cloud.khatm || {};
-        const round = compareKhatm(a, b);
-        userData.khatm = { ...(round > 0 || (!round && (a.readPages||0) > (b.readPages||0)) ? a : b) };
-        if (!round) {
-            userData.khatm.confirmedSurahs = [...new Set([...(a.confirmedSurahs||[]), ...(b.confirmedSurahs||[])])];
-        }
-        userData.khatm.totalPagesRead = Math.max(a.totalPagesRead||0,b.totalPagesRead||0,
-            (userData.khatm.completedKhatms||0)*604 + (userData.khatm.readPages||0));
+        userData.khatm=adoptLegacyKhatmState(local.khatm,cloud.khatm);
         for (const key of ['xp','level','totalZikrOverall','totalSalawat','tasbihTotal','quranPagesRewarded','jumaClaimCount']) {
             userData[key] = Math.max(local[key]||0, cloud[key]||0);
         }
@@ -934,11 +1045,13 @@ const TOTAL_PAGES = 604;
         ensureFullDataStructure();
     }
     async function loadUserData({requireServer = false} = {}) {
-        if (!currentUser) { if (loadLocalBackup()) updateAllUI(); return; }
+        if (!currentUser) { if (!auth.currentUser && loadLocalBackup()) updateAllUI(); return; }
         const uid = currentUser.uid;
         const registered = !currentUser.isAnonymous;
+        const matchingIdentity = () => currentUser?.uid === uid && auth.currentUser?.uid === uid && !!auth.currentUser.isAnonymous === !registered && !!currentUser.isAnonymous === !registered && !window.kunDeletingAccount;
+        if (!matchingIdentity()) return;
         const gateToken = walletProfileGate?.begin(currentUser);
-        const stillCurrent = () => currentUser?.uid === uid && (!walletProfileGate || walletProfileGate.current(gateToken));
+        const stillCurrent = () => matchingIdentity() && (!walletProfileGate || walletProfileGate.current(gateToken));
         try {
             const ref = db.collection('users').doc(uid);
             const doc = (requireServer || (registered && walletProfileGate)) ? await ref.get({source:'server'}) : await ref.get();
@@ -1035,28 +1148,30 @@ const TOTAL_PAGES = 604;
                 loadLocalBackup(); 
                 ensureFullDataStructure(); 
                 await createNewUserInFirestore(); 
-                saveLocalBackup(); 
+                if(stillCurrent()) saveLocalBackup();
             }
         } catch (e) { if (!stillCurrent()) return; if (walletProfileGate && registered) { walletProfileGate.fail(gateToken); showWalletGate(); if (requireServer) throw e; return; } if (requireServer) throw e; console.error(e); if (loadLocalBackup()) updateAllUI(); }
     }
     
     async function createNewUserInFirestore() {
-        if (!currentUser) return;
+        const u=currentUser;
+        const sessionMatches = () => !!u && currentUser?.uid === u.uid && auth.currentUser?.uid === u.uid && !!auth.currentUser.isAnonymous === !!u.isAnonymous && !!currentUser.isAnonymous === !!u.isAnonymous && !window.kunDeletingAccount;
+        if (!sessionMatches()) return;
         const {email: _email, adminGiftStarsApplied: _ac, adminGiftSyncAt: _as, ...progressWithoutEmail} = userData;
         const walletProfileGate = typeof window!=='undefined' ? window.__kunWalletProfileGate : null;
         if (walletProfileGate && !currentUser.isAnonymous) {
-            const u=currentUser;
             const pilot=await window.KunWalletSession?.identifyOwner?.(location,auth);
-            if(currentUser!==u)return;
+            if(!sessionMatches())return;
             if(pilot || window.KunWalletSession?.managedMode(location,auth)==='production')return loadUserData();
             const ref=db.collection('users').doc(u.uid), token=walletProfileGate.begin(u);
-            const data=await db.runTransaction(async tx=>{const doc=await tx.get(ref);if(currentUser?.uid!==u.uid||!walletProfileGate.current(token))throw new Error('Profile changed');if(doc.exists)return doc.data();if(userData.walletVersion)throw new Error('managed-profile-review-required');
+            const data=await db.runTransaction(async tx=>{const doc=await tx.get(ref);if(!sessionMatches()||!walletProfileGate.current(token))throw new Error('Profile changed');if(doc.exists)return doc.data();if(userData.walletVersion)throw new Error('managed-profile-review-required');
                 tx.set(ref,{...progressWithoutEmail,createdAt:firebase.firestore.FieldValue.serverTimestamp()});return {};
             });
-            if(currentUser?.uid!==u.uid||!walletProfileGate.current(token))return;
+            if(!sessionMatches()||!walletProfileGate.current(token))return;
             walletProfileGate.confirm(token,data,{fromServer:true});if(!walletLegacyAllowed()){showWalletGate();return;}return;
         }
-        await db.collection('users').doc(currentUser.uid).set({ 
+        if (!sessionMatches()) return;
+        await db.collection('users').doc(u.uid).set({
             ...progressWithoutEmail,
             createdAt: firebase.firestore.FieldValue.serverTimestamp() 
         });
@@ -1068,9 +1183,11 @@ const TOTAL_PAGES = 604;
     function saveUserData() {
         const walletProfileGate = window.__kunWalletProfileGate;
         if (window.kunDeletingAccount) return Promise.resolve(false);
+        const uid = currentUser?.uid, anonymous=!!currentUser?.isAnonymous;
+        const sessionMatches = () => !!uid && currentUser?.uid === uid && auth.currentUser?.uid === uid && !!auth.currentUser.isAnonymous === anonymous && !!currentUser.isAnonymous === anonymous && !window.kunDeletingAccount;
+        if (!uid) { if(!auth.currentUser) saveLocalBackup(); return Promise.resolve(false); }
+        if (!sessionMatches()) return Promise.resolve(false);
         saveLocalBackup();
-        const uid = currentUser?.uid;
-        if (!uid) return Promise.resolve(false);
         const gateToken = walletProfileGate?.token();
         if (walletProfileGate && !currentUser.isAnonymous && !walletLegacyAllowed() && walletProfileGate.mode()!=='managed') return Promise.resolve(false);
         if (saving?.uid === uid && (!walletProfileGate || saving.gateToken === gateToken)) {
@@ -1079,12 +1196,13 @@ const TOTAL_PAGES = 604;
         }
         const job = saving = { uid, dirty: true, gateToken };
         job.promise = Promise.resolve().then(async () => {
+            if(!sessionMatches())return false;
             const ref = db.collection('users').doc(uid);
-            while (job.dirty && currentUser?.uid === uid && saving === job) {
+            while (job.dirty && sessionMatches() && saving === job) {
                 job.dirty = false;
                 const current = await db.runTransaction(async tx => {
                     const doc = await tx.get(ref);
-                    if (currentUser?.uid !== uid || saving !== job || window.kunDeletingAccount || (walletProfileGate && !walletProfileGate.current(job.gateToken))) return null;
+                    if (!sessionMatches() || saving !== job || (walletProfileGate && !walletProfileGate.current(job.gateToken))) return null;
                     const cloud = doc.data() || {};
                     if(walletProfileGate) {
                         const kind = walletProfileGate.writeKind(job.gateToken,cloud);
@@ -1108,6 +1226,11 @@ const TOTAL_PAGES = 604;
                     const credited=Math.max(giftStarsSeen(userData),giftStarsSeen(cloud));
                     const stars={...progress.stars,totalStars:adjustedStarBalance(userData,receipts,credited,giftStarsSeen(cloud))};
                     const unlockedCards=[...new Set([cloud.unlockedCards,progress.unlockedCards].filter(Array.isArray).flat())];
+                    const khatm=mergeLegacyKhatmState(progress.khatm,cloud.khatm,true);
+                    const unlockedSurahs=[...new Set([cloud.unlockedSurahs,progress.unlockedSurahs].filter(Array.isArray).flat())];
+                    const achievements=[...new Set([cloud.achievements,progress.achievements].filter(Array.isArray).flat())];
+                    const unlockedProphets=[...new Set([cloud.unlockedProphets,progress.unlockedProphets].filter(Array.isArray).flat())];
+                    const xp=Math.max(cloud.xp||0,progress.xp||0),level=Math.max(cloud.level||1,progress.level||1),quranPagesRewarded=Math.max(cloud.quranPagesRewarded||0,progress.quranPagesRewarded||0);
                     // set(merge) recursively retains absent task keys; delete those
                     // from the previous day without replacing unrelated profile maps.
                     const cloudTasks = {...streakData.tasksCompleted};
@@ -1115,15 +1238,15 @@ const TOTAL_PAGES = 604;
                         if (!Object.hasOwn(cloudTasks,key)) cloudTasks[key] = firebase.firestore.FieldValue.delete();
                     }
                     tx.set(ref, {
-                        ...progress, stars, unlockedCards, streakData:{...streakData,tasksCompleted:cloudTasks}, streakWoodenChests,
+                        ...progress, stars, unlockedCards, khatm, unlockedSurahs, achievements, unlockedProphets, xp, level, quranPagesRewarded, streakData:{...streakData,tasksCompleted:cloudTasks}, streakWoodenChests,
                         ...(credited ? {adminGiftStarsApplied:credited,adminGiftSyncAt:timestamp} : {}),
                         ...(Object.keys(receipts).length ? {avatarShopSyncAt:timestamp} : {}),
                         ...(Object.hasOwn(cloud, 'email') ? {email: firebase.firestore.FieldValue.delete()} : {}),
                         lastModified: timestamp
                     }, {merge:true});
-                    return {cloud, streakData, streakWoodenChests};
+                    return {cloud, streakData, streakWoodenChests, khatm, unlockedCards, unlockedSurahs, achievements, unlockedProphets, xp, level, quranPagesRewarded};
                 });
-                if (!current || currentUser?.uid !== uid || saving !== job || (walletProfileGate && !walletProfileGate.current(job.gateToken))) return false;
+                if (!current || !sessionMatches() || saving !== job || (walletProfileGate && !walletProfileGate.current(job.gateToken))) return false;
                 if (current.managed) {
                     // A legacy save racing cutover must adopt the server profile.
                     // An already-managed save is preferences-only: never replace
@@ -1138,6 +1261,10 @@ const TOTAL_PAGES = 604;
                     saveLocalBackup();
                     if(typeof window.updateStarsDisplay==='function')window.updateStarsDisplay();
                 }
+                // A stale device cannot overwrite a newer reset or credit ledger.
+                userData.khatm=adoptLegacyKhatmState(userData.khatm,current.khatm||current.cloud.khatm,true);
+                for(const key of ['unlockedCards','unlockedSurahs','achievements','unlockedProphets'])userData[key]=[...new Set([userData[key],current[key]||current.cloud[key]].filter(Array.isArray).flat())];
+                for(const key of ['xp','level','quranPagesRewarded'])userData[key]=Math.max(userData[key]||0,current[key]||current.cloud[key]||0);
                 userData.streakData = mergeStreakData(userData.streakData,current.streakData || current.cloud.streakData);
                 userData.streakWoodenChests = mergeStreakWoodenChests(userData.streakWoodenChests,current.streakWoodenChests || current.cloud.streakWoodenChests);
                 saveLocalBackup();
@@ -1145,7 +1272,7 @@ const TOTAL_PAGES = 604;
             }
             return true;
         }).catch(e => {
-            if(walletProfileGate && currentUser?.uid===uid && !currentUser.isAnonymous && walletProfileGate.current(job.gateToken)){walletProfileGate.fail(job.gateToken);showWalletGate();}
+            if(walletProfileGate && sessionMatches() && !currentUser.isAnonymous && walletProfileGate.current(job.gateToken)){walletProfileGate.fail(job.gateToken);showWalletGate();}
             console.warn('Прогресс сохранён локально, облако недоступно', e.code);
             return false;
         }).finally(() => { if (saving === job) saving = null; });
@@ -1280,28 +1407,49 @@ const TOTAL_PAGES = 604;
         return 'Не удалось выполнить запрос. Попробуйте позже.';
     }
 
+    let emailEntryPending = false;
+    function registeredEmailSession(user) {
+        return !!user && user.isAnonymous === false && auth.currentUser?.isAnonymous === false &&
+            auth.currentUser.uid === user.uid && !window.kunDeletingAccount;
+    }
+    function lockEmailEntryButtons() {
+        const buttons = ['loginBtn','registerBtn','kunEntryGoogle','kunModalGoogle','kunEntryGuest','kunEntryEmail','continueAsGuest']
+            .map(id => document.getElementById(id)).filter(Boolean);
+        const previous = buttons.map(button => button.disabled);
+        buttons.forEach(button => { button.disabled = true; });
+        return () => buttons.forEach((button,i) => { button.disabled = previous[i]; });
+    }
     document.getElementById('loginBtn')?.addEventListener('click', async () => {
+        if (emailEntryPending || googleEntryPending || window.kunDeletingAccount) return;
         const email = document.getElementById('loginEmail').value;
         const password = document.getElementById('loginPassword').value;
         const errorEl = document.getElementById('authError');
         if (!email || !password) { errorEl.textContent = 'Введите email и пароль'; return; }
         if(typeof walletAppRehearsal!=='undefined'&&walletAppRehearsal&&!/^wallet-fixture-[a-z0-9-]{1,60}@fixture\.invalid$/.test(email)){errorEl.textContent='Только локальный тестовый аккаунт.';return;}
-        try { 
+        emailEntryPending = true;
+        const unlock = lockEmailEntryButtons();
+        try {
             const r = await auth.signInWithEmailAndPassword(email, password);
-            if(typeof walletAppRehearsal!=='undefined'&&walletAppRehearsal&&!window.KunWalletSession?.fixtureUid(r.user?.uid)){await auth.signOut();throw new Error('fixture-required');} 
-            currentUser = r.user;
+            if (!registeredEmailSession(r?.user)) throw new Error('Profile changed');
+            if(typeof walletAppRehearsal!=='undefined'&&walletAppRehearsal&&!window.KunWalletSession?.fixtureUid(r.user?.uid)){await auth.signOut();throw new Error('fixture-required');}
+            currentUser = auth.currentUser;
             selectProfile(currentUser);
+            await loadUserData({requireServer:true});
+            if (!registeredEmailSession(r.user) || currentUser?.uid !== r.user.uid) throw new Error('Profile changed');
             localStorage.setItem(ENTRY_CHOICE_KEY, 'email');
-            closeAuthModal(); 
-            await loadUserData();
-            signalEntryReady(); 
-        } catch (e) { 
+            closeAuthModal();
+            signalEntryReady();
+        } catch (e) {
             errorEl.textContent = emailAuthFeedback('login', e);
+        } finally {
+            emailEntryPending = false;
+            unlock();
         }
     });
     
     document.getElementById('registerBtn')?.addEventListener('click', async () => {
         if(typeof walletAppRehearsal!=='undefined'&&walletAppRehearsal)return;
+        if (emailEntryPending || googleEntryPending || window.kunDeletingAccount) return;
         const email = document.getElementById('regEmail').value;
         const password = document.getElementById('regPassword').value;
         const confirm = document.getElementById('regConfirmPassword').value;
@@ -1309,19 +1457,26 @@ const TOTAL_PAGES = 604;
         if (!email || !password) { errorEl.textContent = 'Введите email и пароль'; return; }
         if (password !== confirm) { errorEl.textContent = 'Пароли не совпадают'; return; }
         if (password.length < 6) { errorEl.textContent = 'Пароль должен быть не менее 6 символов'; return; }
-        try { 
-            const r = await auth.createUserWithEmailAndPassword(email, password); 
-            currentUser = r.user;
+        emailEntryPending = true;
+        const unlock = lockEmailEntryButtons();
+        try {
+            const r = await auth.createUserWithEmailAndPassword(email, password);
+            if (!registeredEmailSession(r?.user)) throw new Error('Profile changed');
+            currentUser = auth.currentUser;
             selectProfile(currentUser);
-            localStorage.setItem(ENTRY_CHOICE_KEY, 'email');
-            closeAuthModal(); 
             await createNewUserInFirestore();
+            if (!registeredEmailSession(r.user) || currentUser?.uid !== r.user.uid) throw new Error('Profile changed');
+            localStorage.setItem(ENTRY_CHOICE_KEY, 'email');
+            closeAuthModal();
             if(!walletLegacyAllowed()){signalEntryReady();return;}
             saveLocalBackup();
             updateAllUI();
-            signalEntryReady(); 
-        } catch (e) { 
+            signalEntryReady();
+        } catch (e) {
             errorEl.textContent = emailAuthFeedback('register', e);
+        } finally {
+            emailEntryPending = false;
+            unlock();
         }
     });
     
@@ -1361,23 +1516,22 @@ const TOTAL_PAGES = 604;
         document.getElementById('loginForm').style.display = 'block'; 
         document.getElementById('registerForm').style.display = 'none'; 
         document.getElementById('forgotPasswordForm').style.display = 'none'; 
-        document.getElementById('loginTabBtn').style.background = '#007AFF'; 
-        document.getElementById('registerTabBtn').style.background = '#F2F2F7'; 
+        setAuthTabMode('login');
     });
     
     document.getElementById('registerTabBtn')?.addEventListener('click', () => { 
         document.getElementById('loginForm').style.display = 'none'; 
         document.getElementById('registerForm').style.display = 'block'; 
         document.getElementById('forgotPasswordForm').style.display = 'none'; 
-        document.getElementById('registerTabBtn').style.background = '#007AFF'; 
-        document.getElementById('loginTabBtn').style.background = '#F2F2F7'; 
+        setAuthTabMode('register');
     });
     
     window.onclick = (e) => { if (e.target === authModal) closeAuthModal(); };
     
     auth.onAuthStateChanged(async (u) => {
+        if(u?.uid !== auth.currentUser?.uid || !!u?.isAnonymous !== !!auth.currentUser?.isAnonymous) return;
         if(typeof walletAppRehearsal!=='undefined'&&walletAppRehearsal&&u&&!window.KunWalletSession?.fixtureUid(u.uid)){await auth.signOut();return;}
-        if (window.kunDeletingAccount || (googleEntryPending && u && !u.isAnonymous)) return;
+        if (window.kunDeletingAccount || ((googleEntryPending || emailEntryPending) && u && !u.isAnonymous)) return;
         if (u && window.__kunEntryReady && window.__kunEntryUid === u.uid) return;
         currentUser = u;
         selectProfile(u);

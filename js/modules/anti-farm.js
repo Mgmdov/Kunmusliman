@@ -34,6 +34,7 @@
   var origAward = window.awardStars;
   window.awardStars = function (amount, source, claimKey, options) {
     if(window.kunWalletLegacyMutationAllowed?.()===false)return false;
+    if(!Number.isSafeInteger(Math.floor(Number(amount)))||Number(amount)<=0)return false;
     var key = String(claimKey || '');
     var rule = null;
     for (var i = 0; i < STAR_CAPS.length; i++) if (STAR_CAPS[i].re.test(key)) { rule = STAR_CAPS[i]; break; }
@@ -57,7 +58,8 @@
   // Бюджет XP: сколько из запрошенного XP ещё можно выдать сегодня для данной категории
   window.kunXPBudget = function (cat, amount, cap) {
     if(window.kunWalletLegacyMutationAllowed?.()===false)return 0;
-    amount = Math.max(0, Math.floor(Number(amount) || 0));
+    if(!Number.isSafeInteger(Math.floor(Number(amount))))return 0;
+    amount = Math.max(0, Math.floor(Number(amount)));
     cap = cap || XP_CAPS[cat] || 300;
     var b = bucket(); if (!b) return amount;
     var used = b.xp[cat] || 0;

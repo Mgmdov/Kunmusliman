@@ -6,7 +6,7 @@ const read=()=>src.slice(src.indexOf('    function compareKhatm('),src.indexOf('
 const write=()=>src.slice(src.indexOf('    let saving = null;'),src.indexOf('    function unlockCardIfNotHave('));
 function start(local,cloud){
   const writes=[];
-  const ctx=vm.createContext({window:{},currentUser:{uid:'player'},userData:structuredClone(local),
+  const ctx=vm.createContext({window:{},currentUser:{uid:'player',isAnonymous:false},auth:{currentUser:{uid:'player',isAnonymous:false}},userData:structuredClone(local),
     saveLocalBackup(){},ensureFullDataStructure(){},
     firebase:{firestore:{FieldValue:{serverTimestamp:()=>777,delete:()=>Symbol.for('deleted')}}},
     db:{collection:()=>({doc:()=>({})}),runTransaction:fn=>fn({

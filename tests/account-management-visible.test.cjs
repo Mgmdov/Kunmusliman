@@ -1,0 +1,2 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs');
+test('the original guest login button remains in account management, not moved to profile header',()=>{const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('js/modules/emerald-mountains.js','utf8');const group=html.slice(html.indexOf('class="kun-settings-group kun-settings-account"'));a.match(group,/id="loginBtnSettings"/);a.doesNotMatch(js,/row\.append\(login\)/);});

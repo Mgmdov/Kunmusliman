@@ -659,3 +659,230 @@ html.km-android body #qrOverlay[data-reader-theme][data-reader-color] :is(.qr-mu
 html.km-android body #qrOverlay[data-reader-theme][data-reader-color] .qr-ru{color:var(--qr-ru)!important;-webkit-text-fill-color:currentColor!important}
 html.km-android body #qrOverlay[data-reader-theme][data-reader-color] :is(.qr-verse-meta,.qr-verse-meta>span,.qr-pageno){color:var(--qr-muted)!important;-webkit-text-fill-color:currentColor!important}
 html.km-android body #qrOverlay[data-reader-theme=light] :is(.qr-mushaf,.qr-by-verse) .qr-end{color:var(--qr-gold)!important;-webkit-text-fill-color:currentColor!important}
+
+/* Closed QA: retain the approved gold tone while meeting 4.5:1 for small
+   white auth-button labels in the dark phone shell. */
+html.km-phone body.em-design.theme-dark:not(#km-off):not(#km-disabled):not(#km-skip) #authModal .ios-button:not(.secondary){
+ background:#805712!important;
+ border-color:#805712!important;
+}
+html.km-phone body.em-design.theme-dark:not(#km-off):not(#km-disabled):not(#km-skip) #authModal input::placeholder{
+ color:var(--em-quiet)!important;
+ opacity:1!important;
+ -webkit-text-fill-color:currentColor!important;
+}
+/* Signed-off compact Azkar dock: glass edges, no extra row in reading flow. */
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #module-azkar .az-reading{border-radius:25px!important;background:linear-gradient(145deg,#fafafc,#eff0f3 54%,#f8f8fa)!important;box-shadow:0 5px 16px #2223310b,inset 0 1px 2px #fff!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip).theme-dark #module-azkar .az-reading{background:linear-gradient(145deg,#25262a,#17181b 54%,#202124)!important;border-color:#414247!important;box-shadow:0 6px 16px #0005,inset 0 1px 1px #ffffff18!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip).theme-light #module-azkar .az-reading .az95-count-button:enabled{background:linear-gradient(145deg,#9b7438,#80591e 55%,#6f4a16)!important;color:#fff!important;border-radius:20px!important;box-shadow:0 4px 10px #815d2633,inset 0 1px 1px #ffffff4a!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip).theme-dark #module-azkar .az-reading .az95-count-button:enabled{background:linear-gradient(145deg,#eacb87,#bd964e 65%,#ad8542)!important;color:#241906!important;border-radius:20px!important;box-shadow:0 4px 10px #b58b3b22,inset 0 1px 1px #ffffff4a!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip).theme-light #module-azkar .az-reading .az97-arrow:enabled{background:linear-gradient(145deg,#fff,#f1f1f4)!important;box-shadow:0 2px 6px #0000000c!important;color:var(--em-ink)!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip).theme-dark #module-azkar .az-reading .az97-arrow:enabled{background:linear-gradient(145deg,#34353a,#212226)!important;border-color:#414247!important;color:var(--em-ink)!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #module-azkar .az97-reading-extras :is(button,label){color:var(--em-ink)!important;background:var(--km-subtle)!important;border-color:var(--km-glow)!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #module-azkar #az97-extra-auto:checked{background:var(--km-gold)!important}
+/* Compact prayer notifications: the same pure light/dark glass as prayer settings. */
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #v47NotifSheet{--em-paper:#fff;--em-panel:#f5f5f7;--em-ink:#17181b;--em-quiet:#64676d;--em-stroke:#dfe0e4;--notif-glass:linear-gradient(145deg,#fafafc,#f0f1f3 54%,#f8f8fa);--notif-pill:#fff;--notif-shadow:0 6px 16px #2223310b,inset 0 1px 2px #fff}
+html.km-phone body.em-design.theme-dark:not(#km-off):not(#km-disabled):not(#km-skip) #v47NotifSheet{--em-paper:#000;--em-panel:#1c1d20;--em-ink:#f6f6f8;--em-quiet:#b4b4bb;--em-stroke:#434449;--notif-glass:linear-gradient(145deg,#25262a,#17181b 54%,#202124);--notif-pill:#2b2c30;--notif-shadow:0 6px 16px #0005,inset 0 1px 1px #ffffff18}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #v47NotifSheet .v47-sheet{background:var(--em-paper)!important;box-shadow:none!important;border:0!important;padding:0 16px 20px!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #v47NotifSheet .v47-sheet>header{background:var(--em-paper)!important;border:0!important;margin-bottom:16px!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #v47NotifSheet .premium-tools-back{border:1px solid var(--em-stroke)!important;border-radius:50%!important;width:42px!important;min-width:42px!important;height:42px!important;background:var(--notif-glass)!important;box-shadow:var(--notif-shadow)!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #v47NotifSheet .v47-group{background:var(--notif-glass)!important;border:1px solid var(--em-stroke)!important;border-radius:24px!important;box-shadow:var(--notif-shadow)!important;overflow:hidden}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #v47NotifSheet .notif-row{padding:14px!important;min-height:60px!important;gap:12px!important;background:transparent!important;border-bottom-color:var(--em-stroke)!important}
+#v47NotifSheet .notif-row>span{min-width:0;flex:1}
+#v47NotifSheet .notif-row strong{font:650 15px/1.3 system-ui}
+#v47NotifSheet .notif-row small{display:block;margin-top:4px;line-height:1.35}
+#v47NotifSheet #nOn:disabled{opacity:.5;cursor:not-allowed!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #v47NotifSheet #nLead{max-width:48%;min-width:0;min-height:40px;border-radius:22px!important;padding:7px 10px!important;background:var(--notif-pill)!important;border:1px solid var(--em-stroke)!important;color:var(--em-ink)!important;font:600 12px/1.2 system-ui}
+#v47NotifSheet .notif-help{margin:18px 8px;text-align:left!important;font:400 13px/1.5 system-ui}
+#v47NotifSheet .notif-help strong{color:var(--em-ink)!important;font-size:14px}
+#v47NotifSheet .notif-help p{margin:5px 0 0;color:var(--em-quiet)!important}
+
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #v47NotifSheet{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:12px 12px max(12px,env(safe-area-inset-bottom))!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #v47NotifSheet .v47-sheet{min-height:0!important;height:auto!important;max-height:calc(100dvh - 40px);width:100%;margin:0 auto!important;overflow-y:auto;border-radius:28px!important;border:1px solid var(--em-stroke)!important;box-shadow:0 12px 40px #0003!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #v47NotifSheet .notif-row:last-child{border-bottom:0!important}
+
+/* Appearance and widgets: same approved material, retain all existing toggles. */
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #v47GlassSheet{--em-paper:#fff;--em-panel:#f5f5f7;--em-ink:#17181b;--em-quiet:#64676d;--em-stroke:#dfe0e4;--notif-glass:linear-gradient(145deg,#fafafc,#f0f1f3 54%,#f8f8fa);--notif-pill:#fff;--notif-shadow:0 6px 16px #2223310b,inset 0 1px 2px #fff}
+html.km-phone body.em-design.theme-dark:not(#km-off):not(#km-disabled):not(#km-skip) #v47GlassSheet{--em-paper:#000;--em-panel:#1c1d20;--em-ink:#f6f6f8;--em-quiet:#b4b4bb;--em-stroke:#434449;--notif-glass:linear-gradient(145deg,#25262a,#17181b 54%,#202124);--notif-pill:#2b2c30;--notif-shadow:0 6px 16px #0005,inset 0 1px 1px #ffffff18}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #v47GlassSheet .v47-sheet{background:var(--em-paper)!important;box-shadow:none!important;border:0!important;padding:0 16px 20px!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #v47GlassSheet .v47-sheet>header{background:var(--em-paper)!important;border:0!important;margin-bottom:16px!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #v47GlassSheet .premium-tools-back{border:1px solid var(--em-stroke)!important;border-radius:50%!important;width:42px!important;min-width:42px!important;height:42px!important;background:var(--notif-glass)!important;box-shadow:var(--notif-shadow)!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #v47GlassSheet .v47-group{background:var(--notif-glass)!important;border:1px solid var(--em-stroke)!important;border-radius:24px!important;box-shadow:var(--notif-shadow)!important;overflow:hidden}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #v47GlassSheet{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:12px 12px max(12px,env(safe-area-inset-bottom))!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #v47GlassSheet .v47-sheet{min-height:0!important;height:auto!important;max-height:calc(100dvh - 40px);width:100%;margin:0 auto!important;overflow-y:auto;border-radius:28px!important;border:1px solid var(--em-stroke)!important;box-shadow:0 12px 40px #0003!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #v47GlassSheet .v47-row{font:500 15px/1.3 system-ui!important;min-height:54px!important;padding:12px 14px!important;border-bottom-color:var(--em-stroke)!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #v47GlassSheet .v47-h{font:650 12px/1.2 system-ui!important;letter-spacing:.7px!important;margin:17px 9px 8px!important;color:var(--em-quiet)!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #v47GlassSheet .v47-btn{width:calc(100% - 24px);margin:10px 12px 12px;background:var(--notif-pill)!important;border:1px solid var(--em-stroke)!important;color:var(--em-ink)!important;font-weight:650}
+/* Home progress widgets: same neutral glass material as prayer settings. */
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #homeScreen{--home-progress-glass:linear-gradient(145deg,#fafafc,#f0f1f3 54%,#f8f8fa);--home-progress-line:#dfe0e4;--home-progress-pill:#fff;--home-progress-shadow:0 6px 16px #2223310b,inset 0 1px 2px #fff;--home-progress-track:#e5e6e9;--home-progress-gold:#856528}
+html.km-phone body.em-design.theme-dark:not(#km-off):not(#km-disabled):not(#km-skip) #homeScreen{--home-progress-glass:linear-gradient(145deg,#25262a,#17181b 54%,#202124);--home-progress-line:#434449;--home-progress-pill:#2b2c30;--home-progress-shadow:0 6px 16px #0005,inset 0 1px 1px #ffffff18;--home-progress-track:#292a2e;--home-progress-gold:#dfbc76}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #homeScreen :is(.premium-day-chip,.xp-bar){background:var(--home-progress-glass)!important;border:1px solid var(--home-progress-line)!important;border-radius:24px!important;box-shadow:var(--home-progress-shadow)!important;color:var(--em-ink)!important;padding:13px 15px!important;box-sizing:border-box!important;overflow:hidden!important}
+#homeScreen :is(.premium-day-chip,.xp-bar)::before{content:none!important;display:none!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #homeScreen .premium-day-chip{grid-template-columns:28px minmax(0,1fr) auto;gap:12px 8px;align-items:center;margin-block:14px 6px!important}
+#homeScreen .premium-day-chip>span:nth-child(2){display:contents!important}
+#homeScreen .premium-day-chip .day-chip-icon{grid-row:1;grid-column:1;width:28px;height:28px;background:transparent!important;box-shadow:none!important;border:none;color:var(--home-progress-gold)!important;font-size:23px}
+#homeScreen .premium-day-chip>span:nth-child(2)>b{grid-row:1;grid-column:2;font:650 16px/1.2 system-ui!important;color:var(--em-ink)!important}
+#homeScreen .premium-day-chip .day-chip-stars{grid-row:1;grid-column:3;background:var(--home-progress-pill)!important;border:1px solid var(--home-progress-line)!important;border-radius:18px!important;color:var(--home-progress-gold)!important;padding:5px 10px!important}
+#homeScreen .premium-day-chip .day-chip-stars b{color:var(--home-progress-gold)!important;font:700 14px/1.2 system-ui!important;font-variant-numeric:tabular-nums}
+#homeScreen .premium-day-chip small{grid-row:2;grid-column:1/-1;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:0!important;border-top:1px solid var(--home-progress-line);padding-top:10px}
+#homeScreen .premium-day-chip small>i.dc{display:flex!important;flex-direction:column;align-items:center;gap:3px;padding:3px 4px!important;border-radius:0!important;background:transparent!important;font:500 11px/1.3 system-ui!important;color:var(--em-quiet)!important;min-width:0;word-break:break-word}
+#homeScreen .premium-day-chip small>i.dc+i.dc{border-left:1px solid var(--home-progress-line)}
+#homeScreen .premium-day-chip small>i.dc span{font:700 clamp(16px,5vw,22px)/1.15 system-ui!important;color:var(--em-ink)!important;font-variant-numeric:tabular-nums}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip):not(.hw-xp) #homeScreen .xp-bar{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:9px 10px;align-items:center;margin:8px 0 6px!important}
+#homeScreen .xp-bar .xp-level{grid-row:1;grid-column:1;justify-self:start;background:var(--home-progress-pill)!important;border:1px solid var(--home-progress-line)!important;color:var(--em-ink)!important;box-shadow:none!important;font:650 14px/1.2 system-ui!important;padding:7px 12px!important}
+#homeScreen .xp-bar .xp-text{grid-row:1;grid-column:2;color:var(--home-progress-gold)!important;text-shadow:none!important;font:700 14px/1.2 system-ui!important;font-variant-numeric:tabular-nums}
+#homeScreen .xp-bar .xp-progress{grid-row:2;grid-column:1/-1;height:7px!important;background:var(--home-progress-track)!important;border:0!important;min-width:0!important}
+#homeScreen .xp-bar .xp-fill{background:var(--home-progress-gold)!important;animation:none!important}
+#homeScreen .xp-bar .xp-fill::after{display:none!important}
+#homeScreen .premium-day-chip:focus-visible{outline:2px solid var(--home-progress-gold)!important;outline-offset:2px}
+html.km-phone body.em-design.hw-day #homeScreen .premium-day-chip,html.km-phone body.em-design.hw-xp #homeScreen .xp-bar{display:none!important}
+/* A real centered chevron, no rotated CSS arrow or inherited padding. */
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) :is(#v47NotifSheet,#v47GlassSheet,#v47PickSheet) .premium-tools-back{display:grid!important;place-items:center!important;padding:0!important;align-self:center!important;justify-self:start!important;box-sizing:border-box!important;line-height:1!important;transform:none!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) :is(#v47NotifSheet,#v47GlassSheet) .premium-tools-back::before{content:none!important;display:none!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #v47PickSheet .premium-tools-back::before{content:none!important;display:none!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) :is(#v47NotifSheet,#v47GlassSheet,#v47PickSheet) .premium-tools-back svg{display:block!important;flex:none!important;margin:0!important;transform:none!important;color:var(--em-ink)!important}
+/* Approved glass design, only for the existing email/Google account dialog. */
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #authModal{--auth-paper:#fff;--auth-ink:#17181b;--auth-muted:#64676d;--auth-line:#dfe0e4;--auth-glass:linear-gradient(145deg,#fafafc,#f0f1f3 54%,#f8f8fa);--auth-track:#e5e6e9;--auth-pill:#fff;--auth-gold:#805712;--auth-on:#fff;--auth-shadow:0 6px 16px #2223310b,inset 0 1px 2px #fff;padding:12px 12px max(12px,env(safe-area-inset-bottom))!important;align-items:flex-end!important}
+html.km-phone body.em-design.theme-dark:not(#km-off):not(#km-disabled):not(#km-skip) #authModal{--auth-paper:#000;--auth-ink:#f6f6f8;--auth-muted:#b4b4bb;--auth-line:#434449;--auth-glass:linear-gradient(145deg,#25262a,#17181b 54%,#202124);--auth-track:#292a2e;--auth-pill:#2b2c30;--auth-gold:#dfbc76;--auth-on:#241906;--auth-shadow:0 6px 16px #0005,inset 0 1px 1px #ffffff18}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #authModal .modal-content{box-sizing:border-box!important;width:100%!important;max-width:460px!important;max-height:calc(100dvh - 30px)!important;margin:0 auto!important;padding:14px 16px 18px!important;overflow-y:auto!important;overscroll-behavior:contain;border-radius:28px!important;border:1px solid var(--auth-line)!important;background:var(--auth-paper)!important;color:var(--auth-ink)!important;box-shadow:0 12px 40px #0004!important}
+#authModal .auth-glass-header{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;align-items:center;gap:4px;margin:0 0 14px}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #authModal .auth-glass-header h3{grid-column:2;grid-row:1;margin:0!important;color:var(--auth-ink)!important;font:700 clamp(17px,5vw,20px)/1.2 system-ui,sans-serif!important;letter-spacing:-.4px;text-align:center}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #authModal .auth-glass-header .close-modal{grid-column:3;grid-row:1;display:grid!important;place-items:center!important;float:none!important;width:42px!important;height:42px!important;padding:0!important;border-radius:50%!important;background:var(--auth-glass)!important;border:1px solid var(--auth-line)!important;box-shadow:var(--auth-shadow)!important;color:var(--auth-ink)!important}
+#authModal .close-modal svg{display:block;margin:0;pointer-events:none}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #authModal #authTabs{display:flex!important;gap:3px!important;padding:4px!important;margin:0 0 16px!important;background:var(--auth-track)!important;border:1px solid var(--auth-line)!important;border-radius:25px!important;box-shadow:inset 0 1px 4px #0001}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #authModal #authTabs button{flex:1;min-width:0;margin:0!important;min-height:40px!important;padding:8px 5px!important;border:0!important;border-radius:22px!important;background:transparent!important;color:var(--auth-muted)!important;box-shadow:none!important;font:600 14px/1.2 system-ui!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #authModal #authTabs button[aria-pressed=true]{background:var(--auth-pill)!important;color:var(--auth-ink)!important;box-shadow:0 2px 6px #0002!important;font-weight:700!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #authModal .auth-glass-fields{background:var(--auth-glass)!important;border:1px solid var(--auth-line)!important;border-radius:22px;box-shadow:var(--auth-shadow)!important;overflow:hidden}
+#authModal .auth-glass-field{display:block;padding:11px 14px 8px;min-width:0;text-align:left}
+#authModal .auth-glass-field+.auth-glass-field{border-top:1px solid var(--auth-line)}
+#authModal .auth-glass-field>span{display:block;font:600 12px/1.2 system-ui;color:var(--auth-muted)!important;margin:0 0 3px}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #authModal .auth-glass-field input{width:100%!important;box-sizing:border-box!important;min-height:35px!important;padding:3px 0!important;margin:0!important;font:500 16px/1.3 system-ui!important;color:var(--auth-ink)!important;-webkit-text-fill-color:currentColor!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:none}
+#authModal .auth-glass-field input::placeholder{color:var(--auth-muted)!important;opacity:1!important;-webkit-text-fill-color:currentColor!important}
+#authModal .auth-glass-field:focus-within{outline:2px solid var(--auth-gold);outline-offset:-2px;border-radius:14px}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #authModal :is(#loginBtn,#registerBtn,#sendResetBtn){width:100%!important;min-height:48px!important;margin:15px 0 0!important;padding:10px 12px!important;background:var(--auth-glass)!important;color:var(--auth-ink)!important;border:1px solid var(--auth-line)!important;border-radius:24px!important;font:680 15px/1.2 system-ui!important;box-shadow:var(--auth-shadow)!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #authModal #kunModalGoogle{margin:0 0 14px!important;min-height:48px!important;border-radius:24px!important;background:var(--auth-glass)!important;border:1px solid var(--auth-line)!important;color:var(--auth-ink)!important;font:650 15px/1.2 system-ui!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #authModal #kunModalGoogle span{color:var(--auth-ink)!important}
+#authModal :is(#loginForm,#registerForm,#forgotPasswordForm)>p{font:500 13px/1.45 system-ui!important;color:var(--auth-muted)!important;margin:12px 0 0!important}
+html.km-phone body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #authModal :is(#forgotPasswordLink,#continueAsGuest,#backToLoginLink){color:var(--auth-gold)!important;display:inline-block;padding:6px 0;min-height:26px;font:600 13px/1.3 system-ui!important;text-decoration:none}
+#authModal #authError:empty{display:none!important}
+#authModal #authError:not(:empty){font:550 13px/1.35 system-ui!important;color:#a93632!important;margin:10px 0 0!important}
+body.theme-dark #authModal #authError:not(:empty){color:#f3a5a0!important}
+#authModal :is(button,a):focus-visible{outline:2px solid var(--auth-gold)!important;outline-offset:2px}
+
+/* Same natural-height layout across login and registration. The hidden form
+   reserves its grid space but is not focusable, announced, or clickable. */
+#authModal .auth-glass-form-stack{display:grid;min-width:0}
+#authModal .auth-glass-form-stack>:is(#loginForm,#registerForm){grid-area:1/1;align-self:start;display:block!important;min-width:0}
+#authModal .auth-glass-form-stack>:is(#loginForm,#registerForm)[style*="display: none"]{visibility:hidden!important;pointer-events:none!important}
+#authModal .auth-glass-form-stack>#forgotPasswordForm{grid-area:1/1;align-self:start;min-width:0}
+#authModal:has(#forgotPasswordForm[style*="display: block"]) #kunModalGoogle{display:none!important}
+
+/* Group Khatm: reading and recruiting actions share the approved neutral auth glass.
+   Both recruiting and active rooms use neutral glass; handlers stay untouched. */
+#groupKhatmOverlay :is(#gkRead,#gkMark,#gkNew,#gkJoin,#gkCreate,#gkInv,#gkStart,#gkReward,#gkLogin),
+#groupKhatmOverlay :is(#gkDel,#gkLeave){
+  --gk-action-glass:linear-gradient(145deg,#fafafc,#f0f1f3 54%,#f8f8fa);
+  --gk-action-ink:#17181b;--gk-action-line:#dfe0e4;
+  --gk-action-shadow:0 6px 16px #2223310b,inset 0 1px 2px #fff;
+  min-height:48px!important;min-width:0!important;padding:10px 8px!important;
+  background:var(--gk-action-glass)!important;color:var(--gk-action-ink)!important;
+  border:1px solid var(--gk-action-line)!important;border-radius:24px!important;
+  box-shadow:var(--gk-action-shadow)!important;font:680 clamp(13px,3.55vw,15px)/1.2 system-ui!important;
+}
+body.theme-dark #groupKhatmOverlay :is(#gkRead,#gkMark,#gkNew,#gkJoin,#gkCreate,#gkInv,#gkStart,#gkReward,#gkLogin),
+body.theme-dark #groupKhatmOverlay :is(#gkDel,#gkLeave){
+  --gk-action-glass:linear-gradient(145deg,#25262a,#17181b 54%,#202124);
+  --gk-action-ink:#f6f6f8;--gk-action-line:#434449;
+  --gk-action-shadow:0 6px 16px #0005,inset 0 1px 1px #ffffff18;
+}
+#groupKhatmOverlay :is(#gkRead,#gkMark,#gkNew,#gkJoin,#gkCreate,#gkInv,#gkStart,#gkReward,#gkLogin):focus-visible,
+#groupKhatmOverlay :is(#gkDel,#gkLeave):focus-visible{outline:2px solid var(--km-gold,#805712)!important;outline-offset:2px}
+
+#groupKhatmOverlay :is(#gkDel,#gkLeave){--gk-action-ink:#a93632}
+body.theme-dark #groupKhatmOverlay :is(#gkDel,#gkLeave){--gk-action-ink:#f3a5a0}
+#groupKhatmOverlay :is(#gkRead,#gkMark,#gkNew,#gkJoin,#gkCreate,#gkInv,#gkStart,#gkReward,#gkLogin,#gkDel,#gkLeave):disabled{opacity:.45!important;cursor:not-allowed!important}
+
+/* Group overall progress only: same neutral glass with warm accent.
+   SVG dash offset remains owned by the original completion calculation. */
+#groupKhatmOverlay .gk-hero .gk-ring{
+  --gk-ring-track:#dfe0e4;--gk-ring-ink:#17181b;
+  --gk-ring-start:#ebce90;--gk-ring-end:#95651c;
+  --gk-ring-glass:radial-gradient(circle at 32% 20%,#fff,#f0f1f3 60%,#e6e7ea);
+  --gk-ring-shadow:inset 0 1px 2px #fff,0 5px 15px #22233115;
+  flex-shrink:0;border-radius:50%;background:var(--gk-ring-glass)!important;
+  box-shadow:var(--gk-ring-shadow)!important;overflow:visible;
+}
+body.theme-dark #groupKhatmOverlay .gk-hero .gk-ring{
+  --gk-ring-track:#3b3d42;--gk-ring-ink:#f6f6f8;
+  --gk-ring-start:#f6d895;--gk-ring-end:#ba8b3d;
+  --gk-ring-glass:radial-gradient(circle at 32% 20%,#34353a,#202124 62%,#111215);
+  --gk-ring-shadow:inset 0 1px 1px #ffffff25,0 5px 15px #0005;
+}
+#groupKhatmOverlay .gk-hero .gk-ring circle:first-of-type{stroke:var(--gk-ring-track)}
+#groupKhatmOverlay .gk-hero .gk-ring stop:first-child{stop-color:var(--gk-ring-start)}
+#groupKhatmOverlay .gk-hero .gk-ring stop:last-child{stop-color:var(--gk-ring-end)}
+#groupKhatmOverlay .gk-hero .gk-ring circle:nth-of-type(2){transition:stroke-dashoffset .35s ease;filter:drop-shadow(0 1px 1px #7f541d35)}
+#groupKhatmOverlay .gk-hero .gk-ring circle:nth-of-type(2)[stroke-dashoffset="264"]{opacity:0}
+#groupKhatmOverlay .gk-hero .gk-ring text{fill:var(--gk-ring-ink);font:750 22px/1 system-ui;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){#groupKhatmOverlay .gk-hero .gk-ring circle:nth-of-type(2){transition:none!important}}
+
+/* Recruiting light theme: readable invitation code and unassigned zero counts.
+   Keep existing avatars, typography, dark theme and active-room progress colors. */
+body.theme-light #groupKhatmOverlay:has(#gkInv) .gk-code{color:#563300!important}
+body.theme-light #groupKhatmOverlay:has(#gkInv) .gk-rc{color:#595b64!important}
+
+/* Group Khatm: centered, touch-friendly sticky glass navigation, scoped to this overlay. */
+html body #groupKhatmOverlay{--gk-nav-glass:linear-gradient(145deg,#fafafc,#f0f1f3 54%,#f8f8fa);--gk-nav-line:#dfe0e4;--gk-nav-ink:#17181b;--gk-nav-shadow:0 6px 16px #2223310b,inset 0 1px 2px #fff;padding-top:0!important}
+html body.theme-dark #groupKhatmOverlay{--gk-nav-glass:linear-gradient(145deg,#25262a,#17181b 54%,#202124);--gk-nav-line:#434449;--gk-nav-ink:#f6f6f8;--gk-nav-shadow:0 6px 16px #0005,inset 0 1px 1px #ffffff18}
+html body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #groupKhatmOverlay .overlay-header{position:sticky!important;top:calc(7px + var(--km-safe,env(safe-area-inset-top,0px)))!important;z-index:102!important;margin:calc(7px + var(--km-safe,env(safe-area-inset-top,0px))) auto 10px!important;width:calc(100% - var(--km-inset,12px) - var(--km-inset,12px))!important;max-width:500px!important;height:54px!important;min-height:54px!important;display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:3px;box-sizing:border-box;padding:4px 6px!important;border-radius:29px!important;background:var(--gk-nav-glass)!important;border:1px solid var(--gk-nav-line)!important;box-shadow:var(--km-float,var(--gk-nav-shadow))!important;color:var(--gk-nav-ink)!important;isolation:isolate!important;overflow:visible!important}
+html body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #groupKhatmOverlay .overlay-header .overlay-title{grid-column:2;grid-row:1;text-align:center!important;min-width:0;color:var(--gk-nav-ink)!important;font:625 clamp(15px,4.35vw,18px)/1.13 var(--gk-type,system-ui)!important;letter-spacing:-.42px!important}
+html body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #groupKhatmOverlay #gkBack{display:grid!important;place-items:center!important;grid-column:1;grid-row:1;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;margin:0!important;box-sizing:border-box;border-radius:50%!important;background:var(--gk-nav-glass)!important;border:1px solid var(--gk-nav-line)!important;box-shadow:var(--gk-nav-shadow)!important;color:var(--gk-nav-ink)!important;touch-action:manipulation}
+html body #groupKhatmOverlay #gkBack::before,html body #groupKhatmOverlay #gkBack::after{content:none!important}
+#groupKhatmOverlay #gkBack:active{scale:.95}
+#groupKhatmOverlay #gkBack svg{display:block;width:24px;height:24px;flex-shrink:0;pointer-events:none}
+#groupKhatmOverlay #gkBack:focus-visible{outline:2px solid var(--km-gold,#805712)!important;outline-offset:2px}
+#groupKhatmOverlay .overlay-header>span:last-child{width:auto!important}
+
+/* Group typography and icon details: system text, calm hierarchy and real names/ranges. */
+html body #groupKhatmOverlay{--gk-type:'-apple-system',BlinkMacSystemFont,system-ui,'Segoe UI',sans-serif;--gk-soft:#5d6069;--gk-accent:#805712;--gk-rank-fill:#e9eaed;--gk-track:#dedfe3}
+html body.theme-dark #groupKhatmOverlay{--gk-soft:#b7bac2;--gk-accent:#dfbc76;--gk-rank-fill:#292b30;--gk-track:#32343a}
+html body.em-design:not(#km-off):not(#km-disabled):not(#km-skip) #groupKhatmOverlay .gk-body{font-family:var(--gk-type)!important;font-size:15px;line-height:1.45;color:var(--gk-nav-ink)!important}
+#groupKhatmOverlay .gk-icon{display:inline-block;width:19px;height:19px;vertical-align:middle;flex:0 0 auto;overflow:hidden}
+#groupKhatmOverlay .gk-icon path{vector-effect:non-scaling-stroke}
+html body.em-design #groupKhatmOverlay .gk-btn{display:flex!important;align-items:center;justify-content:center;gap:6px;white-space:normal;text-align:center;line-height:1.25!important;font:600 clamp(12px,3.55vw,14px)/1.25 var(--gk-type)!important;letter-spacing:-.15px}
+#groupKhatmOverlay .gk-btn .gk-icon{width:17px;height:17px}
+#groupKhatmOverlay .gk-hero-t{min-width:0;gap:5px}
+html body.em-design #groupKhatmOverlay .gk-hero-t b{font:650 clamp(16px,4.7vw,20px)/1.24 var(--gk-type)!important;letter-spacing:-.3px!important;overflow-wrap:anywhere}
+html body.em-design #groupKhatmOverlay .gk-hero-t small{font:400 12.5px/1.35 var(--gk-type)!important;color:var(--gk-soft)!important;opacity:1!important;letter-spacing:0!important}
+html body.em-design #groupKhatmOverlay .gk-code{color:var(--gk-accent)!important;font:650 13px/1.3 var(--gk-type)!important;font-variant-numeric:tabular-nums!important;letter-spacing:.8px!important}
+html body.em-design #groupKhatmOverlay .gk-note{color:var(--gk-soft)!important;opacity:1!important;font:400 12.5px/1.45 var(--gk-type)!important;letter-spacing:0!important}
+html body.em-design #groupKhatmOverlay .gk-mine{background:var(--gk-nav-glass)!important;border:1px solid var(--gk-nav-line)!important;box-shadow:var(--gk-nav-shadow)!important;border-radius:22px!important;padding:13px 15px!important;gap:12px}
+html body.em-design #groupKhatmOverlay .gk-mine small{color:var(--gk-soft)!important;opacity:1!important;font:500 12px/1.4 var(--gk-type)!important;letter-spacing:0!important}
+html body.em-design #groupKhatmOverlay .gk-mine b{font:650 19px/1.3 var(--gk-type)!important;letter-spacing:-.4px!important;font-variant-numeric:tabular-nums}
+html body.em-design #groupKhatmOverlay .gk-h{color:var(--gk-soft)!important;opacity:1!important;font:600 13px/1.35 var(--gk-type)!important;letter-spacing:.1px!important;margin:17px 7px 8px!important}
+html body.em-design #groupKhatmOverlay .gk-row{gap:9px!important;padding:11px 6px!important;margin-bottom:0!important;align-items:center}
+html body.em-design #groupKhatmOverlay .gk-rank{display:grid;place-items:center;flex:0 0 23px;width:23px;height:23px;border-radius:50%;background:var(--gk-rank-fill);color:var(--gk-soft)!important;font:600 11px/1 var(--gk-type)!important;opacity:1!important;letter-spacing:0!important}
+#groupKhatmOverlay .gk-av{flex-shrink:0;display:grid;place-items:center}
+#groupKhatmOverlay .gk-rm{gap:3px;overflow:visible}
+html body.em-design #groupKhatmOverlay .gk-rm b{color:var(--gk-nav-ink)!important;font:600 14px/1.25 var(--gk-type)!important;letter-spacing:-.15px!important;overflow-wrap:anywhere;white-space:normal}
+#groupKhatmOverlay .gk-rm b .gk-icon{color:var(--gk-accent);width:13px;height:13px}
+html body.em-design #groupKhatmOverlay .gk-rm small{color:var(--gk-soft)!important;opacity:1!important;font:400 11.5px/1.35 var(--gk-type)!important;letter-spacing:0!important}
+#groupKhatmOverlay .gk-rm i{height:4px;background:var(--gk-track)!important}
+html body.em-design #groupKhatmOverlay .gk-rc{color:var(--gk-soft)!important;opacity:1!important;font:600 12px/1.3 var(--gk-type)!important;font-variant-numeric:tabular-nums;flex-shrink:0;letter-spacing:0!important}
+html body.em-design #groupKhatmOverlay .gk-banner{display:flex;align-items:flex-start;gap:10px;background:var(--gk-nav-glass)!important;border:1px solid var(--gk-nav-line)!important;box-shadow:var(--gk-nav-shadow)!important;border-radius:18px!important;color:var(--gk-soft)!important;font:400 13px/1.5 var(--gk-type)!important}
+#groupKhatmOverlay .gk-banner .gk-icon{color:var(--gk-accent);margin-top:1px}
+html body.em-design #groupKhatmOverlay .gk-card{background:var(--gk-nav-glass)!important;border:1px solid var(--gk-nav-line)!important;box-shadow:var(--gk-nav-shadow)!important;border-radius:20px!important;color:var(--gk-nav-ink)!important;text-align:start}
+#groupKhatmOverlay .gk-card b{font:600 15px/1.4 var(--gk-type)!important;overflow-wrap:anywhere}
+#groupKhatmOverlay .gk-card small{display:flex;align-items:center;gap:4px;opacity:1!important;color:var(--gk-soft)!important;font:400 12px/1.3 var(--gk-type)!important}
+#groupKhatmOverlay .gk-card small .gk-icon{width:14px;height:14px;color:var(--gk-accent)}
+#groupKhatmOverlay .gk-card>span{display:grid;place-items:center;width:22px;flex-shrink:0;color:var(--gk-soft);opacity:1}
+#groupKhatmOverlay .gk-empty-art .gk-icon{width:40px;height:40px;color:var(--gk-accent)}
+#groupKhatmOverlay .gk-form h3{font:650 19px/1.3 var(--gk-type)!important;letter-spacing:-.25px}
+#groupKhatmOverlay .gk-form label{font:500 14px/1.4 var(--gk-type)!important}
+#groupKhatmOverlay .gk-form :is(input:not([type=range]),select){font:400 14px/1.4 var(--gk-type)!important;background:var(--gk-nav-glass)!important;border-color:var(--gk-nav-line)!important;color:var(--gk-nav-ink)!important}
+
+#groupKhatmOverlay .gk-mine small .gk-icon,#groupKhatmOverlay .gk-h .gk-icon{width:15px;height:15px;margin-right:3px;color:var(--gk-accent)}
+#groupKhatmOverlay .gk-empty #gkLogin{width:100%;margin-top:12px}
+
+/* Keep the original bottom-left hero tile, crop out its atlas seam without stretching. */
+html body.em-design #groupKhatmOverlay .gk-body::before{background-size:200% auto!important;background-position:0% 100%!important;height:clamp(164px,45vw,235px)!important}

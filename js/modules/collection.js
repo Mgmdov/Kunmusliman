@@ -123,7 +123,7 @@ document.getElementById('collectionLayout')?.addEventListener('click', e => {
 });
 document.getElementById('refreshCollectionBtn')?.addEventListener('click', function() {
     window.ALL_COLLECTION_CARDS = initializeAllCollectionCards();
-    localStorage.setItem('all_collection_cards', JSON.stringify(window.ALL_COLLECTION_CARDS));
+    try { localStorage.setItem('all_collection_cards', JSON.stringify(window.ALL_COLLECTION_CARDS)); } catch (e) { console.warn('Каталог карточек доступен без локального кэша:', e?.name); }
     renderCollection(); if (typeof showNotification === 'function') showNotification('Коллекция обновлена');
 });
 setTimeout(() => {

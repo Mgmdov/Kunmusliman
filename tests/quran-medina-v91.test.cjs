@@ -18,7 +18,13 @@ test('self-hosted Medinan edition has all 604 pages, 6236 distinct verse locatio
 });
 test('Medina uses a separate page layout without changing previous mode, and preserves original markRead handler',()=>{
  const js=fs.readFileSync('js/modules/quran-reader.js','utf8'),css=fs.readFileSync('css/quran-medina.css','utf8');
- assert.match(js,/function gs\(\)\{return lsGet\('qr_s'\)\|\|\{\};\}/);
+ assert.match(js,/function gs\(\)\{return qrRecord\(lsGet\('qr_s'\)\);\}/);
+ // Storage guards are stricter than the original truthiness fallback: arrays,
+ // primitives and null must not become reader settings across migrations.
+ const recordSource=js.match(/function qrRecord\(v\)\{[^\n]*\}/)[0];
+ const record=vm.runInNewContext(recordSource+';qrRecord');
+ assert.deepEqual(JSON.parse(JSON.stringify(record({mode:'medina'}))),{mode:'medina'});
+ for(const bad of [null,undefined,[],false,123,'medina'])assert.deepEqual(JSON.parse(JSON.stringify(record(bad))),{});
  assert.match(js,/data-act="mode-medina"/);assert.match(js,/data-act="mode-mushaf"/);assert.match(js,/data-act="mode-tr"/);
  assert.match(js,/if\(setting\('mode','medina'\)==='medina'\)\{renderMedina\(focus\);return;/);
  assert.match(js,/renderMedina\(null\)/);

@@ -5,7 +5,8 @@ const geo=fs.readFileSync(path.join(__dirname,'../js/modules/prayer-geo.js'),'ut
 const read=f=>JSON.parse(fs.readFileSync(path.join(__dirname,'../data',f)));
 const boundary=read('prayer-geo/moscow-pilot.geojson');
 const chechnya=read('prayer-geo/chechnya-pilot.geojson');
-const official=read('prayer-geo/moscow-official.json');
+// Historical deterministic observation; daily public JSON is refreshed independently.
+const official=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/moscow-official-2026-12-27.json'),'utf8'));
 function app(start='2026-12-27T09:00:00+03:00', regional=false){
  const elements={},storage=new Map(),requests=[],events=[],geoCalls=[];
  const el=id=>elements[id] ||= {addEventListener(){}};

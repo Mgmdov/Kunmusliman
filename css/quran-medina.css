@@ -81,3 +81,16 @@ body #qrOverlay[data-reader-theme="dark"]{color-scheme:only dark}
 #qrOverlay[data-reader-theme] :is(.qr-medina-stage,.qr-medina-track,.qr-medina-panel){background:var(--qr-bg)!important}
 body #qrOverlay[data-reader-theme] .qr-medina-fit :is(quran-madina-html,.qr-medina-flow){color:var(--qr-ink,var(--qr-ayah))!important}
 body #qrOverlay[data-reader-theme] .qr-medina-fit :is(quran-madina-html *,.qr-medina-flow .qr-flow,.qr-medina-flow .qr-ay,.qr-medina-flow .qr-ay *){color:inherit!important}
+
+/* Magnifier is a temporary, inert projection of the current rendered plate.
+   No dimensions or touch rules of the actual reading surface are changed. */
+#qrOverlay .qr-medina-lens{position:fixed;left:0;top:0;z-index:6;border:1.5px solid #fff9;border-radius:50%;overflow:hidden;pointer-events:none;isolation:isolate;box-shadow:0 6px 22px #0005,inset 0 0 0 2px #fff3;background:var(--qr-bg);will-change:transform;animation:qrLensAppear .12s ease-out}
+#qrOverlay .qr-medina-lens::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1px #fff6,inset 0 0 12px #9ca8b221;background:linear-gradient(155deg,#ffffff17,transparent 28% 80%,#ffffff0d);z-index:2}
+#qrOverlay .qr-medina-lens-copy{position:absolute!important;transform-origin:top left!important;pointer-events:none;user-select:none;-webkit-user-select:none;max-width:none!important;overflow:visible!important;flex:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#qrOverlay .qr-medina-lens-fixed quran-madina-html-line{padding-block:var(--medina-line-gap,1.6px)}
+#qrOverlay .qr-medina-lens-fixed quran-madina-html-line:has(.quran-madina-html-sura-start)::before{background-color:var(--qr-fg)!important}
+#qrOverlay .qr-medina-lens-copy .qr-lens-ay.bm,#qrOverlay .qr-medina-lens-copy .qr-lens-ay.playing{text-decoration:underline;text-decoration-color:#c49b4f;text-underline-offset:.18em}
+body #qrOverlay[data-reader-theme] .qr-medina-lens-copy :is(quran-madina-html-line,quran-madina-html-line *, .qr-lens-ay, .qr-lens-ay *){color:inherit!important}
+#qrOverlay[data-reader-theme="dark"] .qr-medina-lens{border-color:#f7ecd184;box-shadow:0 6px 22px #0009,inset 0 0 0 2px #ffffff18}
+@keyframes qrLensAppear{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#qrOverlay .qr-medina-lens{animation:none}}

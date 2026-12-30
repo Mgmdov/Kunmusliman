@@ -38,12 +38,27 @@ function followingDay(day) {
 }
 
 function validPrayerDay(data, day, tz) {
-  if (!data?.meta?.timezone || (tz && data.meta.timezone !== tz) || data.date?.gregorian?.date !== day) return false;
+  const zone = data?.meta?.timezone;
+  if (typeof zone !== 'string' || (tz && zone !== tz) || data.date?.gregorian?.date !== day || !/^\d{2}-\d{2}-\d{4}$/.test(day)) return false;
   if (data.meta.regionalCity && data.timings?.Dhuhr?.slice(11, 16) !== '12:30') return false;
-  return PRAYER_ROWS.every(key => {
-    const time = data.timings?.[key];
-    return typeof time === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:\d\d)$/.test(time) && Number.isFinite(Date.parse(time));
-  });
+  // The API label alone is insufficient: each instant must belong to this
+  // local calendar day, its encoded wall time must agree with the IANA zone,
+  // and the six events must be ordered. Otherwise do not cache or schedule it.
+  const expected=day.split('-').reverse().join('-');
+  try {
+    const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+    let previous=-Infinity;
+    for (const key of ['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha']) {
+      const time=data.timings?.[key];
+      if (typeof time !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:\d\d)$/.test(time) || time.slice(0,10)!==expected) return false;
+      const at=Date.parse(time);
+      if(!Number.isFinite(at)||at<=previous)return false;
+      const values={};for(const part of fmt.formatToParts(at))values[part.type]=part.value;
+      if(`${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}:${values.second}`!==time.slice(0,19))return false;
+      previous=at;
+    }
+    return true;
+  } catch(e) {return false;}
 }
 
 function prayerEvents() {
@@ -517,15 +532,25 @@ async function runSearch() {
 }
 
 // ---------- Геопозиция ----------
-let boundaryPromise=null;
+let boundaryPromise=null, boundaryComplete=false, deferredSavedDistrict=0;
 async function publicDistricts() {
   if(!globalThis.KunPrayerGeo)return [];
   try{
-    if(!boundaryPromise)boundaryPromise=Promise.all(['moscow-pilot.geojson','chechnya-pilot.geojson'].map(name=>fetch('./data/prayer-geo/'+name).then(r=>r.ok?r.json():null).catch(()=>null)));
-    const files=await boundaryPromise;
-    return files.flatMap(file=>file?.license==='https://opendatacommons.org/licenses/odbl/1-0/'&&Array.isArray(file.features)?file.features:[]);
-  }catch(e){return [];}
+    if(!boundaryPromise){
+      const pending=Promise.all(['moscow-pilot.geojson','chechnya-pilot.geojson'].map(name=>fetch('./data/prayer-geo/'+name).then(r=>r.ok?r.json():null).catch(()=>null))).then(files=>{
+        const valid=files.filter(file=>file?.license==='https://opendatacommons.org/licenses/odbl/1-0/'&&Array.isArray(file.features)&&file.features.length>0);
+        boundaryComplete=valid.length===files.length;
+        // Retry a failed or incomplete local download. Never permanently pin an
+        // empty boundary result after starting the application offline.
+        if(!boundaryComplete&&boundaryPromise===pending)boundaryPromise=null;
+        return valid.flatMap(file=>file.features);
+      });
+      boundaryPromise=pending;
+    }
+    return await boundaryPromise;
+  }catch(e){boundaryPromise=null;boundaryComplete=false;return [];}
 }
+
 async function matchedPublicDistrict(coords){
   const features=await publicDistricts();
   return globalThis.KunPrayerGeo?.matchLocation(coords,features)||null;
@@ -588,6 +613,10 @@ async function loadSavedLocation() {
         const features=await publicDistricts();if(request!==locationRequest)return false;
         const stored=saved.geoPolicy==='public-centroid-v1'&&features.find(f=>f.properties?.id===saved.geoId&&f.properties.center.lat===Number(saved.lat)&&f.properties.center.lng===Number(saved.lng));
         const match=stored?{...stored.properties,id:stored.properties.id,lat:stored.properties.center.lat,lng:stored.properties.center.lng,geoPolicy:'public-centroid-v1'}:null;
+        // A temporary local boundary failure is not proof that a saved public
+        // district is invalid. Keep the unverified preference but do not use or
+        // transmit its coordinates; retry verification when connectivity returns.
+        if(!match&&saved.geoPolicy==='public-centroid-v1'&&!boundaryComplete){deferredSavedDistrict=request;PL.setText('Район не удалось подтвердить без локальной карты. Повторим после подключения или выберите город вручную.');return false;}
         // Legacy auto cache contained precise coordinate values. Drop, do not re-use or export.
         if(!match){try{localStorage.removeItem('prayerLocation');localStorage.removeItem('prayer_last_response');}catch(e){}PL.setText('Район не определён. Выберите город вручную или определите геопозицию снова.');return false;}
         setPlaceInputs(match.city,match.country);return fetchPrayerByCoords(match.lat,match.lng,match.city,match.country,!!saved.auto,match.regionCode,match);
@@ -620,9 +649,10 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refreshPrayerSchedule(prayerState);
 });
 document.addEventListener('kunmusliman:prayer-push-state',()=>{if(!prayerState)return;const state=prayerState;if(backgroundPrayerActive()){for(const day of Object.keys(state.days))if(state.days[day]?.meta.regionalSnapshot||state.days[day]?.meta.officialSource==='moscow-cathedral')delete state.days[day];}displayPrayerSchedule(state);state.snapshotRetry=0;void refreshPrayerSchedule(state,true);});
-window.addEventListener('online', () => {
-  refreshPrayerSchedule(prayerState, true);
-  resolvePrayerRegion(prayerState);
+window.addEventListener('online', async () => {
+  if(!prayerState&&deferredSavedDistrict&&deferredSavedDistrict===locationRequest)return loadSavedLocation();
+  await refreshPrayerSchedule(prayerState, true);
+  await resolvePrayerRegion(prayerState);
 });
 window.addEventListener('pageshow', () => refreshPrayerSchedule(prayerState));
 setTimeout(loadSavedLocation, 500);

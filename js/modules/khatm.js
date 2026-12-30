@@ -15,19 +15,43 @@ async function syncKhatmSurahFromPage(page) {
         const res = await fetch(`https://api.alquran.cloud/v1/page/${safePage}/quran-uthmani`);
         if (!res.ok) throw new Error('Quran API unavailable');
         const json = await res.json();
-        const first = json?.data?.ayahs?.[0];
+        const first=json?.code===200?window.KunWalletManagedKhatm?.coverageRowsFromRemote?.(safePage,json?.data)?.[0]:null;
+        if(!first)throw new Error('Invalid Quran page identity');
         // Не позволяем более старому запросу перезаписать новую позицию.
         if (requestId !== khatmSyncRequest || window.kunWalletLegacyMutationAllowed?.()===false || userData.khatm!==k) return;
-        if (first?.surah?.number) {
-            k.currentSura = first.surah.number;
-            k.currentAyah = first.numberInSurah || 1;
-        }
+        k.currentSura=first.surah;
+        k.currentAyah=first.ayah;
     } catch (e) {
         // Офлайн: сохраняем страницу и последнюю достоверно известную суру.
     }
     if (requestId !== khatmSyncRequest || window.kunWalletLegacyMutationAllowed?.()===false || userData.khatm!==k) return;
     updateKhatmUI();
     saveUserData();
+}
+// A reading round and its lifetime-in-round credits are separate.
+// Explicit restart only clears active progress, never rewards already earned.
+function khatmIds(values, max) {
+    return [...new Set((Array.isArray(values)?values:[]).filter(n=>Number.isInteger(n)&&n>=1&&n<=max))];
+}
+function newKhatmRewardLedger(round) {
+    return {version:1, round, pages:[], surahs:[], activePages:[], uncertainPages:false};
+}
+function khatmRewardLedger(k) {
+    const round=Number(k.completedKhatms)||0, r=k.rewardLedger;
+    if(r?.version===1&&r.round===round) {
+        const pages=khatmIds(r.pages,604), active=r.activePages===null?null:khatmIds(r.activePages,604);
+        const ledger={version:1,round,pages,surahs:khatmIds([...(Array.isArray(r.surahs)?r.surahs:[]),...(Array.isArray(k.confirmedSurahs)?k.confirmedSurahs:[])],114),
+            activePages:active!==null&&active.length===(Number(k.readPages)||0)?active:null,uncertainPages:r.uncertainPages!==false};
+        if(active===null||active.length!==(Number(k.readPages)||0))ledger.uncertainPages=true;
+        return k.rewardLedger=ledger;
+    }
+    const progress=Math.max(0,Number(k.readPages)||0), total=Math.max(0,Number(k.totalPagesRead)||0), ledger=newKhatmRewardLedger(round);
+    ledger.surahs=khatmIds(k.confirmedSurahs,114);
+    // Historical aggregate counters don't establish which page was paid.
+    // Keep progress usable but don't reissue page rewards after a reset
+    // of an ambiguous old round. Exact identities are tracked from now on.
+    if(progress||total>round*604||k.resetAt){ledger.uncertainPages=true;ledger.activePages=progress?null:[];}
+    return k.rewardLedger=ledger;
 }
 function resetKhatmPosition(k) {
     if(window.kunWalletLegacyMutationAllowed?.()===false)return;
@@ -44,6 +68,8 @@ function finishKhatm() {
     k.totalPagesRead = Math.max(Number(k.totalPagesRead) || 0, k.completedKhatms * 604);
     k.lastCompletion = new Date().toISOString();
     resetKhatmPosition(k);
+    k.resetAt=0;
+    k.rewardLedger=newKhatmRewardLedger(k.completedKhatms);
     const sequential = typeof window.kunQueueReward === 'function';
     addXP(1000,{quiet:sequential});
     const before = new Set(userData.unlockedCards || []);
@@ -68,20 +94,36 @@ function advanceKhatmPages(count) {
     const requested = Math.max(0, Math.trunc(Number(count) || 0));
     const old = Math.min(604, Math.max(0, Math.trunc(Number(k.readPages)||0)));
     const from = Math.min(604, Math.max(1, Math.trunc(Number(k.currentPage)||1)));
-    const added = Math.min(requested, 604-old);
-    if (!added) { if (old === 604) finishKhatm(); return; }
-    k.readPages = old + added;
-    const previous = (Number(k.completedKhatms) || 0) * 604 + old;
-    k.totalPagesRead = Math.max(previous, Number(k.totalPagesRead) || 0) + added;
-    window.completeDailyTask?.('read_quran');
-    window.kunRecordWeeklyQuran?.(Number(k.completedKhatms)||0,from,added);
-    const end = from + added - 1;
-    trackKhatmCompletedSurahs(from, Math.min(604,end));
-    if (end > 604) trackKhatmCompletedSurahs(1,end - 604);
-    k.currentPage = end % 604 + 1;
-    window.addArmyMerit?.('quran');
-    addXP(typeof window.kunXPBudget==='function'?window.kunXPBudget('quran',added*5):added*5,{quiet:typeof window.kunQueueReward==='function'});
-    addStarForPage();
+    const ledger=khatmRewardLedger(k), active=ledger.activePages===null?null:new Set(ledger.activePages);
+    if (!requested || old===604) { if(old===604)finishKhatm();return; }
+    const maxSteps=Math.min(604,active?requested:Math.min(requested,604-old));
+    const traversed=[];
+    let next=from;
+    for(let i=0;i<maxSteps&&(!active||active.size<604);i++){
+        const p=next;next=p%604+1;traversed.push(p);if(active)active.add(p);
+    }
+    if(!traversed.length)return;
+    const credited=new Set(ledger.pages), newly=[];
+    for(const p of traversed)if(!credited.has(p)){credited.add(p);newly.push(p);}
+    ledger.pages=[...credited];
+    if(active)ledger.activePages=[...active];
+    k.readPages=active?active.size:old+traversed.length;
+    const eligible=k.resetAt&&ledger.uncertainPages?[]:newly;
+    const base=(Number(k.completedKhatms)||0)*604;
+    const previous=Math.max(base,Number(k.totalPagesRead)||0,k.resetAt?base:base+old);
+    k.totalPagesRead=Math.max(previous+eligible.length,base+k.readPages);
+    // Record new credits before any callback which can save the profile.
+    k.currentPage=next;
+    const end=from+traversed.length-1;
+    trackKhatmCompletedSurahs(from,Math.min(604,end));
+    if(end>604)trackKhatmCompletedSurahs(1,end-604);
+    if(eligible.length){
+        window.completeDailyTask?.('read_quran');
+        for(const p of eligible)window.kunRecordWeeklyQuran?.(Number(k.completedKhatms)||0,p,1);
+        window.addArmyMerit?.('quran');
+        addXP(typeof window.kunXPBudget==='function'?window.kunXPBudget('quran',eligible.length*5):eligible.length*5,{quiet:typeof window.kunQueueReward==='function'});
+        addStarForPage();
+    }
     if (k.readPages === 604) { finishKhatm(); return; }
     updateKhatmUI();
     saveUserData();
@@ -106,17 +148,20 @@ function readKhatmJSON(key, fallback) {
 function writeKhatmJSON(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
 
 async function fetchKhatmPageRows(page, cache) {
-    if (Array.isArray(cache[page]) && cache[page].length) return cache[page];
+    const validator=window.KunWalletManagedKhatm;
+    // A previous release accepted unchecked cache records. Verify their exact
+    // canonical identities before reusing them, including offline.
+    if(!validator?.validCoverageRows||!validator?.coverageRowsFromRemote)throw new Error('Quran page identity unavailable');
+    if(validator.validCoverageRows(page,cache[page]))return cache[page];
+    delete cache[page];
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = setTimeout(() => { if (ctrl) ctrl.abort(); }, 10000);
     try {
         const response = await fetch(`https://api.alquran.cloud/v1/page/${page}/quran-uthmani`, ctrl ? { signal: ctrl.signal } : undefined);
         if (!response.ok) throw new Error('Не удалось получить данные страницы ' + page);
         const json = await response.json();
-        const rows = (json?.data?.ayahs || []).map(a => ({
-            surah: Number(a.surah?.number), ayah: Number(a.numberInSurah), total: Number(a.surah?.numberOfAyahs)
-        })).filter(a => a.surah && a.ayah && a.total);
-        if (!rows.length) throw new Error('Пустой ответ для страницы ' + page);
+        const rows=json?.code===200?validator.coverageRowsFromRemote(page,json?.data):null;
+        if(!rows)throw new Error('Неверные данные страницы '+page);
         cache[page] = rows;
         return rows;
     } finally { clearTimeout(timer); }
@@ -153,7 +198,7 @@ async function trackKhatmCompletedSurahs(firstPage,lastPage){
         do{
             khatmTrackAgain=false;
             if(window.userData!==profile||window.kunWalletLegacyMutationAllowed?.()===false)break;
-            const cache=readKhatmJSON(KHATM_CACHE_KEY,{}),completed=new Set(),processed=new Set(),failed=[];
+            const stored=readKhatmJSON(KHATM_CACHE_KEY,{}),cache=stored&&typeof stored==='object'&&!Array.isArray(stored)?stored:{},completed=new Set(),processed=new Set(),failed=[];
             const queue=profile.surahPendingPages.slice();
             for(let i=0;i<queue.length;i+=4){
                 const batch=queue.slice(i,i+4),settled=await Promise.allSettled(batch.map(page=>fetchKhatmPageRows(page,cache)));
@@ -164,7 +209,8 @@ async function trackKhatmCompletedSurahs(firstPage,lastPage){
             writeKhatmJSON(KHATM_CACHE_KEY,cache);
             profile.surahPendingPages=(profile.surahPendingPages||[]).filter(n=>!processed.has(n));
             const unlocked=[];
-            [...completed].sort((a,b)=>a-b).forEach(n=>{try{if(unlockSurahAchievement(n))unlocked.push(n);}catch(e){console.warn('Не удалось выдать карточку суры',n,e);}});
+            const replayed=profile.khatm?.resetAt?new Set(khatmRewardLedger(profile.khatm).surahs):new Set();
+            [...completed].sort((a,b)=>a-b).forEach(n=>{try{if(!replayed.has(n)&&unlockSurahAchievement(n))unlocked.push(n);}catch(e){console.warn('Не удалось выдать карточку суры',n,e);}});
             if(unlocked.length&&typeof window.kunQueueReward==='function')window.checkAllAchievements?.();
             else if(unlocked.length&&typeof window.showNotification==='function')window.showNotification('Карточки завершённых сур добавлены в коллекцию.');
             if(profile.surahPendingPages.length&&!khatmOfflineNoticeShown&&typeof window.showNotification==='function'){khatmOfflineNoticeShown=true;window.showNotification('Не удалось проверить отмеченные страницы. Проверка продолжится при подключении к интернету.');}
@@ -216,7 +262,7 @@ function unlockSurahAchievement(num) {
     prophetIds.forEach(id => { if (typeof unlockProphet === 'function') unlockProphet(id); });
     const sequential = typeof window.kunQueueReward === 'function';
     if (sequential && !wasCardUnlocked) window.kunQueueReward({cards:[{id:cardId,name:SURA_NAMES_RU[num-1]}]});
-    if (!wasSurahUnlocked) {
+    if (!wasSurahUnlocked && !wasCardUnlocked) {
         const surahName = SURA_NAMES_RU[num-1];
         addXP(100,{quiet:sequential});
         if (!sequential) showNotification(`📖 Сура «${surahName}» открыта! Карточка суры${prophetIds.length ? ' и карточки упомянутых пророков' : ''} добавлены в коллекцию · +100 XP`);
@@ -236,19 +282,25 @@ function completeCurrentSurah() {
     const cur = Number(k.currentSura) || 1;
     if (!Number.isInteger(cur) || cur < 1 || cur > 114) return;
     ++khatmSyncRequest;
-    unlockSurahAchievement(cur);
+    const ledger=khatmRewardLedger(k);
     k.confirmedSurahs ||= [];
-    if (!k.confirmedSurahs.includes(cur)) {
-        k.confirmedSurahs.push(cur);
-        if (cur < 114) addXP(50 * cur,{quiet:typeof window.kunQueueReward==='function'});
+    const firstConfirm=!k.confirmedSurahs.includes(cur), firstCredit=firstConfirm&&!ledger.surahs.includes(cur);
+    if(firstConfirm)k.confirmedSurahs.push(cur);
+    if(firstCredit){
+        ledger.surahs.push(cur);
+        // Replay advances the reader but must not restore incomplete legacy
+        // reward markers or re-trigger prophet/achievement unlock paths.
+        unlockSurahAchievement(cur);
+        if(cur<114)addXP(50*cur,{quiet:typeof window.kunQueueReward==='function'});
     }
     if (k.confirmedSurahs.length === 114) { finishKhatm(); return; }
     // Переход к последней суре сам по себе не означает полный хатм.
     k.currentSura = cur === 114 ? SURA_NAMES_RU.findIndex((_, i) => !k.confirmedSurahs.includes(i+1)) + 1 : cur + 1;
     k.currentAyah = 1;
     k.currentPage = window.khatmSurahStart?.(k.currentSura) || 1;
-    if (typeof window.kunQueueReward==='function') window.checkAllAchievements?.();
-    else showNotification(`📖 Сура «${SURA_NAMES_RU[cur-1]}» завершена. Отмечено ${k.confirmedSurahs.length} из 114.`);
+    if (typeof window.kunQueueReward==='function') {
+        if(firstCredit)window.checkAllAchievements?.();
+    } else showNotification(`📖 Сура «${SURA_NAMES_RU[cur-1]}» завершена. Отмечено ${k.confirmedSurahs.length} из 114.`);
     updateKhatmUI();
     saveUserData();
 }
@@ -339,21 +391,31 @@ document.getElementById('removePageBtn')?.addEventListener('click', () => {
     const k = userData.khatm || (userData.khatm = {});
     const current = Math.max(0, Math.trunc(Number(k.readPages)||0));
     if (current <= 0) return;
-    k.readPages = current - 1;
-    k.currentPage = (Number(k.currentPage)||1) === 1 ? 604 : k.currentPage - 1;
-    k.totalPagesRead = Math.max((Number(k.completedKhatms)||0) * 604 + k.readPages, (Number(k.totalPagesRead)||0)-1);
+    const ledger=khatmRewardLedger(k);
+    k.readPages=current-1;
+    k.currentPage=ledger.activePages?.length?ledger.activePages.pop():((Number(k.currentPage)||1)===1?604:k.currentPage-1);
+    // Undo changes active progress, not the previously granted reward ledger.
+    k.totalPagesRead=Math.max((Number(k.completedKhatms)||0)*604+k.readPages,Number(k.totalPagesRead)||0);
     writeKhatmJSON('qr_readpages', readKhatmJSON('qr_readpages', []).filter(pg => pg !== k.currentPage));
     updateKhatmUI(); saveUserData(); syncKhatmSurahFromPage(k.currentPage);
 });
-// A legacy round has no reliable per-page credit ledger. Never restart an
-// already credited round locally: that could duplicate rewards.
+// Legacy clients keep an account-local reward ledger. Old aggregate-only
+// page history is conservatively nonrewardable within the reset round.
 function restartUncreditedLegacyKhatm() {
     if(window.kunWalletLegacyMutationAllowed?.()===false || checkKhatmCooldown())return false;
     const k=userData.khatm;
-    if(!k || Number(k.readPages)!==0 || (k.confirmedSurahs||[]).length ||
-       k.resetAt || Number(k.totalPagesRead||0)>(Number(k.completedKhatms)||0)*604)return false;
-    ++khatmSyncRequest;
-    Object.assign(k,{readPages:0,currentPage:1,currentSura:1,currentAyah:1,confirmedSurahs:[]});
+    if(!k)return false;
+    const ledger=khatmRewardLedger(k);
+    const owned=Array.isArray(userData.unlockedCards)?userData.unlockedCards.filter(id=>typeof id==='string'&&/^su[1-9]\d{0,2}$/.test(id)).map(id=>Number(id.slice(2))):[];
+    // Lifetime unlocks are a useful conservative clue only in the first
+    // Khatm. In genuine later rounds, they predate the current round and
+    // cannot suppress a previously uncredited manual round reward.
+    if(ledger.round===0)ledger.surahs=khatmIds([...ledger.surahs,...(Array.isArray(userData.unlockedSurahs)?userData.unlockedSurahs:[]),...owned],114);
+    ledger.activePages=[];
+    // Keep cumulative totals and completed reading/reward records intact.
+    k.totalPagesRead=Math.max((Number(k.completedKhatms)||0)*604+(Number(k.readPages)||0),Number(k.totalPagesRead)||0);
+    k.resetAt=Math.max(Date.now(),(Number(k.resetAt)||0)+1);
+    resetKhatmPosition(k);
     writeKhatmJSON('qr_last',{p:1,s:1,a:1,t:Date.now()});
     updateKhatmUI();saveUserData();return true;
 }
@@ -361,7 +423,7 @@ document.getElementById('resetKhatmBtn')?.addEventListener('click', () => {
     if(window.kunWalletLegacyMutationAllowed?.()===false)return;
     if (checkKhatmCooldown()) { showNotification('⏳ Сейчас перерыв после хатма!'); return; }
     if (!confirm('Начать личный хатм заново? Текущий прогресс будет сброшен, чтение начнётся с Аль-Фатихи (стр. 1, аят 1). Закладки, завершённые хатмы, карточки, звёзды и групповой хатм сохранятся.'))return;
-    if (!restartUncreditedLegacyKhatm())showNotification('Для безопасного сброса зачтённого прогресса нужна синхронизация с единым кошельком.');
+    if (!restartUncreditedLegacyKhatm())showNotification('Не удалось сбросить личный хатм. Попробуйте позже.');
     else showNotification('Чтение начинается с Аль-Фатихи.');
 });
 document.getElementById('khatmPeriod')?.addEventListener('change', e => { if(window.kunWalletLegacyMutationAllowed?.()===false)return; userData.khatm.period = parseInt(e.target.value); updateKhatmUI(); saveUserData(); });
