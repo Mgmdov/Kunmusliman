@@ -54,7 +54,10 @@ test('tomorrow’s Fajr, local midnight and stale offline data', async () => {
   await a.select();
   assert.equal(a.el('homeFajr').textContent, '05:53');
   assert.match(a.el('nextPrayerName').textContent,/завтра/i);
-  assert.equal(a.el('fajrTime').textContent,'05:52');
+  assert.equal(a.el('fajrTime').textContent,'05:53');
+  assert.match(a.el('homePrayerDate').textContent,/Завтра/);
+  assert.match(a.el('locationText').textContent,/19\.12\.2026/);
+  for(const key of ['Fajr','Dhuhr','Asr','Maghrib','Isha'])assert.equal(a.el('home'+key).textContent,a.el(key.toLowerCase()+'Time').textContent);
   assert.equal(a.nextPrayerAt().time, '05:53');
   a.offline();
   a.time = '2026-12-19T00:01:00+03:00';
@@ -169,13 +172,14 @@ test('local city calendar overrides every time and uses tomorrow Fajr after Isha
   await a.fetchPrayerByCoords(43.318, 45.698, 'Грозный', 'Россия', false, 'RU-CE');
   assert.equal(hits, 1);
   assert.equal(a.el('homeFajr').textContent, '06:03');
-  assert.equal(a.el('sunriseTime').textContent, '07:22');
+  assert.equal(a.el('sunriseTime').textContent, '07:23');
   assert.equal(a.el('homeAsr').textContent, '14:23');
   assert.equal(a.el('homeMaghrib').textContent, '16:26');
   assert.equal(a.el('homeIsha').textContent, '17:55');
-  assert.equal(a.el('asrTime').textContent,'14:24');
-  assert.equal(a.el('maghribTime').textContent,'16:25');
-  assert.equal(a.el('ishaTime').textContent,'17:54');
+  assert.equal(a.el('asrTime').textContent,'14:23');
+  assert.equal(a.el('maghribTime').textContent,'16:26');
+  assert.equal(a.el('ishaTime').textContent,'17:55');
+  assert.equal(a.el('sunriseTime').textContent,'07:23');
   assert.match(a.el('locationText').textContent, /Расписание ДУМ ЧР/);
   assert.equal(a.nextPrayerAt().key, 'Fajr');
   assert.equal(a.nextPrayerAt().time, '06:03');
@@ -214,3 +218,5 @@ test('Beno-Yurt calculation uses fixed verified public village point for the sam
  const u=new URL(seen.find(x=>x.startsWith('https://api.aladhan.com/')));assert.equal(u.searchParams.get('latitude'),'43.688387');assert.equal(u.searchParams.get('longitude'),'45.051949');assert.equal(u.searchParams.get('timezonestring'),'Europe/Moscow');
  await a.fetchPrayerByCoords(43.69,45.06,'Бено-Юрт','Россия',false,'OTHER');assert.equal(a.window.kunFastingCalendarCity(),null);
 });
+
+ test('both tables switch exactly at Isha, while scheduler and today context remain unchanged',async()=>{const a=app('2026-12-18T17:48:59+03:00');await a.select();assert.equal(a.el('homeFajr').textContent,'05:52');assert.equal(a.el('fajrTime').textContent,'05:52');a.time='2026-12-18T17:49:00+03:00';await a.loadSavedLocation();assert.equal(a.el('homeFajr').textContent,'05:53');assert.equal(a.el('fajrTime').textContent,'05:53');assert.equal(a.nextPrayerAt().time,'05:53');const snap=a.window.KunPrayerScheduleUI.snapshot();assert.equal(snap.timings.Fajr,'05:52');assert.equal(snap.display.timings.Fajr,'05:53');assert.equal(snap.display.source.date,'2026-12-19');a.time='2026-12-19T00:00:00+03:00';await a.loadSavedLocation();assert.match(a.el('homePrayerDate').textContent,/Сегодня/);assert.equal(a.el('fajrTime').textContent,a.el('homeFajr').textContent);});
