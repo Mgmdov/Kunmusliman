@@ -10,7 +10,7 @@ const srv=http.createServer((req,res)=>{
 (async()=>{
  await new Promise(r=>srv.listen(0,'127.0.0.1',r));
  const origin='http://127.0.0.1:'+srv.address().port;
- const browser=await pw.chromium.launch({args:chrome.args,executablePath:await chrome.executablePath(),headless:true});
+ const browser=await pw.chromium.launch({args:[...chrome.args,'--disable-gpu'],executablePath:await chrome.executablePath(),headless:true});
  try {
  const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
  p.setDefaultTimeout(15000);
@@ -68,4 +68,4 @@ const srv=http.createServer((req,res)=>{
  assert.equal(count,downloads);assert.equal(before,await p.locator('#module-collection').count());
  console.log('SAND switch OK',errors.length);
  }finally{await browser.close()}
-})().catch(e=>{console.error('SAND failure',e.message.slice(0,550));process.exitCode=1}).finally(()=>srv.close());
+})().catch(e=>{console.error('SAND failure',e.message.slice(-1400));process.exitCode=1}).finally(()=>srv.close());
