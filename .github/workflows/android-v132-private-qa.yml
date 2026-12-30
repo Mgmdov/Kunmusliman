@@ -1,0 +1,152 @@
+name: Android v132 candidate and three-device locked azan QA
+on:
+  push:
+    branches: ['release/android-v1.6-v132-qa']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 313ced860a5caaf1ba3c0b92ab41233b9fab3eca
+          path: web-v132
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: android-actions/setup-android@v4
+      - name: Bundle exact web release and native overlays
+        run: |
+          set -euxo pipefail
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+          test "$(git -C web-v132 rev-parse HEAD)" = 313ced860a5caaf1ba3c0b92ab41233b9fab3eca
+          python android/scripts/prepare.py web-v132
+          python android/scripts/bundle_site.py web-v132
+          cp -r android/v132-overrides/. android/app/src/main/assets/site/
+          for f in js/modules/prayer.js js/modules/prayer-regional-snapshots.js data/prayer-geo/regional-official.json js/bridge-client.js; do cmp "web-v132/$f" "android/app/src/main/assets/site/$f"; done
+          for f in js/app.js js/modules/azan.js js/modules/prayer-settings-v120.js js/modules/v47-features.js; do node --check "android/app/src/main/assets/site/$f"; done
+          mkdir -p android/app/src/main/res/raw
+          for i in 1 6; do cp "android/app/src/main/assets/site/azan/azan-$i.m4a" "android/app/src/main/res/raw/azan_$i.m4a"; done
+          python - <<'PY'
+          import json,hashlib,pathlib
+          r=pathlib.Path('android/app/src/main/assets/site');p=r/'bundled-content.json';d=json.loads(p.read_text());d['webCommit']='313ced860a5caaf1ba3c0b92ab41233b9fab3eca';d['files']={f.relative_to(r).as_posix().removesuffix('.bin') if f.name.endswith('.gz.bin') else f.relative_to(r).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(r.rglob('*')) if f.is_file() and f!=p}
+          assert '<meta name="kun-release" content="132">' in (r/'index.html').read_text()
+          p.write_text(json.dumps(d,sort_keys=True,separators=(',',':')))
+          print('Public runtime integrity manifest:',len(d['files']))
+          PY
+          (cd android && node --test tests/native-google.cjs tests/prayer-reserve.cjs)
+      - name: Compile nondebuggable candidate, validate resources and unit tests
+        run: |
+          set -euxo pipefail
+          gradle -p android --no-daemon :app:testReleaseUnitTest :app:assembleRelease | tee build.log
+          mkdir -p candidate
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk candidate/KunMusliman-1.6-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -P 16 -c -v 4 candidate/KunMusliman-1.6-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging candidate/KunMusliman-1.6-unsigned.apk > candidate/badging.txt
+          grep -q "versionCode='7' versionName='1.6'" candidate/badging.txt
+          ! grep -q application-debuggable candidate/badging.txt
+          python - <<'PY'
+          import zipfile,hashlib,json
+          with zipfile.ZipFile('candidate/KunMusliman-1.6-unsigned.apk') as z:
+              assert z.testzip() is None
+              m=json.loads(z.read('assets/site/bundled-content.json'))
+              assert m['source']=='v132' and m['version']=='1.6'
+              for p,h in m['files'].items():assert hashlib.sha256(z.read('assets/site/'+p+('.bin' if p.endswith('.gz') else ''))).hexdigest()==h,p
+              assert len(json.loads(z.read('assets/QuranPages.json')))==604
+              for i in (1,6):assert z.read('res/raw/azan_'+str(i)+'.m4a')==z.read('assets/site/azan/azan-'+str(i)+'.m4a')
+          PY
+          sha256sum candidate/KunMusliman-1.6-unsigned.apk > candidate/sha256.txt
+          cp "$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar" candidate/apksigner.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v132-candidate-unsigned-not-for-release
+          path: candidate/
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v132-build-test-evidence
+          path: |
+            build.log
+            android/app/build/test-results/testReleaseUnitTest/
+          retention-days: 7
+  emulator:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 34
+            size: 720x1280
+            dpi: 280
+          - api: 35
+            size: 1080x2400
+            dpi: 420
+          - api: 36
+            size: 1080x2340
+            dpi: 380
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: v132-candidate-unsigned-not-for-release
+          path: candidate
+      - uses: android-actions/setup-android@v4
+      - name: Test-only signing and audio monitor
+        run: |
+          set -euxo pipefail
+          sha256sum -c candidate/sha256.txt
+          keytool -genkeypair -keystore "$RUNNER_TEMP/qa-signing.p12" -storetype PKCS12 -storepass only-rehearsal -keypass only-rehearsal -alias qa -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=Disposable upgrade QA'
+          java -jar candidate/apksigner.jar sign --ks "$RUNNER_TEMP/qa-signing.p12" --ks-key-alias qa --ks-pass pass:only-rehearsal --out candidate-qa.apk candidate/KunMusliman-1.6-unsigned.apk
+          java -jar candidate/apksigner.jar verify candidate-qa.apk
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq pulseaudio pulseaudio-utils ffmpeg
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=kun_test rate=48000 channels=2
+          pactl set-default-sink kun_test
+          pactl set-sink-mute kun_test 0
+          pactl set-sink-volume kun_test 100%
+      - name: Boot audio-capable emulator
+        run: |
+          set -euxo pipefail
+          sdkmanager --install 'emulator' 'platform-tools' 'system-images;android-${{ matrix.api }};google_apis;x86_64'
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          echo no | avdmanager create avd --force -n kun_locked -k 'system-images;android-${{ matrix.api }};google_apis;x86_64' -d pixel_6
+          export QEMU_AUDIO_DRV=wav QEMU_WAV_PATH="$RUNNER_TEMP/emulator-audio.wav" QEMU_WAV_FREQUENCY=48000 QEMU_WAV_CHANNELS=2
+          nohup "$ANDROID_HOME/emulator/emulator" -avd kun_locked -no-window -no-snapshot -gpu swiftshader -feature -Vulkan -no-boot-anim -no-metrics -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 < /dev/null &
+          timeout 300 adb wait-for-device
+          timeout 300 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
+          adb root
+          timeout 90 adb wait-for-device
+          test "$(adb shell id -u | tr -d '\r')" = 0
+          adb shell input keyevent 82
+          adb shell wm dismiss-keyguard || true
+          adb shell wm size "${{ matrix.size }}"
+          adb shell wm density "${{ matrix.dpi }}"
+          adb shell settings put global zen_mode 0
+      - name: Scheduled azan on locked emulator with measured audio signal
+        run: python android/scripts/alarms_v132.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v132-locked-azan-api-${{ matrix.api }}
+          path: |
+            ${{ runner.temp }}/locked-proof/
+            ${{ runner.temp }}/emulator.log
+          retention-days: 7

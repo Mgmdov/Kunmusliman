@@ -26,17 +26,18 @@
  '<strong id="kaNext"></strong><p id="kaUntil"></p><p id="kaWarn" class="warn" role="status"></p>'+
  '<button id="kaAllow" type="button" hidden>Разрешить уведомления</button>'+
  '<button id="kaExact" type="button" hidden>Настроить точное время</button>'+
- '<button id="kaTry" type="button" class="primary">Проверить через 15 секунд</button>'+
+ '<button id="kaTry" type="button" class="primary" hidden>Проверить через 15 секунд</button>'+
  '<button id="kaSettings" type="button">Звук в настройках Android</button>'+
  '<p id="kaDemo" aria-live="polite"></p>';
  box.append(card);
+ const control=id=>card.querySelector('#'+id);
  function render(x){
 
-   get('kaOn').checked=!!x.enabled; get('kaPre').checked=!!x.pre;
-   get('kaPreLabel').hidden=!x.enabled;
-   get('kaNext').textContent=x.enabled?(x.next||'Откройте расписание и выберите город'):'Уведомления выключены';
-   get('kaUntil').textContent=x.enabled&&x.until?'Расписание до '+x.until+'.'+(x.backup?' На будущие дни доступен локальный расчёт.':'')+' Откройте приложение до этой даты, чтобы обновить его.':'';
-   get('kaDesc').textContent=sel.value==='none'?'В начале намаза придёт уведомление без звука.':'В начале намаза прозвучит '+sel.options[sel.selectedIndex].text+'. Длительность и громкость зависят от Android.';
+   control('kaOn').checked=!!x.enabled; control('kaPre').checked=!!x.pre;
+   control('kaPreLabel').hidden=!x.enabled;
+   control('kaNext').textContent=x.enabled?(x.next||'Откройте расписание и выберите город'):'Уведомления выключены';
+   control('kaUntil').textContent=x.enabled&&x.until?'Расписание до '+x.until+'.'+(x.backup?' На будущие дни доступен локальный расчёт.':'')+' Откройте приложение до этой даты, чтобы обновить его.':'';
+   control('kaDesc').textContent=sel.value==='none'?'В начале намаза придёт уведомление без звука.':'В начале намаза прозвучит '+sel.options[sel.selectedIndex].text+'. Азан может звучать даже при заблокированном экране. Длительность и громкость зависят от настроек Android.';
    const labels=[];
    if(!x.allowed)labels.push('Разрешите показ уведомлений в Android.');
    else if(x.blocked)labels.push('Android заблокировал этот канал уведомлений.');
@@ -44,21 +45,21 @@
    else if(x.changed)labels.push('В Android изменён звук этого канала.');
    if(x.quiet&&sel.value!=='none')labels.push('Проверьте громкость уведомлений и беззвучный режим.');
    if(!x.exact)labels.push('Без доступа к точным будильникам уведомление может прийти позже.');
-   get('kaWarn').textContent=labels.join('\n');
-   get('kaAllow').hidden=!!x.allowed;
-   get('kaExact').hidden=!!x.exact;
+   control('kaWarn').textContent=labels.join('\n');
+   control('kaAllow').hidden=!!x.allowed;
+   control('kaExact').hidden=!!x.exact;
    const pending=x.demo>Date.now();
-   get('kaTry').textContent=pending?'Отменить проверку':'Проверить через 15 секунд';
-   get('kaDemo').textContent=pending?'Можно заблокировать экран. Проверьте звук уведомления.':'';
+   control('kaTry').textContent=pending?'Отменить проверку':'Проверить через 15 секунд';
+   control('kaDemo').textContent=pending?'Можно заблокировать экран. Проверьте звук уведомления.':'';
    clearTimeout(restore);
    if(pending)restore=setTimeout(()=>send('alertStatus'),Math.min(x.demo-Date.now()+1200,17000));
  }
  const save=()=>send('alertChoice',{sound:sel.value});
  sel.addEventListener('change',()=>{save();get('azanHint').textContent='';});
- get('kaOn').onchange=e=>{if(e.isTrusted)send('alertEnable',{enabled:e.target.checked,sound:sel.value});};
- get('kaPre').onchange=e=>{if(e.isTrusted)send('alertPre',{enabled:e.target.checked});};
+ control('kaOn').onchange=e=>{if(e.isTrusted)send('alertEnable',{enabled:e.target.checked,sound:sel.value});};
+ control('kaPre').onchange=e=>{if(e.isTrusted)send('alertPre',{enabled:e.target.checked});};
  for(const [id,kind] of [['kaAllow','alertPermission'],['kaExact','alertExact'],['kaSettings','alertChannel'],['kaTry','alertTest']]){
-  get(id).onclick=e=>{if(!e.isTrusted)return; get('azanStopBtn')?.click();send(kind,{sound:sel.value});};
+  control(id).onclick=e=>{if(!e.isTrusted)return; get('azanStopBtn')?.click();send(kind,{sound:sel.value});};
  }
  const payload=e=>({key:e.key,name:e.name,at:e.at,time:e.time});
  function nowState(){return typeof prayerState==='undefined'?null:prayerState;}
@@ -108,15 +109,9 @@
    send('prayer',{snapshot});
    setTimeout(()=>{if(rev===revision)extend(snapshot,source,rev).catch(()=>{});},30);
  }
- function open(){
-   window.openModule?.('prayer');
-   setTimeout(()=>{if(get('emPrayerSettings')?.hidden!==false)get('kunPrayerSettingsEntry')?.click();document.querySelector('[data-prayer-row="azan"]')?.click();send('alertStatus');},200);
- }
- window.openNotifSettings=open;
- document.addEventListener('click',e=>{
-   if(e.target.closest?.('[data-prayer-row="azan"]'))send('alertStatus');
- },true);
- window.KunAlerts=Object.freeze({render,open,publish});
+ function mount(slot){if(slot){slot.append(card);send('alertStatus');}}
+ function open(){window.openNotifSettings?.();}
+ window.KunAlerts=Object.freeze({render,open,mount,publish});
  document.addEventListener('kunmusliman:prayer-times',publish);document.addEventListener('kunmusliman:prayer-settings',publish);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){publish();send('alertStatus');}});
  save();publish();send('alertStatus');

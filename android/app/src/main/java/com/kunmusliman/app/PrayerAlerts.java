@@ -22,7 +22,7 @@ final class PrayerAlerts {
                 && c.getSystemService(NotificationManager.class).areNotificationsEnabled();
     }
     static boolean precise(Context c){return Build.VERSION.SDK_INT<31||c.getSystemService(AlarmManager.class).canScheduleExactAlarms();}
-    static String valid(String v){return v!=null&&v.matches("azan-[1-5]")?v:"none";}
+    static String valid(String v){return v!=null&&v.matches("azan-[16]")?v:"none";}
     static String choice(Context c){return valid(prefs(c).getString("sound","none"));}
     static String channelId(String sound){return "prayer_v1_"+("early".equals(sound)?"early":valid(sound));}
     static Uri uri(Context c,String sound){
@@ -35,7 +35,7 @@ final class PrayerAlerts {
         if(existing!=null)return existing;
         boolean early="early".equals(sound);
         Uri tone=uri(c,sound); boolean audible=tone!=null;
-        String label=early?"За 5 минут до намаза":audible?"Время намаза · Азан "+sound.substring(5):"Время намаза · без звука";
+        String label=early?"За 5 минут до намаза":audible?("azan-1".equals(sound)?"Время намаза · Пение птиц":"Время намаза · Медина"):"Время намаза · без звука";
         NotificationChannel n=new NotificationChannel(id,label,audible?NotificationManager.IMPORTANCE_HIGH:NotificationManager.IMPORTANCE_LOW);
         n.setSound(tone,audible?new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build():null);
         n.enableVibration(false);n.setShowBadge(false);
@@ -168,7 +168,7 @@ final class PrayerAlerts {
         if(at<=0||at!=prefs(c).getLong("demoAt",0)||now<at||now-at>10*60000L)return false;
         prefs(c).edit().remove("demoAt").apply();
         String sound=choice(c);
-        return notify(c,DEMO,"Проверка уведомлений",sound.equals("none")?"Без звука · KunMusliman":"Азан "+sound.substring(5)+" · KunMusliman",sound);
+        return notify(c,DEMO,"Проверка уведомлений",sound.equals("none")?"Без звука · KunMusliman":("azan-1".equals(sound)?"Пение птиц":"Медина")+" · KunMusliman",sound);
     }
     static JSONObject status(Context c){
         JSONObject x=new JSONObject();

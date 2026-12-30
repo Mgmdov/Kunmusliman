@@ -35,7 +35,7 @@ public class NotificationTest {
         }
         table=PrayerSchedule.parse(f,System.currentTimeMillis());assertNotNull(table);
         at=table.events.get(0).at;before=at-900000L;
-        prefs.edit().putString("schedule",f.toString()).putString("sound","azan-3").putBoolean("reminders",true).commit();
+        prefs.edit().putString("schedule",f.toString()).putString("sound","azan-6").putBoolean("reminders",true).commit();
     }
     Intent alarm(boolean pre){return PrayerAlerts.eventIntent(app,table.events.get(0),pre,false);}
     @Test public void exactTriggersAndAdvance(){
@@ -62,7 +62,7 @@ public class NotificationTest {
         assertEquals(size,shadowOf(am).getScheduledAlarms().size());
     }
     @Test public void notificationWithEachSound()throws Exception{
-        for(int n=1;n<=5;n++){
+        for(int n:new int[]{1,6}){
             String sound="azan-"+n;prefs.edit().putString("sound",sound).remove("lastAt").apply();
             assertTrue(PrayerAlerts.deliver(app,alarm(false),at));
             Notification notification=shadowOf(nm).getNotification(PrayerAlerts.NOTICE);assertNotNull(notification);
@@ -83,7 +83,7 @@ public class NotificationTest {
         Notification early=shadowOf(nm).getNotification(PrayerAlerts.EARLY);
         assertNotNull(early);assertNull(nm.getNotificationChannel(early.getChannelId()).getSound());
         assertTrue(PrayerAlerts.deliver(app,alarm(false),at));assertNull(shadowOf(nm).getNotification(PrayerAlerts.EARLY));
-        assertEquals(PrayerAlerts.uri(app,"azan-3"),nm.getNotificationChannel(shadowOf(nm).getNotification(PrayerAlerts.NOTICE).getChannelId()).getSound());
+        assertEquals(PrayerAlerts.uri(app,"azan-6"),nm.getNotificationChannel(shadowOf(nm).getNotification(PrayerAlerts.NOTICE).getChannelId()).getSound());
         assertNull(PrayerAlerts.channel(app,"none").getSound());
     }
     @Test public void suppressStaleOrDuplicated(){
@@ -112,7 +112,7 @@ public class NotificationTest {
         assertTrue(when-System.currentTimeMillis()>13000L);
         Intent data=shadowOf(timer.operation).getSavedIntent();assertEquals(PrayerAlerts.TEST,data.getAction());
         assertFalse(PrayerAlerts.testDelivery(app,data,when-1));assertTrue(PrayerAlerts.testDelivery(app,data,when));
-        assertEquals("prayer_v1_azan-3",shadowOf(nm).getNotification(PrayerAlerts.DEMO).getChannelId());
+        assertEquals("prayer_v1_azan-6",shadowOf(nm).getNotification(PrayerAlerts.DEMO).getChannelId());
         assertFalse(PrayerAlerts.testDelivery(app,data,when+1));PrayerAlerts.cancelTest(app);
         assertNull(shadowOf(nm).getNotification(PrayerAlerts.DEMO));
     }

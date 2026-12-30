@@ -1,0 +1,118 @@
+import os,subprocess as sp,time,pathlib,datetime,json,xml.etree.ElementTree as ET,re,array,math,wave
+from zoneinfo import ZoneInfo
+out=pathlib.Path(os.environ['RUNNER_TEMP'])/'locked-proof';out.mkdir(exist_ok=True)
+pkg='com.kunmusliman.app'
+def adb(*args,timeout=60,check=True):return sp.run(['adb',*args],capture_output=True,timeout=timeout,check=check).stdout
+def shell(*args,**kw):return adb('shell',*args,**kw).decode('utf-8','replace')
+def dump(name,*args):
+    s=shell('dumpsys',*args);(out/(name+'.txt')).write_text(s);return s
+def now():return int(shell('date','+%s').strip())
+def wait(t):
+    while now()<t:time.sleep(min(2,max(0.25,t-now())))
+adb('install','-r','candidate-qa.apk',timeout=120)
+api=shell('getprop','ro.build.version.sdk').strip()
+assert api in ('34','35','36')
+package=shell('dumpsys','package',pkg)
+assert 'versionCode=7' in package and 'versionName=1.6' in package
+shell('am','start','-W','-n',pkg+'/.MainActivity','--ez','offline_test','true')
+shell('pm','grant',pkg,'android.permission.POST_NOTIFICATIONS')
+shell('appops','set',pkg,'SCHEDULE_EXACT_ALARM','allow')
+shell('cmd','media_session','volume','--stream','5','--set','6',check=False)
+shell('input','keyevent','KEYCODE_HOME');shell('am','force-stop',pkg)
+target=((now()+(420 if api=='36' else 180))//60)*60
+zone='UTC' if datetime.datetime.fromtimestamp(target,datetime.timezone.utc).hour<19 else 'America/Los_Angeles'
+events=[]
+for i,key in enumerate(['Fajr','Dhuhr','Asr','Maghrib','Isha']):
+    d=datetime.datetime.fromtimestamp(target+3600*i,ZoneInfo(zone))
+    events.append({'key':key,'at':(target+3600*i)*1000,'time':d.strftime('%H:%M'),'local':True})
+sched={'city':'QA fixture','district':'','source':'Synthetic test only','timezone':zone,'events':events}
+p='/data/user/0/'+pkg+'/shared_prefs/kun.xml'
+raw=adb('shell','cat',p,check=False);root=ET.fromstring(raw) if raw else ET.Element('map')
+for n in list(root):
+    if n.get('name') in ['schedule','reminders','pre','sound','planned','lastPre','lastAt']:root.remove(n)
+ET.SubElement(root,'string',name='schedule').text=json.dumps(sched)
+ET.SubElement(root,'boolean',name='reminders',value='true')
+ET.SubElement(root,'boolean',name='pre',value='false')
+ET.SubElement(root,'string',name='sound').text='azan-6'
+uid=re.search(r'uid:(\d+)',shell('cmd','package','list','packages','-U',pkg)).group(1)
+f=out/'fixture.xml';f.write_bytes(ET.tostring(root,encoding='utf-8',xml_declaration=True))
+adb('push',str(f),'/data/local/tmp/kun-fixture.xml')
+shell('cp','/data/local/tmp/kun-fixture.xml',p);shell('chown',uid+':'+uid,p);shell('chmod','660',p);shell('restorecon',p)
+shell('am','start','-W','-n',pkg+'/.MainActivity','--ez','offline_test','true')
+for _ in range(12):
+    a=dump('scheduled','alarm')
+    if str(target*1000) in a and pkg in a:break
+    time.sleep(3)
+assert str(target*1000) in a and pkg in a,'No actual alarm scheduled'
+shell('input','keyevent','KEYCODE_HOME')
+if api=='36':
+    adb('reboot',timeout=45);adb('wait-for-device',timeout=180)
+    for _ in range(60):
+        if shell('getprop','sys.boot_completed',check=False).strip()=='1':break
+        time.sleep(3)
+    shell('input','keyevent','82');shell('wm','dismiss-keyguard',check=False)
+    for _ in range(25):
+        restored=dump('restored-after-reboot','alarm')
+        if str(target*1000) in restored and pkg in restored:break
+        time.sleep(3)
+    assert str(target*1000) in restored and pkg in restored,'Alarm not restored after reboot'
+    shell('cmd','connectivity','airplane-mode','enable')
+    assert shell('settings','get','global','airplane_mode_on').strip()=='1'
+shell('am','kill',pkg,check=False)
+shell('locksettings','set-pin','2580')
+shell('settings','put','secure','lock_screen_lock_after_timeout','0')
+if api=='35':
+    shell('dumpsys','battery','unplug')
+    shell('dumpsys','battery','set','level','10')
+    shell('cmd','power','set-mode','1')
+    assert shell('settings','get','global','low_power').strip()=='1'
+
+shell('input','keyevent','KEYCODE_SLEEP');time.sleep(3)
+power=dump('before-power','power')
+keyguard=dump('before-keyguard','window','policy')
+assert 'mWakefulness=Asleep' in power or 'mInteractive=false' in power, 'Screen not sleeping'
+assert re.search(r'(?:showing|mShowing|isShowing)=true',keyguard,re.I), 'Keyguard not confirmed'
+if api=='35':
+    shell('dumpsys','deviceidle','force-idle')
+    idle=dump('battery-idle','deviceidle')
+    assert 'mState=IDLE' in idle
+print('Device sleeping/secure keyguard confirmed; ordinary app alarm scheduled',flush=True)
+wait(target-12)
+start=now()
+wav=pathlib.Path(os.environ['RUNNER_TEMP'])/'emulator-audio.wav'
+if not wav.exists(): wav=pathlib.Path('qemu.wav')
+base_bytes=wav.stat().st_size if wav.exists() else 0
+for delta in [4,12,30,65,125,175,185,195]:
+    wait(target+delta)
+    dump('power-'+str(delta),'power')
+    dump('audio-'+str(delta),'audio')
+    dump('notification-'+str(delta),'notification')
+api=shell('getprop','ro.build.version.sdk').strip()
+adb('emu','kill',check=False);time.sleep(5)
+print('wav exists:',wav.exists(),'bytes:',wav.stat().st_size if wav.exists() else 0,'baseline bytes:',base_bytes,flush=True)
+n=(out/'notification-4.txt').read_text()+(out/'notification-12.txt').read_text()
+posted=bool('prayer_v1_azan-6' in n and re.search(r'NotificationRecord[^\n]*com\.kunmusliman\.app[^\n]*id=5301',n))
+stayed=all('mWakefulness=Asleep' in (out/f'power-{d}.txt').read_text() or 'mInteractive=false' in (out/f'power-{d}.txt').read_text() for d in [4,12,30,65,125,175,185])
+# Compute output energy only; no recording is published.
+x=array.array('h');chunk=96000
+if wav.exists():
+    try:
+        with wave.open(str(wav),'rb') as w:
+            chunk=w.getframerate()*w.getnchannels()
+            assert w.getsampwidth()==2
+            offset=max(0,(base_bytes-44)//(w.getsampwidth()*w.getnchannels()))
+            w.setpos(min(offset,w.getnframes()));x.frombytes(w.readframes(w.getnframes()-w.tell()))
+    except Exception as exc: print('WAV read failed:',type(exc).__name__)
+snapshots={str(d): bool(re.search(r'type:android.media.MediaPlayer.*state:started.*USAGE_NOTIFICATION.*mutedState:none',(out/f'audio-{d}.txt').read_text())) for d in [4,12,30,65,125,175,185,195]}
+rms=[round(math.sqrt(sum(v*v for v in x[i:i+chunk:8])/max(1,len(x[i:i+chunk:8]))),2) for i in range(0,len(x),chunk)]
+base=rms[:max(1,target-start-2)];threshold=max(20,max(base,default=0)*4)
+after=[i for i,v in enumerate(rms) if i>=max(0,target-start-2) and v>threshold]
+report={'api':api,'system_player':snapshots,'apk_sha':__import__('hashlib').sha256(pathlib.Path('candidate-qa.apk').read_bytes()).hexdigest(),'profile':{'34':'locked','35':'battery saver + doze','36':'reboot + airplane mode'}[api],'synthetic_schedule':True,'notification_posted':posted,'screen_stayed_asleep':stayed,'secure_keyguard':True,'capture_start_offset_seconds':start-target,'peak_rms':max(rms,default=0),'baseline_peak':max(base,default=0),'audio_active_seconds':len(after),'first_audio_offset':after[0]+start-target if after else None,'last_audio_offset':after[-1]+start-target if after else None,'rms_per_second':rms}
+(out/'report.json').write_text(json.dumps(report,indent=2));print(json.dumps(report),flush=True)
+assert posted,'No scheduled selected-azan notification'
+assert stayed,'Device woke during observation'
+assert len(after)>=135,'Azan incomplete or no audible signal proven by emulator waveform'
+assert report['last_audio_offset']>=170,'Audio stopped prematurely'
+assert snapshots.get('175'),'No active notification player near end of azan'
+print('Locked audio duration and end verified')
+
