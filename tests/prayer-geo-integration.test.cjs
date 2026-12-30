@@ -100,3 +100,31 @@ test('old cathedral official snapshot is also blocked while failed revocation ke
  const a=app();a.storage.set('__kun_prayer_push_v2',JSON.stringify({active:false,deliveryMayContinue:true,installation:'a'.repeat(40),revision:1,until:Date.parse('2027-01-01T00:00:00+03:00')}));
  await a.ctx.fetchPrayerByCoords(55.75204,37.61781,'Москва','Россия',false,'RU-MOW');assert.equal(a.snapshot().source.kind,'calculated');
 });
+
+test('an explicit successful GPS selection automatically switches from calculated to local timetable; later explicit calculation persists',async()=>{
+ const a=app();
+ a.storage.set('kunPrayerSourceModeV120','calculated');
+ await a.ctx.fetchPrayerByCoords(55.75204,37.61781,'Москва','Россия',false,'RU-MOW');
+ assert.equal(a.snapshot().source.kind,'calculated');
+ a.ctx.autoLocate();await a.geoCalls[0].ok({coords:{latitude:55.7055754,longitude:37.7657487,accuracy:20}});
+ assert.equal(a.snapshot().place.district,'Кузьминки');
+ assert.equal(a.snapshot().source.kind,'official');
+ assert.equal(a.snapshot().timings.Fajr,'06:39');
+ assert.equal(a.el('homeFajr').textContent,'06:39');assert.equal(a.el('fajrTime').textContent,'06:39');
+ assert.equal(a.snapshot().availableSources[0].selected,true);
+ await a.ctx.window.KunPrayerScheduleUI.selectSource('calculated');assert.equal(a.snapshot().source.kind,'calculated');
+ const b=app();for(const [k,v] of a.storage)b.storage.set(k,v);await b.ctx.loadSavedLocation();
+ assert.equal(b.snapshot().source.kind,'calculated');assert.equal(b.geoCalls.length,0);
+ b.ctx.autoLocate();await b.geoCalls[0].err({code:1});assert.equal(b.snapshot().availableSources[1].selected,true);
+ b.ctx.autoLocate();await b.geoCalls[1].ok({coords:{latitude:55.75204,longitude:37.61781,accuracy:20}});assert.equal(b.snapshot().availableSources[1].selected,true);
+ b.ctx.autoLocate();await b.geoCalls[2].ok({coords:{latitude:55.7055754,longitude:37.7657487,accuracy:20}});assert.equal(b.snapshot().source.kind,'official');
+});
+test('migration of a previously selected GPS location starts automatically with the local source once; manual city retains deliberate previous mode',async()=>{
+ const old=app();old.ctx.autoLocate();await old.geoCalls[0].ok({coords:{latitude:55.7055754,longitude:37.7657487,accuracy:20}});
+ old.storage.set('kunPrayerSourceModeV120','calculated');
+ const next=app();for(const [k,v] of old.storage)if(k!=='kunPrayerSourceModeV133')next.storage.set(k,v);await next.ctx.loadSavedLocation();
+ assert.equal(next.snapshot().source.kind,'official');assert.equal(next.snapshot().availableSources[0].selected,true);
+ await next.ctx.window.KunPrayerScheduleUI.selectSource('calculated');
+ const again=app();for(const [k,v] of next.storage)again.storage.set(k,v);await again.ctx.loadSavedLocation();assert.equal(again.snapshot().source.kind,'calculated');
+ const manual=app();manual.storage.set('kunPrayerSourceModeV120','calculated');manual.storage.set('prayerLocation',JSON.stringify({auto:false,city:'Москва',country:'Россия',lat:55.75204,lng:37.61781,regionCode:'RU-MOW',method:'14',school:'0'}));await manual.ctx.loadSavedLocation();assert.equal(manual.snapshot().source.kind,'calculated');
+});

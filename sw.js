@@ -1,5 +1,5 @@
 /* Kunmusliman v39: Quran card rewards, companion stories and live worship counters. */
-const CACHE_NAME = 'kunmusliman-v132-atomic-prayer-day';
+const CACHE_NAME = 'kunmusliman-v132-atomic-prayer-source';
 const APP_SHELL = [
       './js/modules/motion-ui-v128.mjs?rev=132',
       './js/vendor/motion-15.0.3/spring.mjs',
@@ -257,7 +257,7 @@ const APP_SHELL = [
   './js/modules/prayer-settings-v120.js?rev=132&prayer-day=1',
   './js/modules/prayer-regional-snapshots.js?rev=132',
   './data/prayer-geo/regional-official.json',
-  './js/modules/prayer.js?rev=132&prayer-day=1',
+  './js/modules/prayer.js?rev=132&prayer-day=1&prayer-source=2',
   './js/modules/azan.js?rev=132',
   './js/modules/premium-tools.js?rev=132',
   './js/modules/qa.js?rev=132',
@@ -442,7 +442,7 @@ self.addEventListener('install', event => {
       './js/modules/prayer-settings-v120.js?rev=132&prayer-day=1',
       './js/modules/prayer-regional-snapshots.js?rev=132',
       './data/prayer-geo/regional-official.json',
-      './js/modules/prayer.js?rev=132&prayer-day=1',
+      './js/modules/prayer.js?rev=132&prayer-day=1&prayer-source=2',
       './js/modules/azan.js?rev=132',
       './js/modules/v47-features.js?v=emerald2&rev=132',
       './js/modules/prayer-push.js?rev=132',
