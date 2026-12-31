@@ -60,6 +60,10 @@ if api=='36':
     shell('cmd','connectivity','airplane-mode','enable')
     assert shell('settings','get','global','airplane_mode_on').strip()=='1'
 shell('am','kill',pkg,check=False)
+(out/'package-before.txt').write_text(shell('dumpsys','package',pkg))
+(out/'appops-before.txt').write_text(shell('cmd','appops','get',pkg,check=False))
+dump('notification-before','notification')
+adb('logcat','-c',check=False)
 shell('locksettings','set-pin','2580')
 shell('settings','put','secure','lock_screen_lock_after_timeout','0')
 if api=='35':
@@ -91,6 +95,8 @@ if api=='35':
     shell('dumpsys','deviceidle','force-idle')
     idle=dump('battery-idle','deviceidle')
     assert 'mState=IDLE' in idle
+dump('alarm-after-lock','alarm')
+dump('idle-after-lock','deviceidle')
 print('Device sleeping/secure keyguard confirmed; ordinary app alarm scheduled',flush=True)
 wait(target-12)
 start=now()
@@ -102,7 +108,12 @@ for delta in [4,12,30,65,125,175,185,195]:
     dump('power-'+str(delta),'power')
     dump('audio-'+str(delta),'audio')
     dump('notification-'+str(delta),'notification')
+    if delta in [4,12,65,195]:
+        dump('alarm-'+str(delta),'alarm')
+        dump('idle-'+str(delta),'deviceidle')
 api=shell('getprop','ro.build.version.sdk').strip()
+(out/'prefs-after.xml').write_bytes(adb('shell','cat',p,check=False))
+(out/'system-delivery-log.txt').write_bytes(adb('logcat','-d','-v','threadtime','-s','AlarmManager:V','AlarmManagerService:V','NotificationService:V','NotificationAttentionHelper:V','Ringtone:V','RingtonePlayer:V','RingtoneManager:V','MediaPlayer:V','MediaPlayerNative:V','AudioService:V','DeviceIdleController:V','ActivityManager:V','AndroidRuntime:E',check=False))
 adb('emu','kill',check=False);time.sleep(5)
 print('wav exists:',wav.exists(),'bytes:',wav.stat().st_size if wav.exists() else 0,'baseline bytes:',base_bytes,flush=True)
 n=(out/'notification-4.txt').read_text()+(out/'notification-12.txt').read_text()
