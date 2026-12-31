@@ -50,12 +50,35 @@ if api=='36':
     # Capture persisted state before reboot, then observe normal OS boot only.
     (out/'pre-reboot-prefs.xml').write_bytes(adb('shell','cat',p,check=False))
     (out/'pre-reboot-package.txt').write_text(shell('dumpsys','package',pkg))
+    # Android persists package restrictions asynchronously after explicit launch.
+    # A fixture uses force-stop beforehand; do not reboot while the on-disk
+    # state still says stopped, because the platform excludes BOOT_COMPLETED.
+    restrictions='/data/system/users/0/package-restrictions.xml'
+    for _ in range(40):
+        raw=adb('shell','abx2xml',restrictions,'-',check=False)
+        if not raw.startswith(b'<?xml'):
+            raw=adb('shell','cat',restrictions,check=False)
+        try:
+            root=ET.fromstring(raw)
+            entry=next((x for x in root.iter('pkg') if x.get('name')==pkg),None)
+            if entry is not None:
+                saved=dict(entry.attrib)
+                (out/'persisted-package-state.json').write_text(json.dumps(saved,indent=2))
+                if saved.get('stopped','false')=='false':
+                    break
+        except ET.ParseError:
+            pass
+        time.sleep(2)
+    else:
+        raise AssertionError('Fixture precondition: Android did not persist app launch before reboot')
     shell('sync')
     adb('reboot',timeout=45);adb('wait-for-device',timeout=180)
     for _ in range(60):
         if shell('getprop','sys.boot_completed',check=False).strip()=='1':break
         time.sleep(3)
     assert shell('getprop','sys.boot_completed').strip()=='1','OS boot incomplete'
+    adb('root',check=False);adb('wait-for-device',timeout=90)
+    assert shell('id','-u').strip()=='0','Diagnostic adb root not restored'
     shell('input','keyevent','82');shell('wm','dismiss-keyguard',check=False)
     for _ in range(60):
         restored=dump('restored-after-reboot','alarm')
