@@ -25,7 +25,7 @@ for f in files:
     target=DEST/(str(rel)+".bin" if str(rel).endswith(".gz") else str(rel));target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(f,target)
 # In the native offline shell no website cache is required. Supersede any old
 # WebView service worker without deleting application storage or account data.
-(DEST/'sw.js').write_text("""/* Android bundled app 1.6, renderer updates only through APK. */
+(DEST/'sw.js').write_text("""/* Android bundled app 1.7, renderer updates only through APK. */
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const key of await caches.keys()) if(key.startsWith('kunmusliman-')) await caches.delete(key);
@@ -78,5 +78,5 @@ nuh_art.write_text(code.replace('POINTS=20000,ART_POINTS=19700','POINTS=6000,ART
 assert 'module-live-stories' in html and 'tab-item' in html and 'kunEntryGuest' in html
 assert re.search(r'kunmusliman-v132', (ROOT/'sw.js').read_text())
 manifest={(f.relative_to(DEST).as_posix().removesuffix('.bin') if f.name.endswith('.gz.bin') else f.relative_to(DEST).as_posix()):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(DEST.rglob('*')) if f.is_file()}
-(DEST/'bundled-content.json').write_text(json.dumps({'version':'1.6','source':'v132','files':manifest},sort_keys=True,separators=(',',':')))
+(DEST/'bundled-content.json').write_text(json.dumps({'version':'1.7','source':'v132','files':manifest},sort_keys=True,separators=(',',':')))
 print(f'Bundled {len(manifest)} runtime files, {sum(f.stat().st_size for f in DEST.rglob("*") if f.is_file())/1e6:.1f} MB; verified site shell, 7 stories and navigation')

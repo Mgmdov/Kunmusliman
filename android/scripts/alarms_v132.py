@@ -14,7 +14,7 @@ adb('install','-r','candidate-qa.apk',timeout=120)
 api=shell('getprop','ro.build.version.sdk').strip()
 assert api in ('34','35','36')
 package=shell('dumpsys','package',pkg)
-assert 'versionCode=7' in package and 'versionName=1.6' in package
+assert 'versionCode=8' in package and 'versionName=1.7' in package
 shell('am','start','-W','-n',pkg+'/.MainActivity','--ez','offline_test','true')
 shell('pm','grant',pkg,'android.permission.POST_NOTIFICATIONS')
 shell('appops','set',pkg,'SCHEDULE_EXACT_ALARM','allow')

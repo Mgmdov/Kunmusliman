@@ -1,7 +1,7 @@
-name: Android v132 candidate and three-device locked azan QA
+name: Android 1.7 prayer source candidate and three-device locked azan QA
 on:
   push:
-    branches: ['release/android-v1.6-v132-qa']
+    branches: ['release/android-v1.7-prayer-source-qa']
 permissions:
   contents: read
 jobs:
@@ -14,7 +14,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 313ced860a5caaf1ba3c0b92ab41233b9fab3eca
+          ref: 93384c0930f1ca66fef38b9613c74fc3e312cbac
           path: web-v132
           persist-credentials: false
       - uses: actions/setup-java@v4
@@ -32,17 +32,17 @@ jobs:
         run: |
           set -euxo pipefail
           sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
-          test "$(git -C web-v132 rev-parse HEAD)" = 313ced860a5caaf1ba3c0b92ab41233b9fab3eca
+          test "$(git -C web-v132 rev-parse HEAD)" = 93384c0930f1ca66fef38b9613c74fc3e312cbac
           python android/scripts/prepare.py web-v132
           python android/scripts/bundle_site.py web-v132
           cp -r android/v132-overrides/. android/app/src/main/assets/site/
-          for f in js/modules/prayer.js js/modules/prayer-regional-snapshots.js data/prayer-geo/regional-official.json js/bridge-client.js; do cmp "web-v132/$f" "android/app/src/main/assets/site/$f"; done
+          for f in js/modules/prayer.js js/modules/prayer-regional-snapshots.js js/modules/prayer-settings-v120.js js/modules/emerald-mountains.js data/prayer-geo/moscow-official.json data/prayer-geo/regional-official.json js/bridge-client.js; do cmp "web-v132/$f" "android/app/src/main/assets/site/$f"; done
           for f in js/app.js js/modules/azan.js js/modules/prayer-settings-v120.js js/modules/v47-features.js; do node --check "android/app/src/main/assets/site/$f"; done
           mkdir -p android/app/src/main/res/raw
           for i in 1 6; do cp "android/app/src/main/assets/site/azan/azan-$i.m4a" "android/app/src/main/res/raw/azan_$i.m4a"; done
           python - <<'PY'
           import json,hashlib,pathlib
-          r=pathlib.Path('android/app/src/main/assets/site');p=r/'bundled-content.json';d=json.loads(p.read_text());d['webCommit']='313ced860a5caaf1ba3c0b92ab41233b9fab3eca';d['files']={f.relative_to(r).as_posix().removesuffix('.bin') if f.name.endswith('.gz.bin') else f.relative_to(r).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(r.rglob('*')) if f.is_file() and f!=p}
+          r=pathlib.Path('android/app/src/main/assets/site');p=r/'bundled-content.json';d=json.loads(p.read_text());d['webCommit']='93384c0930f1ca66fef38b9613c74fc3e312cbac';d['files']={f.relative_to(r).as_posix().removesuffix('.bin') if f.name.endswith('.gz.bin') else f.relative_to(r).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(r.rglob('*')) if f.is_file() and f!=p}
           assert '<meta name="kun-release" content="132">' in (r/'index.html').read_text()
           p.write_text(json.dumps(d,sort_keys=True,separators=(',',':')))
           print('Public runtime integrity manifest:',len(d['files']))
@@ -53,34 +53,34 @@ jobs:
           set -euxo pipefail
           gradle -p android --no-daemon :app:testReleaseUnitTest :app:assembleRelease | tee build.log
           mkdir -p candidate
-          cp android/app/build/outputs/apk/release/app-release-unsigned.apk candidate/KunMusliman-1.6-unsigned.apk
-          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -P 16 -c -v 4 candidate/KunMusliman-1.6-unsigned.apk
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging candidate/KunMusliman-1.6-unsigned.apk > candidate/badging.txt
-          grep -q "versionCode='7' versionName='1.6'" candidate/badging.txt
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk candidate/KunMusliman-1.7-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -P 16 -c -v 4 candidate/KunMusliman-1.7-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging candidate/KunMusliman-1.7-unsigned.apk > candidate/badging.txt
+          grep -q "versionCode='8' versionName='1.7'" candidate/badging.txt
           ! grep -q application-debuggable candidate/badging.txt
           python - <<'PY'
           import zipfile,hashlib,json
-          with zipfile.ZipFile('candidate/KunMusliman-1.6-unsigned.apk') as z:
+          with zipfile.ZipFile('candidate/KunMusliman-1.7-unsigned.apk') as z:
               assert z.testzip() is None
               m=json.loads(z.read('assets/site/bundled-content.json'))
-              assert m['source']=='v132' and m['version']=='1.6'
+              assert m['source']=='v132' and m['version']=='1.7'
               for p,h in m['files'].items():assert hashlib.sha256(z.read('assets/site/'+p+('.bin' if p.endswith('.gz') else ''))).hexdigest()==h,p
               assert len(json.loads(z.read('assets/QuranPages.json')))==604
               # AAPT2 can shorten resource filenames. Match the bytes in the resource table's packaged res entries.
               res_digests={hashlib.sha256(z.read(p)).hexdigest() for p in z.namelist() if p.startswith('res/') and not p.endswith('/')}
               for i in (1,6):assert hashlib.sha256(z.read('assets/site/azan/azan-'+str(i)+'.m4a')).hexdigest() in res_digests,i
           PY
-          sha256sum candidate/KunMusliman-1.6-unsigned.apk > candidate/sha256.txt
+          sha256sum candidate/KunMusliman-1.7-unsigned.apk > candidate/sha256.txt
           cp "$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar" candidate/apksigner.jar
       - uses: actions/upload-artifact@v4
         with:
-          name: v132-candidate-unsigned-not-for-release
+          name: v17-candidate-unsigned-not-for-release
           path: candidate/
           retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v132-build-test-evidence
+          name: v17-build-test-evidence
           path: |
             build.log
             android/app/build/test-results/testReleaseUnitTest/
@@ -106,7 +106,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: v132-candidate-unsigned-not-for-release
+          name: v17-candidate-unsigned-not-for-release
           path: candidate
       - uses: android-actions/setup-android@v4
       - name: Test-only signing and audio monitor
@@ -114,7 +114,7 @@ jobs:
           set -euxo pipefail
           sha256sum -c candidate/sha256.txt
           keytool -genkeypair -keystore "$RUNNER_TEMP/qa-signing.p12" -storetype PKCS12 -storepass only-rehearsal -keypass only-rehearsal -alias qa -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=Disposable upgrade QA'
-          java -jar candidate/apksigner.jar sign --ks "$RUNNER_TEMP/qa-signing.p12" --ks-key-alias qa --ks-pass pass:only-rehearsal --out candidate-qa.apk candidate/KunMusliman-1.6-unsigned.apk
+          java -jar candidate/apksigner.jar sign --ks "$RUNNER_TEMP/qa-signing.p12" --ks-key-alias qa --ks-pass pass:only-rehearsal --out candidate-qa.apk candidate/KunMusliman-1.7-unsigned.apk
           java -jar candidate/apksigner.jar verify candidate-qa.apk
           sudo apt-get update -qq
           sudo apt-get install -y -qq pulseaudio pulseaudio-utils ffmpeg
@@ -148,22 +148,22 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always() && matrix.api == 34
         with:
-          name: v132-native-volume-haptics
+          name: v17-native-volume-haptics
           path: ${{ runner.temp }}/haptic-proof/
           retention-days: 7
-      - name: Verify upgrade from exact public 1.5 and native offline reader
+      - name: Verify upgrade from exact public 1.6 and native offline reader
         if: always() && matrix.api == 34
         run: |
           set -euxo pipefail
-          curl -fsSL --retry 2 --max-time 120 'https://github.com/Mgmdov/Kunmusliman/releases/download/android-v1.5/KunMusliman-1.5.apk' -o v15-official.apk
-          printf '%s  %s\n' 7a8351c063129711d46a0b8c0ebd3b387f085ec0a1ad1a040694b2531eaca3e6 v15-official.apk | sha256sum -c
-          java -jar candidate/apksigner.jar verify --print-certs v15-official.apk | grep -i c50447790255b3533823392fc7c7d5d5da4d099ebf125a483b2e2d7598222cf1
-          java -jar candidate/apksigner.jar sign --ks "$RUNNER_TEMP/qa-signing.p12" --ks-key-alias qa --ks-pass pass:only-rehearsal --out v15-qa.apk v15-official.apk
+          curl -fsSL --retry 2 --max-time 120 'https://github.com/Mgmdov/Kunmusliman/releases/download/android-v1.6/KunMusliman-1.6.apk' -o v16-official.apk
+          printf '%s  %s\n' 0782d4f1fcdc4a3855945349b32a1d77b6d66d66358af4f58f428c0ecd5ab82b v16-official.apk | sha256sum -c
+          java -jar candidate/apksigner.jar verify --print-certs v16-official.apk | grep -i c50447790255b3533823392fc7c7d5d5da4d099ebf125a483b2e2d7598222cf1
+          java -jar candidate/apksigner.jar sign --ks "$RUNNER_TEMP/qa-signing.p12" --ks-key-alias qa --ks-pass pass:only-rehearsal --out v16-qa.apk v16-official.apk
           python android/scripts/upgrade_v132.py
       - uses: actions/upload-artifact@v4
         if: always() && matrix.api == 34
         with:
-          name: v132-upgrade-evidence
+          name: v17-upgrade-evidence
           path: ${{ runner.temp }}/proof/
           retention-days: 7
       - name: Scheduled azan on locked emulator with measured audio signal
@@ -172,7 +172,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v132-locked-azan-api-${{ matrix.api }}
+          name: v17-locked-azan-api-${{ matrix.api }}
           path: |
             ${{ runner.temp }}/locked-proof/
             ${{ runner.temp }}/emulator.log
