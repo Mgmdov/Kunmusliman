@@ -1,24 +1,24 @@
 {
   "source": "https://www.mihrab.ru/",
-  "dateVerified": "2026-12-31",
-  "observedAt": "2026-12-30T23:18:34.240812+00:00",
+  "dateVerified": "2027-01-01",
+  "observedAt": "2026-12-31T21:17:56.563398+00:00",
   "dateEvidence": "Fresh HTTP Date and Last-Modified on non-cacheable primary current-day page. No explicit date is printed beside the six times. Observed-day snapshot only.",
   "responseStamps": {
-    "date": "2026-12-30T23:18:34+00:00",
-    "last-modified": "2026-12-30T23:18:34+00:00"
+    "date": "2026-12-31T21:17:56+00:00",
+    "last-modified": "2026-12-31T21:17:56+00:00"
   },
   "coverage": "Only observed day; not a complete calendar.",
   "rows": [
     {
       "source": "moscow-cathedral",
       "city": "moscow",
-      "date": "2026-12-31",
+      "date": "2027-01-01",
       "fajr": "06:39",
       "sunrise": "08:54",
-      "dhuhr": "12:38",
-      "asr": "13:52",
-      "maghrib": "16:11",
-      "isha": "18:04"
+      "dhuhr": "12:39",
+      "asr": "13:54",
+      "maghrib": "16:13",
+      "isha": "18:05"
     }
   ]
 }
