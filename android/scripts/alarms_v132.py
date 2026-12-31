@@ -15,12 +15,19 @@ api=shell('getprop','ro.build.version.sdk').strip()
 assert api in ('34','35','36')
 package=shell('dumpsys','package',pkg)
 assert 'versionCode=8' in package and 'versionName=1.7' in package
-shell('am','start','-W','-n',pkg+'/.MainActivity','--ez','offline_test','true')
+if api!='35':
+    shell('am','start','-W','-n',pkg+'/.MainActivity','--ez','offline_test','true')
 shell('pm','grant',pkg,'android.permission.POST_NOTIFICATIONS')
 shell('appops','set',pkg,'SCHEDULE_EXACT_ALARM','allow')
 shell('cmd','media_session','volume','--stream','5','--set','6',check=False)
-shell('input','keyevent','KEYCODE_HOME');shell('am','force-stop',pkg)
-target=((now()+(540 if api=='36' else 180))//60)*60
+adb('logcat','-c',check=False)
+if api!='35':
+    shell('input','keyevent','KEYCODE_HOME');shell('am','force-stop',pkg)
+else:
+    # Fresh API35 emulator: install fixture before first launch. Do not
+    # force-stop a running app, since Android 15 force-stop cancels pending intents.
+    assert not shell('pidof',pkg,check=False).strip(),'Fresh install unexpectedly running'
+target=((now()+(540 if api=='36' else 240))//60)*60
 zone='UTC' if datetime.datetime.fromtimestamp(target,datetime.timezone.utc).hour<19 else 'America/Los_Angeles'
 events=[]
 for i,key in enumerate(['Fajr','Dhuhr','Asr','Maghrib','Isha']):
@@ -36,6 +43,9 @@ ET.SubElement(root,'boolean',name='reminders',value='true')
 ET.SubElement(root,'boolean',name='pre',value='false')
 ET.SubElement(root,'string',name='sound').text='azan-6'
 uid=re.search(r'uid:(\d+)',shell('cmd','package','list','packages','-U',pkg)).group(1)
+if api=='35':
+    directory=p.rsplit('/',1)[0]
+    shell('mkdir','-p',directory);shell('chown',uid+':'+uid,directory);shell('chmod','770',directory);shell('restorecon',directory)
 f=out/'fixture.xml';f.write_bytes(ET.tostring(root,encoding='utf-8',xml_declaration=True))
 adb('push',str(f),'/data/local/tmp/kun-fixture.xml')
 shell('cp','/data/local/tmp/kun-fixture.xml',p);shell('chown',uid+':'+uid,p);shell('chmod','660',p);shell('restorecon',p)
@@ -94,13 +104,15 @@ if api=='36':
     assert now()<target-30,'Boot recovery consumed scheduling window'
     shell('cmd','connectivity','airplane-mode','enable')
     assert shell('settings','get','global','airplane_mode_on').strip()=='1'
+dump('before-ordinary-kill','alarm')
 shell('am','kill',pkg,check=False)
+dump('after-ordinary-kill','alarm')
 (out/'package-before.txt').write_text(shell('dumpsys','package',pkg))
 (out/'appops-before.txt').write_text(shell('cmd','appops','get',pkg,check=False))
 dump('notification-before','notification')
-adb('logcat','-c',check=False)
 shell('locksettings','set-pin','2580')
 shell('settings','put','secure','lock_screen_lock_after_timeout','0')
+dump('after-lock-pin','alarm')
 if api=='35':
     shell('dumpsys','battery','unplug')
     shell('dumpsys','battery','set','level','10')
@@ -120,6 +132,7 @@ if api=='35':
         if low=='1':break
     else: raise AssertionError('Battery saver not enabled after verified unplug')
     assert low=='1'
+    dump('after-battery-saver','alarm')
 
 shell('input','keyevent','KEYCODE_SLEEP');time.sleep(3)
 power=dump('before-power','power')
@@ -127,6 +140,7 @@ keyguard=dump('before-keyguard','window','policy')
 assert 'mWakefulness=Asleep' in power or 'mInteractive=false' in power, 'Screen not sleeping'
 assert re.search(r'(?:showing|mShowing|isShowing)=true',keyguard,re.I), 'Keyguard not confirmed'
 if api=='35':
+    dump('before-force-idle','alarm')
     shell('dumpsys','deviceidle','force-idle')
     idle=dump('battery-idle','deviceidle')
     assert 'mState=IDLE' in idle
@@ -148,6 +162,8 @@ for delta in [4,12,30,65,125,175,185,195]:
         dump('idle-'+str(delta),'deviceidle')
 api=shell('getprop','ro.build.version.sdk').strip()
 (out/'prefs-after.xml').write_bytes(adb('shell','cat',p,check=False))
+(out/'package-after.txt').write_text(shell('dumpsys','package',pkg))
+(out/'appops-after.txt').write_text(shell('cmd','appops','get',pkg,check=False))
 (out/'system-delivery-log.txt').write_bytes(adb('logcat','-d','-v','threadtime','-s','AlarmManager:V','AlarmManagerService:V','NotificationService:V','NotificationAttentionHelper:V','Ringtone:V','RingtonePlayer:V','RingtoneManager:V','MediaPlayer:V','MediaPlayerNative:V','AudioService:V','DeviceIdleController:V','ActivityManager:V','AndroidRuntime:E',check=False))
 adb('emu','kill',check=False);time.sleep(5)
 print('wav exists:',wav.exists(),'bytes:',wav.stat().st_size if wav.exists() else 0,'baseline bytes:',base_bytes,flush=True)
