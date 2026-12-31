@@ -20,7 +20,7 @@ shell('pm','grant',pkg,'android.permission.POST_NOTIFICATIONS')
 shell('appops','set',pkg,'SCHEDULE_EXACT_ALARM','allow')
 shell('cmd','media_session','volume','--stream','5','--set','6',check=False)
 shell('input','keyevent','KEYCODE_HOME');shell('am','force-stop',pkg)
-target=((now()+(420 if api=='36' else 180))//60)*60
+target=((now()+(540 if api=='36' else 180))//60)*60
 zone='UTC' if datetime.datetime.fromtimestamp(target,datetime.timezone.utc).hour<19 else 'America/Los_Angeles'
 events=[]
 for i,key in enumerate(['Fajr','Dhuhr','Asr','Maghrib','Isha']):
@@ -47,16 +47,28 @@ for _ in range(12):
 assert str(target*1000) in a and pkg in a,'No actual alarm scheduled'
 shell('input','keyevent','KEYCODE_HOME')
 if api=='36':
+    # Capture persisted state before reboot, then observe normal OS boot only.
+    (out/'pre-reboot-prefs.xml').write_bytes(adb('shell','cat',p,check=False))
+    (out/'pre-reboot-package.txt').write_text(shell('dumpsys','package',pkg))
+    shell('sync')
     adb('reboot',timeout=45);adb('wait-for-device',timeout=180)
     for _ in range(60):
         if shell('getprop','sys.boot_completed',check=False).strip()=='1':break
         time.sleep(3)
+    assert shell('getprop','sys.boot_completed').strip()=='1','OS boot incomplete'
     shell('input','keyevent','82');shell('wm','dismiss-keyguard',check=False)
-    for _ in range(25):
+    for _ in range(60):
         restored=dump('restored-after-reboot','alarm')
         if str(target*1000) in restored and pkg in restored:break
         time.sleep(3)
-    assert str(target*1000) in restored and pkg in restored,'Alarm not restored after reboot'
+    (out/'post-reboot-prefs.xml').write_bytes(adb('shell','cat',p,check=False))
+    (out/'post-reboot-package.txt').write_text(shell('dumpsys','package',pkg))
+    (out/'post-reboot-appops.txt').write_text(shell('cmd','appops','get',pkg,check=False))
+    dump('post-reboot-user','user')
+    dump('post-reboot-broadcasts','activity','broadcasts')
+    (out/'boot-log.txt').write_bytes(adb('logcat','-d','-v','threadtime','-s','ActivityManager:V','BroadcastQueue:V','BroadcastQueueModernImpl:V','UserController:V','AlarmManager:V','AndroidRuntime:E',check=False))
+    assert str(target*1000) in restored and pkg in restored,'Alarm not restored after normal OS boot and 180s observation'
+    assert now()<target-30,'Boot recovery consumed scheduling window'
     shell('cmd','connectivity','airplane-mode','enable')
     assert shell('settings','get','global','airplane_mode_on').strip()=='1'
 shell('am','kill',pkg,check=False)
