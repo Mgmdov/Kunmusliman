@@ -886,3 +886,24 @@ html body.em-design #groupKhatmOverlay .gk-card{background:var(--gk-nav-glass)!i
 
 /* Keep the original bottom-left hero tile, crop out its atlas seam without stretching. */
 html body.em-design #groupKhatmOverlay .gk-body::before{background-size:200% auto!important;background-position:0% 100%!important;height:clamp(164px,45vw,235px)!important}
+
+/* Reader palette is independent of the shell on every platform. */
+html body #qrOverlay[data-reader-theme=light] .qr-page{
+  --tj-grey:#535e59;--tj-green:#066343;--qr-gold:#805b20;--qr-muted:#46594f
+}
+html body #qrOverlay[data-reader-theme][data-reader-color] .qr-page :is(.qr-flow,.qr-ay,.qr-ar,.qr-bism,.qr-banner-ar){
+  color:var(--qr-ink,var(--qr-ayah))!important;-webkit-text-fill-color:currentColor!important
+}
+html body #qrOverlay[data-reader-theme][data-reader-color] .qr-page :is(.qr-verse-meta,.qr-verse-meta>span,.qr-verse-meta button,.qr-pageno,.qr-banner-ru){
+  color:var(--qr-muted)!important;-webkit-text-fill-color:currentColor!important
+}
+html body #qrOverlay[data-reader-theme][data-reader-color] .qr-page .qr-ru{
+  color:var(--qr-ru)!important;-webkit-text-fill-color:currentColor!important
+}
+html body #qrOverlay[data-reader-theme][data-reader-color] .qr-page .qr-end{
+  color:var(--qr-gold)!important;-webkit-text-fill-color:currentColor!important
+}
+html body #qrOverlay .qr-page .qr-verse-meta button{min-width:44px;min-height:44px}
+html body #qrOverlay.qr-medina-full .qr-body:not(.qr-medina-body){
+  margin-bottom:calc(59px + env(safe-area-inset-bottom,0px))!important;padding-bottom:8px!important
+}
