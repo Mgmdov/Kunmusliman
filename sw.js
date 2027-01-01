@@ -1,5 +1,5 @@
 /* Kunmusliman v39: Quran card rewards, companion stories and live worship counters. */
-const CACHE_NAME = 'kunmusliman-v132-atomic-prayer-source';
+const CACHE_NAME = 'kunmusliman-v132-atomic-prayer-source-visual1';
 const APP_SHELL = [
       './js/modules/motion-ui-v128.mjs?rev=132',
       './js/vendor/motion-15.0.3/spring.mjs',
@@ -15,7 +15,7 @@ const APP_SHELL = [
       './images/stories/nuh-v127.webp',
       './images/stories/sulayman-v127.webp',
       './images/stories/yusuf-v127.webp',
-      './css/quran-medina.css?rev=132',
+      './css/quran-medina.css?rev=132&visual=1',
       './css/liquid-glass.css?rev=132',
       './js/modules/liquid-glass.js?rev=132',
       './js/vendor/madina-lib/dist/quran-madina-html.js?rev=132',
@@ -340,7 +340,7 @@ self.addEventListener('install', event => {
       './css/sira-timeline-mockup.css?rev=132',
       './js/modules/sira-timeline-mockup.js?rev=132',
       './css/fa.css?rev=132',
-      './css/iphone-shell.css?rev=132',
+      './css/iphone-shell.css?rev=132&visual=1',
       './css/quran-cassette-deck.css?rev=132',
       './js/modules/iphone-shell.js?rev=132',
       './js/modules/iphone-viewport.js?rev=132',
@@ -358,7 +358,7 @@ self.addEventListener('install', event => {
       './webfonts/fa-solid-900.woff2',
       './webfonts/fa-v4compatibility.woff2',
 
-      './css/quran-medina.css?rev=132',
+      './css/quran-medina.css?rev=132&visual=1',
       './css/liquid-glass.css?rev=132',
       './js/modules/liquid-glass.js?rev=132',
       './js/vendor/madina-lib/dist/quran-madina-html.js?rev=132',
@@ -604,7 +604,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key !== CACHE_NAME && key !== 'kunmusliman-cdn-v1' && key !== PRAYER_CACHE).map(key => caches.delete(key)));
+    await Promise.all(keys.filter(key => key !== PRAYER_CACHE && /^kunmusliman-v[0-9]+(?:-|$)/.test(key) && key !== CACHE_NAME).map(key => caches.delete(key)));
     await self.clients.claim();
   })());
 });

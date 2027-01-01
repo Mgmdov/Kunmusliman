@@ -94,3 +94,10 @@ body #qrOverlay[data-reader-theme] .qr-medina-lens-copy :is(quran-madina-html-li
 #qrOverlay[data-reader-theme="dark"] .qr-medina-lens{border-color:#f7ecd184;box-shadow:0 6px 22px #0009,inset 0 0 0 2px #ffffff18}
 @keyframes qrLensAppear{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){#qrOverlay .qr-medina-lens{animation:none}}
+
+/* The detached magnifier is outside the .qr-medina-fit color scope. */
+html body #qrOverlay[data-reader-theme] .qr-medina-lens .qr-medina-lens-copy,
+html body #qrOverlay[data-reader-theme] .qr-medina-lens .qr-medina-lens-copy *{
+ color:var(--qr-fg)!important;
+ -webkit-text-fill-color:currentColor!important;
+}
